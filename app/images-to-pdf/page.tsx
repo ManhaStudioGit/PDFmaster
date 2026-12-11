@@ -46,7 +46,6 @@ export default function ImagesToPDF() {
   const [isProcessing, setIsProcessing] = useState(false);
   const [progress, setProgress] = useState(0);
   
-  // Simple state for success screen
   const [downloadUrl, setDownloadUrl] = useState<string | null>(null);
   const [isZip, setIsZip] = useState(false);
 
@@ -57,7 +56,7 @@ export default function ImagesToPDF() {
       id: `${file.name}-${Date.now()}-${Math.random()}`, file, preview: URL.createObjectURL(file),
     }));
     setImages((prev) => [...prev, ...newImages]);
-    setDownloadUrl(null); // Hide success screen if new images added
+    setDownloadUrl(null);
   }, []);
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
@@ -106,7 +105,8 @@ export default function ImagesToPDF() {
           setProgress(Math.round(((i + 1) / images.length) * 100)); 
         }
         const out = await doc.save();
-        setDownloadUrl(URL.createObjectURL(new Blob([out], { type: "application/pdf" })));
+        // ✅ FIXED: wrapped `out` in `new Uint8Array(out)` to satisfy TypeScript
+        setDownloadUrl(URL.createObjectURL(new Blob([new Uint8Array(out)], { type: "application/pdf" })));
         setIsZip(false);
       } else {
         const zip = new JSZip();
@@ -131,7 +131,6 @@ export default function ImagesToPDF() {
 
   const reset = () => { setImages([]); setDownloadUrl(null); setIsZip(false); setProgress(0); };
 
-  // ---------- SUCCESS SCREEN ----------
   if (downloadUrl) {
     return (
       <div className="max-w-md mx-auto p-6 mt-10">
@@ -157,7 +156,6 @@ export default function ImagesToPDF() {
     );
   }
 
-  // ---------- MAIN UI ----------
   return (
     <div className="max-w-5xl mx-auto p-6 space-y-6">
       <h1 className="text-3xl font-bold text-center text-gray-800">Images to PDF</h1>

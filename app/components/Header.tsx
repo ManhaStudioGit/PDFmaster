@@ -59,7 +59,7 @@ export default function Header() {
                   Dashboard
                 </Link>
                 
-                <UserButton afterSignOutUrl="/" />
+                <UserButton />
               </>
             )}
           </div>

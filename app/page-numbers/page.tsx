@@ -167,7 +167,7 @@ export default function AddPageNumbers() {
       }
 
       const pdfBytes = await pdfDoc.save();
-      const blob = new Blob([pdfBytes], { type: "application/pdf" });
+const blob = new Blob([new Uint8Array(pdfBytes)], { type: "application/pdf" });
       setDownloadUrl(URL.createObjectURL(blob));
     } catch (error) {
       console.error("Error adding page numbers:", error);

@@ -122,7 +122,7 @@ export default function MergePDF() {
     canvas.height = viewport.height;
     canvas.width = viewport.width;
 
-    await page.render({ canvasContext: context, viewport }).promise;
+    await page.render({ canvas, canvasContext: context, viewport }).promise;
     const thumbnail = canvas.toDataURL("image/jpeg", 0.7);
 
     return { thumbnail, pageCount: pdf.numPages };
@@ -202,8 +202,8 @@ export default function MergePDF() {
       }
 
       setStatusText("Saving final PDF...");
-      const mergedPdfBytes = await mergedPdf.save();
-      const blob = new Blob([mergedPdfBytes], { type: "application/pdf" });
+const mergedPdfBytes = await mergedPdf.save();
+const blob = new Blob([new Uint8Array(mergedPdfBytes)], { type: "application/pdf" });
       const url = URL.createObjectURL(blob);
       setDownloadUrl(url);
       setStatusText("Done! ✅");
