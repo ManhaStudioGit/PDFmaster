@@ -269,7 +269,7 @@ export default function SignPDF() {
           page.drawImage(img, { x: s.x, y: pageH - (s.y + drawH), width: drawW, height: drawH });
         } else {
           const cx = s.x + drawW / 2, cy = pageH - (s.y + drawH / 2);
-          page.drawImage(img, { x: cx, y: cy, width: drawW, height: drawH, rotate: { type: 'degrees', angle: s.rotation * (180 / Math.PI) } });
+page.drawImage(img, { x: cx, y: cy, width: drawW, height: drawH, rotate: { type: 'degrees' as any, angle: s.rotation * (180 / Math.PI) } });
         }
       }
 

@@ -2,6 +2,7 @@
 
 import { useState, useCallback, useMemo } from "react";
 import { useDropzone } from "react-dropzone";
+import type { Accept } from "react-dropzone";
 import * as zip from "@zip.js/zip.js";
 import { Upload, Download, Loader2, CheckCircle2, Lock, Unlock, Shield, AlertCircle } from "lucide-react";
 import { useUsage } from "../components/UsageProvider";
