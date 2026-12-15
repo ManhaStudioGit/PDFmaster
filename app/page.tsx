@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { FileText, Scissors, Image, RotateCw, Hash, Lock, ArrowRight, Droplets, Minimize, Pencil, FileType, AlertTriangle } from "lucide-react";
+import { FileText, Scissors, Image, RotateCw, Hash, Lock, ArrowRight, Droplets, Minimize, Pencil, FileType, AlertTriangle, PenLine } from "lucide-react";
 const tools = [
   {
     name: "Merge PDF",
@@ -90,6 +90,16 @@ const tools = [
     color: "bg-red-50 text-red-600",
     badge: "Secure",
   },
+
+  {
+  name: "Sign PDF",
+  desc: "Draw, type, or upload a signature and stamp it on your PDF.",
+  href: "/sign-pdf",
+  icon: PenLine,
+  color: "bg-emerald-50 text-emerald-600",
+  badge: "Popular",
+},
+
 ];
 
 export default function Home() {
