@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { FileText, Scissors, Image, RotateCw, Hash, Lock, ArrowRight, Droplets, Minimize, Pencil, FileType, AlertTriangle, PenLine } from "lucide-react";
+import { FileText, Scissors, Image, RotateCw, Hash, Lock, ArrowRight, Droplets, Minimize, Pencil, FileType, AlertTriangle, PenLine, Unlock } from "lucide-react";
 const tools = [
   {
     name: "Merge PDF",
@@ -99,6 +99,15 @@ const tools = [
   color: "bg-emerald-50 text-emerald-600",
   badge: "Popular",
 },
+
+   {
+     name: "Protect PDF",
+     desc: "Password-protect your PDF or remove existing passwords.",
+     href: "/protect-pdf",
+     icon: Lock,
+     color: "bg-rose-50 text-rose-600",
+     badge: "Secure",
+   },
 
 ];
 
