@@ -29,13 +29,13 @@ export default function ProtectPDF() {
   }, []);
 
   // ✅ FIX: Use useMemo so the dropzone re-creates when mode changes
-  const acceptedTypes = useMemo(
-    () =>
-      mode === "protect"
-        ? { "application/pdf": [".pdf"] }
-        : { "application/zip": [".zip"] },
-    [mode]
-  );
+ const acceptedTypes = useMemo(
+  () =>
+    (mode === "protect"
+      ? { "application/pdf": [".pdf"] }
+      : { "application/zip": [".zip"] }) as Accept,
+  [mode]
+);
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     onDrop,
