@@ -1,6 +1,5 @@
 import Link from "next/link";
-import { FileText, Scissors, Image, RotateCw, Hash, Lock, ArrowRight, Droplets, Minimize, Pencil, FileType } from "lucide-react";
-
+import { FileText, Scissors, Image, RotateCw, Hash, Lock, ArrowRight, Droplets, Minimize, Pencil, FileType, AlertTriangle } from "lucide-react";
 const tools = [
   {
     name: "Merge PDF",
@@ -81,6 +80,15 @@ const tools = [
     icon: FileText,
     color: "bg-blue-50 text-blue-600",
     badge: "New",
+  },
+
+    {
+    name: "Redact PDF",
+    desc: "Permanently destroy sensitive text and data. True sanitization.",
+    href: "/redact-pdf",
+    icon: AlertTriangle, // Make sure AlertTriangle is imported from lucide-react
+    color: "bg-red-50 text-red-600",
+    badge: "Secure",
   },
 ];
 
