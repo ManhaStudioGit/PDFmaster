@@ -24,6 +24,12 @@ export const FILE_KINDS = {
     "application/pdf": [".pdf"], [WORD]: [".docx"], "text/plain": [".txt"], "text/markdown": [".md"], "text/html": [".html", ".htm"],
   },
   editableDocuments: { [WORD]: [".docx"], "text/plain": [".txt"], "text/markdown": [".md"], "text/html": [".html", ".htm"] },
+  videos: {
+    "video/mp4": [".mp4", ".m4v"], "video/quicktime": [".mov"], "video/webm": [".webm"], "video/x-matroska": [".mkv"], "video/mp2t": [".ts"],
+  },
+  sounds: {
+    "audio/mpeg": [".mp3"], "audio/wav": [".wav"], "audio/mp4": [".m4a"], "audio/aac": [".aac"], "audio/flac": [".flac"], "audio/ogg": [".ogg", ".opus"], "audio/webm": [".weba"],
+  },
 } satisfies Record<string, Accept>;
 
 export type FileKind = keyof typeof FILE_KINDS;

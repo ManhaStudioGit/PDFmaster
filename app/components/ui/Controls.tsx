@@ -127,7 +127,7 @@ export function Choices<T extends string>({ label, value, options, onChange, col
   const name = useId();
   const layout = columns ? `rounded-xl bg-canvas p-1 ${columns === 3 ? "grid-cols-3" : "grid-cols-2"}` : "gap-2.5";
   const card = columns
-    ? "min-h-11 items-center justify-center rounded-lg px-1.5 text-center text-[15px] hover:bg-tint has-checked:bg-tip! has-checked:text-on-tip"
+    ? "min-h-11 items-center justify-center rounded-lg px-1.5 py-1 text-center text-[15px] hover:bg-tint has-checked:bg-tip! has-checked:text-on-tip"
     : "min-h-[62px] items-center gap-3.5 rounded-xl border border-control px-3.5 py-2.5 hover:bg-tint has-checked:border-brand has-checked:bg-tint has-checked:ring-1 has-checked:ring-brand";
   return (
     <fieldset className="min-w-0">
@@ -136,7 +136,7 @@ export function Choices<T extends string>({ label, value, options, onChange, col
         {options.map((option) => (
           <label
             key={option.value}
-            className={`relative flex cursor-pointer font-semibold has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink ${card}`}
+            className={`group relative flex cursor-pointer font-semibold has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink ${card}`}
           >
             <input
               type="radio" name={name} checked={value === option.value} onChange={() => onChange(option.value)}
@@ -144,7 +144,7 @@ export function Choices<T extends string>({ label, value, options, onChange, col
             />
             <span className={columns ? "" : "min-w-0 flex-1 leading-snug"}>
               {option.label}{" "}
-              {option.hint && <span className="block text-sm font-normal text-muted">{option.hint}</span>}
+              {option.hint && <span className={`block text-sm font-normal text-muted ${columns ? "group-has-checked:text-on-tip" : ""}`}>{option.hint}</span>}
             </span>
             {option.note && <span className="flex-none text-[15px]">{option.note}</span>}
           </label>
@@ -157,7 +157,7 @@ export function Choices<T extends string>({ label, value, options, onChange, col
 /** Turns one thing on or off. */
 export function Switch({ label, hint, checked, onChange }: { label: string; hint?: string; checked: boolean; onChange: (checked: boolean) => void }) {
   return (
-    <label className="flex min-h-12 cursor-pointer items-center gap-3.5">
+    <label className="flex min-h-12 flex-none cursor-pointer items-center gap-3.5">
       <span className="flex-1">
         <span className="block font-semibold">{label}</span>
         {hint && <span className="block text-sm text-muted">{hint}</span>}

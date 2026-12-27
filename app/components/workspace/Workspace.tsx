@@ -113,7 +113,7 @@ type SaveButtonProps = {
   saving: boolean;
   progress: { done: number; total: number } | null;
   disabled?: boolean;
-  /** What the progress counts. */
+  /** What the progress counts. "%" shows it as a share. */
   unit?: string;
   onClick: () => void;
   children: React.ReactNode;
@@ -124,7 +124,7 @@ export function SaveButton({ icon = Download, saving, progress, disabled = false
   return (
     <Button kind="bar" icon={saving ? undefined : icon} disabled={disabled || saving} onClick={onClick} className={mainAction}>
       {saving
-        ? <><LoaderCircle aria-hidden className="size-5 animate-spin" />{progress ? `${unit} ${progress.done} of ${progress.total}` : "Saving"}</>
+        ? <><LoaderCircle aria-hidden className="size-5 animate-spin" />{!progress ? "Saving" : unit === "%" ? `${Math.floor((progress.done / progress.total) * 100)}%` : `${unit} ${progress.done} of ${progress.total}`}</>
         : children}
     </Button>
   );

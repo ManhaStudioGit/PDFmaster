@@ -1,7 +1,8 @@
 import {
-  Code, Columns2, Combine, Crop, Droplet, Eraser, FileOutput, FileType, FileType2, FileX, Globe, Hash, Heading, Image, ImageDown, LayoutGrid,
-  Lock, LockOpen, Minimize2, MonitorDown, Pencil, Presentation, RefreshCw, Replace, RotateCw, Scaling, ScanLine, ScanText, Scissors, Sheet, Signature,
-  Spline, Table, Tag, TextCursorInput, TextSelect, WandSparkles, Wrench,
+  Activity, Code, Columns2, Combine, Crop, Droplet, Eraser, FileOutput, FileType, FileType2, FileX, Film, Gem, Globe, Hash, Heading, Headphones,
+  Image, ImageDown, ImagePlay, Images, LayoutGrid, Lock, LockOpen, Minimize2, MonitorDown, Music, Pencil, Presentation, RefreshCw, Replace,
+  RotateCw, Scaling, ScanLine, ScanText, Scissors, Sheet, Signature, Spline, Table, Tag, TextCursorInput, TextSelect, VolumeX, WandSparkles,
+  Wrench,
   type LucideIcon,
 } from "lucide-react";
 import type { ToolMaterial } from "../components/ui/ToolIcon";
@@ -85,6 +86,29 @@ export const TOOL_GROUPS = [
     { name: "Watermark images", description: "Put text or a picture on top", href: "/watermark-images", icon: Droplet, opens: "images", multiple: true },
     { name: "Remove metadata", description: "Take out place and camera details", href: "/remove-metadata", icon: Tag, opens: "photos", multiple: true },
     { name: "Remove background", description: "Works on plain backgrounds", href: "/remove-background", icon: WandSparkles, opens: "photos", multiple: true },
+  ]),
+  group("Video tools", "video", "film", [
+    { name: "Video to MP4", description: "Plays almost everywhere", href: "/video-to-mp4", icon: Film, opens: "videos" },
+    { name: "Video to WebM", description: "Small files for websites", href: "/video-to-webm", icon: Globe, opens: "videos" },
+    { name: "Video to GIF", description: "A short moving picture", href: "/video-to-gif", icon: ImagePlay, opens: "videos" },
+    { name: "Compress video", description: "Make the file smaller", href: "/compress-video", icon: Minimize2, opens: "videos" },
+    { name: "Trim video", description: "Keep only the part you need", href: "/trim-video", icon: Scissors, opens: "videos" },
+    { name: "Resize video", description: "Change the width and height", href: "/resize-video", icon: Scaling, opens: "videos" },
+    { name: "Extract audio", description: "Save only the sound", href: "/extract-audio", icon: Music, opens: "videos", multiple: true },
+    { name: "Mute video", description: "Take the sound out", href: "/mute-video", icon: VolumeX, opens: "videos" },
+    { name: "Rotate video", description: "Turn it the right way up", href: "/rotate-video", icon: RotateCw, opens: "videos" },
+    { name: "Frames to images", description: "Save moments as pictures", href: "/frames-to-images", icon: Images, opens: "videos" },
+  ]),
+  group("Audio tools", "audio", "sound", [
+    { name: "Video to MP3", description: "Keep only the sound", href: "/video-to-mp3", icon: Film, opens: "videos", multiple: true },
+    { name: "Audio to MP3", description: "Change WAV, AAC or FLAC", href: "/audio-to-mp3", icon: Music, opens: "sounds", multiple: true },
+    { name: "Audio to WAV", description: "Full quality, larger files", href: "/audio-to-wav", icon: Activity, opens: "sounds", multiple: true },
+    { name: "Audio to AAC", description: "Small files for phones", href: "/audio-to-aac", icon: Headphones, opens: "sounds", multiple: true },
+    { name: "Audio to FLAC", description: "Smaller without losing quality", href: "/audio-to-flac", icon: Gem, opens: "sounds", multiple: true },
+    { name: "Compress audio", description: "Make the file smaller", href: "/compress-audio", icon: Minimize2, opens: "sounds", multiple: true },
+    { name: "Trim audio", description: "Keep only the part you need", href: "/trim-audio", icon: Scissors, opens: "sounds" },
+    { name: "Merge audio", description: "Join recordings in order", href: "/merge-audio", icon: Combine, opens: "sounds", multiple: true },
+    { name: "Convert audio", description: "Between common formats", href: "/convert-audio", icon: RefreshCw, opens: "sounds", multiple: true },
   ]),
   group("Document tools", "document", "page", [
     { name: "Convert documents", description: "Between Word, text and more", href: "/convert-documents", icon: RefreshCw, opens: "documents" },
