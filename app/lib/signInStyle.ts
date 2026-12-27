@@ -2,7 +2,7 @@ import type { ClerkProvider } from "@clerk/nextjs";
 import type { ComponentProps } from "react";
 
 // Clerk draws these edges too faintly to find the field. The doubled `&` outranks its own rule.
-const edge = { "&&[data-variant]": { borderWidth: "1px" } };
+const edge = { "&&[data-variant]": { border: "1px solid var(--ui-control)" } };
 
 /** Gives the sign-in and account windows the colors of the site, in light and dark. */
 export const SIGN_IN_STYLE: ComponentProps<typeof ClerkProvider>["appearance"] = {
