@@ -7,7 +7,7 @@ import ToolIcon from "../ui/ToolIcon";
 import { UploadPanel, type UploadAreaProps } from "./UploadArea";
 import { findTool, type Tool } from "../../lib/tools";
 
-type ToolStartProps = {
+export type ToolStartProps = {
   tool: Tool;
   intro: string;
   upload: UploadAreaProps;
@@ -15,10 +15,12 @@ type ToolStartProps = {
   questions: { title: string; text: string }[];
   /** Addresses of tools people often use after this one. */
   next: string[];
+  /** Shown above the panel. */
+  children?: React.ReactNode;
 };
 
 /** The page of a tool before a file is open. */
-export default function ToolStart({ tool, intro, upload, steps, questions, next }: ToolStartProps) {
+export default function ToolStart({ tool, intro, upload, steps, questions, next, children }: ToolStartProps) {
   return (
     <div className="flex min-h-screen flex-col">
       <SiteHeader current="pdf" />
@@ -31,6 +33,7 @@ export default function ToolStart({ tool, intro, upload, steps, questions, next 
         </div>
         <Chip kind="success" icon={HardDrive} className="max-md:hidden">On your device</Chip>
       </div>
+      {children && <div className="page-width pb-5">{children}</div>}
       <div className="page-width"><UploadPanel {...upload} /></div>
       <section aria-label="How it works" className="page-width py-10 lg:py-14">
         <ol className="grid gap-6 md:grid-cols-3 lg:gap-8">

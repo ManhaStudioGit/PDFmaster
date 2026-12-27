@@ -1,15 +1,15 @@
 "use client";
 
-import { Hash } from "lucide-react";
+import { Move } from "lucide-react";
 import { useState } from "react";
 import Button from "../components/ui/Button";
 import { Choices, NumberField, Slider } from "../components/ui/Controls";
 import FileNameField from "../components/ui/FileNameField";
 import DocumentPane, { DocumentPage } from "../components/workspace/DocumentPane";
 import FinishedView from "../components/workspace/FinishedView";
-import PdfUpload from "../components/workspace/PdfUpload";
+import PdfStart from "../components/workspace/PdfStart";
 import Stamp from "../components/workspace/Stamp";
-import { ActionBar, PanelTitle, SaveButton, WorkArea, secondAction } from "../components/workspace/Workspace";
+import { ActionBar, Fact, PanelTitle, SaveButton, Tip, WorkArea, secondAction } from "../components/workspace/Workspace";
 import { loadForSaving, measureText } from "../lib/browser";
 import { count, pdfFileName } from "../lib/pageOrder";
 import type { Point } from "../lib/pdf/geometry.ts";
@@ -17,16 +17,21 @@ import { addPageNumbers, formatPageNumber, type NumberFormat } from "../lib/pdf/
 import { findTool } from "../lib/tools";
 import { useOnePdf, type PdfPage } from "../lib/useOnePdf";
 import { useStampPosition } from "../lib/useStampPosition";
+import PlacePicker, { type Place } from "./PlacePicker";
 
 const TOOL = findTool("/page-numbers");
+const STEPS = [
+  { title: "Choose a file", text: "Pick it, or drop it on the page." },
+  { title: "Choose place and style", text: "Pick a corner, or drag a number to where you want it." },
+  { title: "Save", text: "You get a new PDF. Your original does not change." },
+];
+const QUESTIONS = [
+  { title: "Is my file uploaded?", text: "No. The tool runs in your browser, so the file stays on your device." },
+  { title: "Can I skip the cover?", text: "Yes. Choose the first page that gets a number. The pages before it stay clean." },
+  { title: "Does it work with turned pages?", text: "Yes. Numbers stand upright on every page, also when a page was turned." },
+];
 /** Room between a number and the side of the page, in points. */
 const EDGE = 36;
-
-type Place = "top-left" | "top" | "top-right" | "bottom-left" | "bottom" | "bottom-right" | "custom";
-const PLACES: { value: Place; label: string }[] = [
-  { value: "top-left", label: "Top left" }, { value: "top", label: "Top" }, { value: "top-right", label: "Top right" },
-  { value: "bottom-left", label: "Bottom left" }, { value: "bottom", label: "Bottom" }, { value: "bottom-right", label: "Bottom right" },
-];
 
 export default function PageNumbersPage() {
   const [format, setFormat] = useState<NumberFormat>("number");
@@ -53,7 +58,12 @@ export default function PageNumbersPage() {
   });
 
   if (!source) {
-    return <PdfUpload tool={TOOL} pdf={pdf} title="Drop a PDF to number" description="Choose where the numbers go and how they look." />;
+    return (
+      <PdfStart
+        tool={TOOL} pdf={pdf} intro="Number the pages of a PDF." description="Choose one file. You pick the place and style next."
+        steps={STEPS} questions={QUESTIONS} next={["/watermark", "/merge", "/rotate", "/compress"]}
+      />
+    );
   }
 
   const isNumbered = (page: PdfPage) => page.index + 1 >= startPage;
@@ -75,38 +85,48 @@ export default function PageNumbersPage() {
     );
   }
 
-  const placeChoice = (hideLabel: boolean) => <Choices label="Place" hideLabel={hideLabel} columns={3} options={PLACES} value={place} onChange={setPlace} />;
+  const numbered = pages.filter(isNumbered).length;
   const settings = (
     <>
-      <PanelTitle>Numbers</PanelTitle>
       <div>
-        {placeChoice(false)}
-        <p className="mt-2 text-sm text-muted">Or drag a number on the page. Every page follows.</p>
+        <PanelTitle>Where</PanelTitle>
+        <div className="mt-3"><PlacePicker value={place} onChange={setPlace} /></div>
       </div>
-      <Choices
-        label="Style" value={format} onChange={setFormat}
-        options={(["number", "page_x", "x_of_y"] as const).map((value) => ({
-          value, label: `${formatPageNumber(value, 1, total)}, ${formatPageNumber(value, 2, total)}, ${formatPageNumber(value, 3, total)}`,
-        }))}
-      />
-      <Slider label="Size" min={8} max={36} value={size} onChange={setSize} />
+      <div className="flex flex-col gap-5">
+        <PanelTitle>How they look</PanelTitle>
+        <Choices
+          label="Style" value={format} onChange={setFormat}
+          options={(["number", "page_x", "x_of_y"] as const).map((value) => ({
+            value, label: `${formatPageNumber(value, 1, total)}, ${formatPageNumber(value, 2, total)}, ${formatPageNumber(value, 3, total)}`,
+          }))}
+        />
+        <Slider label="Size" min={8} max={36} value={size} onChange={setSize} />
+      </div>
       <div>
-        <p aria-hidden className="mb-1.5 text-sm font-semibold">First page to number</p>
-        <NumberField label="First page to number" min={1} max={total} value={startPage} onChange={(value) => setStartPage(Math.round(value))} />
+        <PanelTitle>Your new PDF</PanelTitle>
+        <div className="mt-3">
+          <p aria-hidden className="mb-1.5 font-semibold">First page to number</p>
+          <NumberField label="First page to number" min={1} max={total} value={startPage} onChange={(value) => setStartPage(Math.round(value))} />
+        </div>
+        <div className="mt-3"><FileNameField value={pdf.name} onChange={pdf.setName} /></div>
+        <dl className="mt-3">
+          <Fact label="With a number">{numbered}</Fact>
+          <Fact label="Without">{total - numbered}</Fact>
+        </dl>
       </div>
-      <FileNameField value={pdf.name} onChange={pdf.setName} />
+      <Tip icon={Move}>Drag a number on the page to put it anywhere. Every page follows.</Tip>
       <Button onClick={pdf.close} className="self-start md:hidden">Use another file</Button>
     </>
   );
 
   return (
     <WorkArea
-      tool={TOOL} settings={settings} saving={saved.saving} quick={placeChoice(true)}
+      tool={TOOL} settings={settings} saving={saved.saving} quick={<PlacePicker small value={place} onChange={setPlace} />}
       actions={(
-        <ActionBar name={source.file.name} detail={`Numbers on ${pages.filter(isNumbered).length} of ${count(total, "page")}`}>
+        <ActionBar name={`Numbers on ${numbered} of ${count(total, "page")}`} detail={<span className="max-md:hidden">Your original file does not change</span>}>
           <Button kind="bar-quiet" onClick={pdf.close} disabled={saved.saving} className={secondAction}>Use another file</Button>
           <SaveButton
-            icon={Hash} saving={saved.saving} progress={saved.progress}
+            saving={saved.saving} progress={saved.progress}
             onClick={() => saved.save(async () => addPageNumbers(await loadForSaving(source.file), { format, size, startPage, center }))}
           >
             Save numbered PDF

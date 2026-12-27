@@ -4,7 +4,7 @@ import { createContext, useContext, useState, useEffect, useCallback, ReactNode 
 import { useUser } from "@clerk/nextjs";
 
 const ANON_LIMIT = 25;
-const AUTH_LIMIT = 50;
+export const AUTH_LIMIT = 50;
 
 type UsageCtx = {
   used: number;

@@ -1,7 +1,8 @@
 import { PDFDocument } from "pdf-lib";
 import { drawAnnotation } from "../components/markup/drawing";
-import { canvasToBytes } from "./browser";
+import { canvasToBytes, loadForSaving } from "./browser";
 import type { Annotation } from "./pdf/edit.ts";
+import { shrinkPictures, type StoredPicture } from "./pdf/shrink.ts";
 import { openPdf, renderPage, type RenderedPage } from "./pdfjs";
 import type { Report } from "./useSavedFile";
 
@@ -25,11 +26,69 @@ async function addPicturePage(doc: PDFDocument, { width, height, canvas }: Rende
   doc.addPage([width, height]).drawImage(image, { x: 0, y: 0, width, height });
 }
 
-/** Turns every page into a picture of `scale` pixels for each point. */
-export async function compressPdf(file: File, { scale, quality }: { scale: number; quality: number }, report: Report) {
+function turnGray(canvas: HTMLCanvasElement) {
+  const context = canvas.getContext("2d")!;
+  const picture = context.getImageData(0, 0, canvas.width, canvas.height);
+  const { data } = picture;
+  for (let i = 0; i < data.length; i += 4) data[i] = data[i + 1] = data[i + 2] = data[i] * 0.299 + data[i + 1] * 0.587 + data[i + 2] * 0.114;
+  context.putImageData(picture, 0, 0);
+}
+
+export type CompressOptions = {
+  /** Pixels for each inch of the page. */
+  sharpness: number;
+  /** How much of the JPEG detail is kept, from 0 to 1. */
+  quality: number;
+  gray: boolean;
+};
+
+/** Turns every page into a picture. Text can't be selected afterwards. */
+export async function pagesToPictures(file: File, { sharpness, quality, gray }: CompressOptions, report: Report) {
   const doc = await PDFDocument.create();
-  await forEachPage(file, scale, null, report, (page) => addPicturePage(doc, page, quality));
-  return doc.save();
+  await forEachPage(file, sharpness / 72, null, report, (page) => {
+    if (gray) turnGray(page.canvas);
+    return addPicturePage(doc, page, quality);
+  });
+  return { bytes: await doc.save(), leftAlone: 0 };
+}
+
+async function openStored(picture: StoredPicture) {
+  if (picture.kind === "jpeg") {
+    // The PDF says how to read the colors, so the browser must not change them.
+    return createImageBitmap(new Blob([picture.bytes as BlobPart], { type: "image/jpeg" }), { colorSpaceConversion: "none" });
+  }
+  const { width, height, channels, pixels } = picture;
+  const image = new ImageData(width, height);
+  for (let i = 0; i < width * height; i++) {
+    for (let channel = 0; channel < 3; channel++) image.data[i * 4 + channel] = pixels[i * channels + (channels === 3 ? channel : 0)];
+    image.data[i * 4 + 3] = 255;
+  }
+  return createImageBitmap(image);
+}
+
+/** Makes the pictures in a PDF lighter. Everything else, such as text and links, stays as it is. */
+export async function compressPdf(file: File, { sharpness, quality, gray }: CompressOptions, report: Report) {
+  const doc = await loadForSaving(file);
+  // A picture is never shown larger than its page, so more pixels than this can't be seen.
+  const longSide = Math.max(...doc.getPages().map((page) => Math.max(page.getWidth(), page.getHeight())));
+  const mostPixels = (longSide / 72) * sharpness;
+  const { leftAlone } = await shrinkPictures(doc, {
+    always: gray,
+    redraw: async (picture) => {
+      const bitmap = await openStored(picture);
+      const scale = Math.min(1, mostPixels / Math.max(bitmap.width, bitmap.height));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      const context = canvas.getContext("2d")!;
+      context.imageSmoothingQuality = "high";
+      context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      bitmap.close();
+      if (gray) turnGray(canvas);
+      return { width: canvas.width, height: canvas.height, bytes: await canvasToBytes(canvas, "image/jpeg", quality) };
+    },
+  }, report);
+  return { bytes: await doc.save(), leftAlone };
 }
 
 /** Paints over the marked areas, then keeps only the resulting pictures, so nothing stays underneath. */

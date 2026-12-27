@@ -45,6 +45,8 @@ type ItemProps = {
   name?: string;
   /** Leaves out "no color", for areas that must hide what is under them. */
   solid?: boolean;
+  /** False when the same buttons are next to the item. */
+  buttons?: boolean;
 };
 
 function PlaceField({ label, value, min = -2000, onChange }: { label: string; value: number; min?: number; onChange: (value: number) => void }) {
@@ -57,7 +59,7 @@ function PlaceField({ label, value, min = -2000, onChange }: { label: string; va
 }
 
 /** Everything that can be changed about the selected item. */
-export function ItemSettings({ item, onChange, onAction, name = ITEM_NAMES[item.type], solid = false }: ItemProps) {
+export function ItemSettings({ item, onChange, onAction, name = ITEM_NAMES[item.type], solid = false, buttons = true }: ItemProps) {
   const isShape = item.type === "rectangle" || item.type === "circle";
   const keepsShape = item.type === "image";
   return (
@@ -99,10 +101,12 @@ export function ItemSettings({ item, onChange, onAction, name = ITEM_NAMES[item.
           </>
         )}
       </div>
-      <div className="flex flex-wrap gap-2 lg:hidden">
-        <Button icon={Copy} onClick={() => onAction("duplicate")}>Duplicate</Button>
-        <Button icon={BringToFront} onClick={() => onAction("front")}>Bring to front</Button>
-      </div>
+      {buttons && (
+        <div className="flex flex-wrap gap-2 lg:hidden">
+          <Button icon={Copy} onClick={() => onAction("duplicate")}>Duplicate</Button>
+          <Button icon={BringToFront} onClick={() => onAction("front")}>Bring to front</Button>
+        </div>
+      )}
     </>
   );
 }

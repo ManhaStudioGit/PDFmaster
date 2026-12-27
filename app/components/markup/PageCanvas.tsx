@@ -32,6 +32,8 @@ type PageCanvasProps = {
   onReplace: (pageId: string, annotation: Annotation) => void;
   onPickImage: (pageId: string, point: Point) => void;
   onAction: (action: SelectionAction) => void;
+  /** Buttons above the selected item, on every screen, in place of the usual ones below it. */
+  itemTools?: React.ReactNode;
 };
 
 export type NewAnnotation = Partial<Annotation> & Pick<Annotation, "type" | "x" | "y" | "width" | "height">;
@@ -48,10 +50,14 @@ type Action =
   | { kind: "shape"; from: Point }
   | { kind: "path" };
 
+/** The size of the buttons at the selected item, in pixels. */
+const TOOLS_HEIGHT = 50;
+const TOOLS_WIDTH = 140;
+
 const isShape = (tool: Tool): tool is "rectangle" | "circle" | "cover" => ["rectangle", "circle", "cover"].includes(tool);
 
 function PageCanvas(props: PageCanvasProps) {
-  const { page, number, pdf, preview, scale, tool, toolStyle, selectedId, onSelect, onAdd, onReplace, onPickImage, onAction } = props;
+  const { page, number, pdf, preview, scale, tool, toolStyle, selectedId, onSelect, onAdd, onReplace, onPickImage, onAction, itemTools } = props;
   const { drawColor, textColor, fontSize, strokeWidth } = toolStyle;
   const [watch, near] = useNear();
   const action = useRef<Action | null>(null);
@@ -182,6 +188,14 @@ function PageCanvas(props: PageCanvasProps) {
   const reach = selected
     ? (Math.abs(selected.width * Math.sin(selected.rotation)) + Math.abs(selected.height * Math.cos(selected.rotation))) / 2
     : 0;
+  const toolsAt = { x: 0, y: 0 };
+  if (selected) {
+    const middle = centerOf(selected);
+    const above = (middle.y - reach) * scale - ROTATE_DISTANCE - TOOLS_HEIGHT - 14;
+    // Near the edges the buttons stay on the page.
+    toolsAt.x = itemTools ? Math.min(Math.max(middle.x * scale, TOOLS_WIDTH / 2), page.width * scale - TOOLS_WIDTH / 2) : middle.x * scale;
+    toolsAt.y = itemTools && above > 0 ? above : (middle.y + reach) * scale + 16;
+  }
 
   return (
     <div
@@ -215,13 +229,17 @@ function PageCanvas(props: PageCanvasProps) {
           {!draft && (
             <div
               role="toolbar" aria-label="Selected item"
-              className="absolute z-10 flex -translate-x-1/2 cursor-default rounded-xl border border-line bg-surface p-0.5 shadow-float max-lg:hidden"
-              style={{ left: centerOf(selected).x * scale, top: (centerOf(selected).y + reach) * scale + 16 }}
+              className={`absolute z-10 flex -translate-x-1/2 cursor-default rounded-xl border border-line bg-surface p-0.5 shadow-float ${itemTools ? "" : "max-lg:hidden"}`}
+              style={{ left: toolsAt.x, top: toolsAt.y }}
               onPointerDown={(event) => event.stopPropagation()} onClick={(event) => event.stopPropagation()}
             >
-              <IconButton label="Duplicate" icon={Copy} onClick={() => onAction("duplicate")} />
-              <IconButton label="Bring to front" icon={BringToFront} onClick={() => onAction("front")} />
-              <IconButton label="Delete" icon={Trash2} onClick={() => onAction("delete")} className="text-danger" />
+              {itemTools ?? (
+                <>
+                  <IconButton label="Duplicate" icon={Copy} onClick={() => onAction("duplicate")} />
+                  <IconButton label="Bring to front" icon={BringToFront} onClick={() => onAction("front")} />
+                  <IconButton label="Delete" icon={Trash2} onClick={() => onAction("delete")} className="text-danger" />
+                </>
+              )}
             </div>
           )}
         </>

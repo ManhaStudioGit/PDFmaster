@@ -1,6 +1,6 @@
 import Image from "next/image";
 import { useDropzone, type Accept } from "react-dropzone";
-import { HardDrive, LoaderCircle, Upload } from "lucide-react";
+import { LoaderCircle, Upload } from "lucide-react";
 import Button from "../ui/Button";
 import DropPanel from "../ui/DropPanel";
 import Notice from "../ui/Notice";
@@ -74,22 +74,6 @@ export function UploadPanel({ title, description, multiple = false, accept = PDF
           ))}
         </div>
       </DropPanel>
-    </div>
-  );
-}
-
-/** The first screen of a tool that has no start page of its own yet. `children` are shown above the panel. */
-export default function UploadArea({ children, ...props }: UploadAreaProps & { children?: React.ReactNode }) {
-  return (
-    <div className="flex flex-1 flex-col items-center gap-5 overflow-y-auto p-4 lg:p-10">
-      <div className="my-auto flex w-full max-w-5xl flex-col items-center gap-5">
-        {children}
-        <UploadPanel {...props} />
-        <p className="flex items-center gap-2 text-sm font-medium text-muted">
-          <HardDrive aria-hidden className="size-[17px]" />
-          Your files stay on this device. They are not uploaded.
-        </p>
-      </div>
     </div>
   );
 }

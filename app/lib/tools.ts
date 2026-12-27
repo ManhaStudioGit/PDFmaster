@@ -38,7 +38,7 @@ export const TOOL_GROUPS: { title: string; tools: Tool[] }[] = [
     title: "Convert from PDF",
     tools: [
       { name: "PDF to JPG", description: "Save each page as a picture", href: "/pdf-to-jpg", icon: ImageDown },
-      { name: "PDF to Word", description: "Move the text into a .docx", href: "/pdf-to-word", icon: FileType2, limited: true },
+      { name: "PDF to Word", description: "Move text and pictures into a .docx", href: "/pdf-to-word", icon: FileType2, limited: true },
     ],
   },
   {

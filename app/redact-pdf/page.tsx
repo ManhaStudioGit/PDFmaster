@@ -1,6 +1,6 @@
 "use client";
 
-import { MousePointer2, SquareDashed, SquareX, Trash2, type LucideIcon } from "lucide-react";
+import { MousePointer2, SquareDashed, Trash2, type LucideIcon } from "lucide-react";
 import { useCallback, useState } from "react";
 import AnnotationLayer from "../components/markup/AnnotationLayer";
 import { ItemSettings, QuickSettings } from "../components/markup/ItemSettings";
@@ -13,8 +13,8 @@ import { useUsage } from "../components/UsageProvider";
 import DocumentPane from "../components/workspace/DocumentPane";
 import FinishedView from "../components/workspace/FinishedView";
 import LimitDialog, { FreeFilesNote } from "../components/workspace/LimitDialog";
-import PdfUpload from "../components/workspace/PdfUpload";
-import { ActionBar, PanelTitle, SaveButton, WorkArea, secondAction } from "../components/workspace/Workspace";
+import PdfStart from "../components/workspace/PdfStart";
+import { ActionBar, PanelTitle, SaveButton, Warning, WorkArea, secondAction } from "../components/workspace/Workspace";
 import { redactPdf } from "../lib/pagePictures";
 import { count, pdfFileName } from "../lib/pageOrder";
 import { findTool } from "../lib/tools";
@@ -22,6 +22,17 @@ import { useOnePdf, type PdfPage } from "../lib/useOnePdf";
 
 const TOOL = findTool("/redact-pdf");
 const STYLE: ToolStyle = { drawColor: "#000000", textColor: "#000000", fontSize: 16, strokeWidth: 0 };
+
+const STEPS = [
+  { title: "Choose a file", text: "Pick it, or drop it on the page." },
+  { title: "Mark what should go", text: "Drag over names, numbers or pictures on any page." },
+  { title: "Save", text: "You get a new PDF without them. Your original does not change." },
+];
+const QUESTIONS = [
+  { title: "Is it really gone?", text: "Yes. What you mark is deleted from the new file. It is not just covered with a box." },
+  { title: "Can I still select the other text?", text: "No. Every page becomes a picture, so that nothing hidden stays behind." },
+  { title: "Is my file uploaded?", text: "No. The tool runs in your browser, so the file stays on your device." },
+];
 
 type Mode = "cover" | "select";
 const MODES: { id: Mode; label: string; icon: LucideIcon }[] = [
@@ -63,9 +74,9 @@ export default function RedactPage() {
 
   if (!source) {
     return (
-      <PdfUpload
-        tool={TOOL} pdf={pdf} title="Drop a PDF to redact"
-        description="Mark what should go. It is deleted from the new file, not just covered."
+      <PdfStart
+        tool={TOOL} pdf={pdf} intro="Remove private details for good." description="Choose one file. You mark what should go next."
+        steps={STEPS} questions={QUESTIONS} next={["/protect-pdf", "/compress", "/sign-pdf", "/split"]}
       />
     );
   }
@@ -84,10 +95,10 @@ export default function RedactPage() {
         pages={pages.slice(0, 3).map((page) => ({ preview: previews[page.id], overlay: thumbnail(page) }))}
         onBack={saved.clear} onNewFile={pdf.close}
       >
-        <p className="rounded-xl bg-warning-tint px-4 py-3.5 text-sm text-warning">
+        <Warning>
           <strong className="font-semibold">Check each page before you share it.</strong> The marked areas were removed. Every page is now a
           picture, so text in this copy can&apos;t be selected or searched.
-        </p>
+        </Warning>
       </FinishedView>
     );
   }
@@ -114,11 +125,11 @@ export default function RedactPage() {
   };
 
   const modeButtons = (
-    <div role="group" aria-label="What the pointer does" className="flex rounded-xl border border-line bg-surface p-1 max-lg:flex-1">
+    <div role="group" aria-label="What the pointer does" className="flex rounded-xl bg-canvas p-1 lg:border lg:border-line lg:bg-surface">
       {MODES.map(({ id, label, icon: Icon }) => (
         <button
           key={id} type="button" aria-pressed={mode === id} onClick={() => chooseMode(id)}
-          className="flex min-h-10 flex-1 items-center justify-center gap-2 rounded-lg px-4 font-semibold hover:bg-tint aria-pressed:bg-brand aria-pressed:text-on-brand"
+          className="flex min-h-10 flex-1 items-center justify-center gap-2 rounded-lg px-4 font-semibold hover:bg-tint aria-pressed:bg-tip! aria-pressed:text-on-tip"
         >
           <Icon aria-hidden className="size-[18px]" />{label}
         </button>
@@ -129,8 +140,11 @@ export default function RedactPage() {
 
   const fileSettings = (
     <>
-      <FileNameField value={pdf.name} onChange={pdf.setName} />
-      <FreeFilesNote />
+      <div className="flex flex-col gap-2.5">
+        <PanelTitle>Your new PDF</PanelTitle>
+        <FileNameField value={pdf.name} onChange={pdf.setName} />
+        <FreeFilesNote />
+      </div>
       <Button onClick={pdf.close} className="self-start md:hidden">Use another file</Button>
     </>
   );
@@ -142,7 +156,7 @@ export default function RedactPage() {
   ) : (
     <>
       <div>
-        <PanelTitle>Marked areas</PanelTitle>
+        <PanelTitle>What to remove</PanelTitle>
         {areas.length === 0
           ? <p className="mt-2 text-muted">Drag over anything you want to remove.</p>
           : (
@@ -164,9 +178,7 @@ export default function RedactPage() {
         <Button onClick={markMiddle} className="mt-4">Mark the middle of page {view.position + 1}</Button>
       </div>
       <Colors label="Color of new marks" value={color} onChange={setColor} />
-      <p className="rounded-xl bg-warning-tint px-4 py-3.5 text-sm text-warning">
-        Every page becomes a picture, so its text can no longer be selected or searched. Your original does not change.
-      </p>
+      <Warning>Every page becomes a picture, so its text can no longer be selected or searched.</Warning>
       {fileSettings}
     </>
   );
@@ -182,9 +194,12 @@ export default function RedactPage() {
       )}
       actions={(
         <>
-          <ActionBar name={source.file.name} detail={areas.length ? `${count(areas.length, "area")} on ${count(markedPages, "page")}` : "Mark at least one area"}>
+          <ActionBar
+            name={areas.length ? `${count(areas.length, "area")} on ${count(markedPages, "page")}` : "Nothing marked yet"}
+            detail={areas.length ? <span className="max-md:hidden">Your original file does not change</span> : "Mark at least one area"}
+          >
             <Button kind="bar-quiet" onClick={pdf.close} disabled={saved.saving} className={secondAction}>Use another file</Button>
-            <SaveButton icon={SquareX} saving={saved.saving} progress={saved.progress} disabled={areas.length === 0} onClick={redact}>Remove marked areas</SaveButton>
+            <SaveButton saving={saved.saving} progress={saved.progress} disabled={areas.length === 0} onClick={redact}>Remove and save</SaveButton>
           </ActionBar>
           <p role="status" className="sr-only">{selected && "Marked area selected. Arrow keys move it, Delete removes it."}</p>
           <LimitDialog />

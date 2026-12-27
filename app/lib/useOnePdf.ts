@@ -16,18 +16,19 @@ type Options = {
   forEditing?: boolean;
   /** Fits whole pages in the window at first, instead of their width. */
   wholePages?: boolean;
+  sideBySide?: boolean;
   onOpen?: (pages: PdfPage[], fileId: string) => void;
   /** Clears what the tool itself remembers about the file. */
   onClose?: () => void;
 };
 
 /** What every tool for a single PDF needs: opening it, showing its pages, and saving the result. */
-export function useOnePdf({ suffix, forEditing, wholePages, onOpen, onClose }: Options) {
+export function useOnePdf({ suffix, forEditing, wholePages, sideBySide, onOpen, onClose }: Options) {
   const { sources, previews, opening, errors, setErrors, add, reset } = usePdfSources({ forEditing });
   const [pages, setPages] = useState<PdfPage[]>([]);
   const [name, setName] = useState("");
   const saved = useSavedFile(setErrors);
-  const view = useDocumentView(pages, { wholePages });
+  const view = useDocumentView(pages, { wholePages, sideBySide });
 
   const close = () => {
     reset();

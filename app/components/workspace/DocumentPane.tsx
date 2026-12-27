@@ -1,24 +1,20 @@
 import { LayoutGrid } from "lucide-react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Button from "../ui/Button";
 import Dialog from "../ui/Dialog";
 import Notice from "../ui/Notice";
-import PageGrid from "./PageGrid";
+import PageRail, { PageList, type RailExtras } from "./PageRail";
 import PageView from "./PageView";
 import { CanvasBar } from "./Workspace";
 import Zoom, { FULL_SIZE } from "./Zoom";
 import type { PagePreview } from "../../lib/pdfjs";
 import type { OnePdf, PdfPage } from "../../lib/useOnePdf";
 
-type DocumentPaneProps = {
+type DocumentPaneProps = RailExtras & {
   pdf: OnePdf;
   /** Draws one large page. */
   renderPage: (page: PdfPage, scale: number) => React.ReactNode;
-  /** Drawn on top of the small page. */
-  thumbnail?: (page: PdfPage) => React.ReactNode;
-  /** Added to the number of a small page, such as "2 areas". */
-  note?: (page: PdfPage) => string;
   /** Controls above the document on large screens. */
   bar?: React.ReactNode;
   onKeyDown?: (event: React.KeyboardEvent) => void;
@@ -28,39 +24,14 @@ type DocumentPaneProps = {
 
 /** All pages below each other, with small pages on the left to jump to one. */
 export default function DocumentPane({ pdf, renderPage, thumbnail, note, bar, onKeyDown, onPressBeside }: DocumentPaneProps) {
-  const { pages, previews, view, errors, setErrors } = pdf;
+  const { pages, view, errors, setErrors } = pdf;
   const [listOpen, setListOpen] = useState(false);
-  const { attach, followScroll, showPage, zoom, setZoom, fitOf, scaleOf, ready, position, currentPage: current } = view;
-  const currentId = current?.id;
-
-  useEffect(() => {
-    document.querySelector(`[data-rail] [data-page-id="${currentId}"]`)?.scrollIntoView({ block: "nearest" });
-  }, [currentId]);
-
+  const { attach, followScroll, zoom, setZoom, fitOf, scaleOf, ready, position, currentPage: current } = view;
   const zoomButtons = (small: boolean) => <Zoom small={small} value={zoom} fit={current ? fitOf(current) / FULL_SIZE : 1} onChange={setZoom} />;
-  const grid = (className: string) => (
-    <PageGrid
-      label="Pages" className={className}
-      pages={pages.map((page) => {
-        const extra = note?.(page);
-        return {
-          id: page.id,
-          preview: previews[page.id] ?? { width: page.width, height: page.height, url: "" },
-          current: page.id === currentId,
-          overlay: thumbnail?.(page),
-          label: `${page.index + 1}${extra ? ` ${extra}` : ""}. Show page`,
-          caption: <>{page.index + 1}{" "}{extra && <span className="font-normal text-muted">{extra}</span>}</>,
-        };
-      })}
-      onToggle={(id) => { setListOpen(false); showPage(id); }}
-    />
-  );
 
   return (
     <>
-      <aside aria-label="Pages" data-rail className="hidden w-44 flex-none overflow-y-auto border-r border-line bg-surface px-6 py-4 lg:block">
-        {grid("grid-cols-1 gap-3")}
-      </aside>
+      <PageRail pdf={pdf} thumbnail={thumbnail} note={note} />
       <section aria-label="Document" className="relative flex min-w-0 flex-1 flex-col bg-canvas">
         <div className="max-lg:hidden">
           <CanvasBar>
@@ -89,7 +60,7 @@ export default function DocumentPane({ pdf, renderPage, thumbnail, note, bar, on
         </div>
       </section>
       <Dialog title="Pages" shape="sheet" open={listOpen} onClose={() => setListOpen(false)}>
-        {grid("grid-cols-3 gap-3 sm:grid-cols-5")}
+        <PageList pdf={pdf} thumbnail={thumbnail} note={note} className="grid-cols-3 gap-3 sm:grid-cols-5" onShow={() => setListOpen(false)} />
       </Dialog>
     </>
   );

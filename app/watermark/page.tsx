@@ -1,15 +1,15 @@
 "use client";
 
-import { Droplets } from "lucide-react";
+import { Info, Move } from "lucide-react";
 import { useState } from "react";
 import Button from "../components/ui/Button";
 import { Slider, TextField } from "../components/ui/Controls";
 import FileNameField from "../components/ui/FileNameField";
 import DocumentPane, { DocumentPage } from "../components/workspace/DocumentPane";
 import FinishedView from "../components/workspace/FinishedView";
-import PdfUpload from "../components/workspace/PdfUpload";
+import PdfStart from "../components/workspace/PdfStart";
 import Stamp from "../components/workspace/Stamp";
-import { ActionBar, PanelTitle, SaveButton, WorkArea, secondAction } from "../components/workspace/Workspace";
+import { ActionBar, PanelTitle, SaveButton, Tip, WorkArea, secondAction } from "../components/workspace/Workspace";
 import { loadForSaving, rasterizeText } from "../lib/browser";
 import { count, pdfFileName } from "../lib/pageOrder";
 import type { Point } from "../lib/pdf/geometry.ts";
@@ -19,6 +19,17 @@ import { useOnePdf, type PdfPage } from "../lib/useOnePdf";
 import { useStampPosition } from "../lib/useStampPosition";
 
 const TOOL = findTool("/watermark");
+const STEPS = [
+  { title: "Choose a file", text: "Pick it, or drop it on the page." },
+  { title: "Type the words", text: "Set the size, strength and angle, and drag them into place." },
+  { title: "Save", text: "You get a new PDF. Your original does not change." },
+];
+const QUESTIONS = [
+  { title: "Is my file uploaded?", text: "No. The tool runs in your browser, so the file stays on your device." },
+  { title: "Can I still read the page?", text: "Yes. Choose how strong the words are. At a low strength the text below stays easy to read." },
+  { title: "Does it protect my file?", text: "Not on its own. A watermark says what a file is, but someone with the right tool can take it off." },
+];
+const EXAMPLES = ["CONFIDENTIAL", "DRAFT", "COPY"];
 const MIDDLE: Point = { x: 0.5, y: 0.5 };
 
 export default function WatermarkPage() {
@@ -32,7 +43,12 @@ export default function WatermarkPage() {
   const { source, pages, previews, saved, view } = pdf;
 
   if (!source) {
-    return <PdfUpload tool={TOOL} pdf={pdf} title="Drop a PDF to watermark" description="Put the same words across every page." />;
+    return (
+      <PdfStart
+        tool={TOOL} pdf={pdf} intro="Put words across every page." description="Choose one file. You type the words next."
+        steps={STEPS} questions={QUESTIONS} next={["/page-numbers", "/protect-pdf", "/sign-pdf", "/compress"]}
+      />
+    );
   }
 
   const empty = !text.trim();
@@ -59,16 +75,28 @@ export default function WatermarkPage() {
 
   const settings = (
     <>
-      <PanelTitle>Watermark</PanelTitle>
-      <TextField label="Words" value={text} onChange={setText} />
-      <Slider label="Size" min={20} max={150} value={size} onChange={setSize} />
-      <Slider label="Strength" suffix="%" min={10} max={100} value={strength} onChange={setStrength} />
-      <Slider label="Angle" suffix="°" min={-90} max={90} value={angle} onChange={setAngle} />
-      <div>
-        <Button onClick={() => setCenter(MIDDLE)} disabled={center.x === 0.5 && center.y === 0.5}>Move to the middle</Button>
-        <p className="mt-2 text-sm text-muted">Drag the words to move them. Every page follows.</p>
+      <div className="flex flex-col gap-5">
+        <PanelTitle>Words on every page</PanelTitle>
+        <TextField label="Words" value={text} onChange={setText} />
+        <ul aria-label="Often used" className="-mt-2 flex flex-wrap gap-2">
+          {EXAMPLES.map((example) => (
+            <li key={example}><Button aria-pressed={text === example} onClick={() => setText(example)} className="min-h-10 px-3 text-sm! aria-pressed:border-brand aria-pressed:bg-tint">{example}</Button></li>
+          ))}
+        </ul>
       </div>
-      <FileNameField value={pdf.name} onChange={pdf.setName} />
+      <div className="flex flex-col gap-5">
+        <PanelTitle>How they look</PanelTitle>
+        <Slider label="Size" min={20} max={150} value={size} onChange={setSize} />
+        <Slider label="Strength" suffix="%" min={10} max={100} value={strength} onChange={setStrength} />
+        <Slider label="Angle" suffix="°" min={-90} max={90} value={angle} onChange={setAngle} />
+        <Button onClick={() => setCenter(MIDDLE)} disabled={center.x === 0.5 && center.y === 0.5}>Move to the middle</Button>
+      </div>
+      <div>
+        <PanelTitle>Your new PDF</PanelTitle>
+        <div className="mt-3"><FileNameField value={pdf.name} onChange={pdf.setName} /></div>
+      </div>
+      <Tip icon={Move}>Drag the words on the page to move them. Every page follows.</Tip>
+      <Tip icon={Info}>A watermark tells people what a file is. It does not stop them from copying it.</Tip>
       <Button onClick={pdf.close} className="self-start md:hidden">Use another file</Button>
     </>
   );
@@ -77,10 +105,13 @@ export default function WatermarkPage() {
     <WorkArea
       tool={TOOL} settings={settings} saving={saved.saving} quick={<TextField label="Words" hideLabel value={text} onChange={setText} />}
       actions={(
-        <ActionBar name={source.file.name} detail={empty ? "Type the words first" : `On ${count(pages.length, "page")}`}>
+        <ActionBar
+          name={empty ? "No watermark yet" : `Watermark on ${count(pages.length, "page")}`}
+          detail={empty ? "Type some words first" : <span className="max-md:hidden">Your original file does not change</span>}
+        >
           <Button kind="bar-quiet" onClick={pdf.close} disabled={saved.saving} className={secondAction}>Use another file</Button>
           <SaveButton
-            icon={Droplets} saving={saved.saving} progress={saved.progress} disabled={empty}
+            saving={saved.saving} progress={saved.progress} disabled={empty}
             onClick={() => saved.save(async () => addWatermark(
               await loadForSaving(source.file), { text, size, center, opacity: strength / 100, radians: (angle * Math.PI) / 180 }, rasterizeText,
             ))}

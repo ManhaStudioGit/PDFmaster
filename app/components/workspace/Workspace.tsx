@@ -1,6 +1,6 @@
 "use client";
 
-import { HardDrive, LoaderCircle, Redo2, SlidersHorizontal, Undo2, type LucideIcon } from "lucide-react";
+import { Download, HardDrive, LoaderCircle, Redo2, SlidersHorizontal, TriangleAlert, Undo2, type LucideIcon } from "lucide-react";
 import { createContext, use, useState } from "react";
 import Button, { IconButton } from "../ui/Button";
 import Chip from "../ui/Chip";
@@ -109,7 +109,7 @@ export function ActionBar({ name, detail, children }: { name: string; detail: Re
 }
 
 type SaveButtonProps = {
-  icon: LucideIcon;
+  icon?: LucideIcon;
   saving: boolean;
   progress: { done: number; total: number } | null;
   disabled?: boolean;
@@ -118,7 +118,7 @@ type SaveButtonProps = {
 };
 
 /** The main action of a tool. It shows how far a long save has come. */
-export function SaveButton({ icon, saving, progress, disabled = false, onClick, children }: SaveButtonProps) {
+export function SaveButton({ icon = Download, saving, progress, disabled = false, onClick, children }: SaveButtonProps) {
   return (
     <Button kind="bar" icon={saving ? undefined : icon} disabled={disabled || saving} onClick={onClick} className={mainAction}>
       {saving
@@ -132,6 +132,20 @@ export const mainAction = "min-h-[54px] flex-1 px-3 text-[17px] md:min-h-[52px] 
 /** A second action, which small screens keep in the options sheet. */
 export const secondAction = "max-md:hidden";
 
+/** Something good to know, below the settings. */
+export function Tip({ icon: Icon, children }: { icon: LucideIcon; children: React.ReactNode }) {
+  return <p className="flex gap-2.5 text-sm text-muted"><Icon aria-hidden className="size-[18px] flex-none text-accent" /><span>{children}</span></p>;
+}
+
+/** Something to check or think about first. */
+export function Warning({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="flex gap-2.5 rounded-xl bg-warning-tint p-3.5 text-[15px] leading-snug text-ink">
+      <TriangleAlert aria-hidden className="mt-0.5 size-[18px] flex-none text-warning" /><div>{children}</div>
+    </div>
+  );
+}
+
 export function PanelTitle({ children }: { children: React.ReactNode }) {
   return <h2 className="font-heading text-lg font-bold leading-tight tracking-tight">{children}</h2>;
 }
@@ -139,15 +153,6 @@ export function PanelTitle({ children }: { children: React.ReactNode }) {
 /** The row of controls above the document. */
 export function CanvasBar({ children }: { children: React.ReactNode }) {
   return <div className="flex h-16 flex-none items-center gap-2.5 px-4 lg:px-6">{children}</div>;
-}
-
-/** Buttons that float over the document and act on the chosen pages. */
-export function FloatingTools({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div role="toolbar" aria-label={label} className="pointer-events-auto flex max-w-full gap-0.5 overflow-x-auto rounded-[14px] border border-line bg-surface p-1.5 shadow-float">
-      {children}
-    </div>
-  );
 }
 
 /** What will be done to which pages, above the grid. */

@@ -19,8 +19,8 @@ import Notice from "../components/ui/Notice";
 import FinishedView from "../components/workspace/FinishedView";
 import LimitDialog, { FreeFilesNote } from "../components/workspace/LimitDialog";
 import PageGrid from "../components/workspace/PageGrid";
-import UploadArea from "../components/workspace/UploadArea";
-import { ActionBar, PanelTitle, Workspace, mainAction, secondAction } from "../components/workspace/Workspace";
+import ToolStart from "../components/workspace/ToolStart";
+import { ActionBar, PanelTitle, Warning, Workspace, mainAction, secondAction } from "../components/workspace/Workspace";
 import Zoom, { FULL_SIZE } from "../components/workspace/Zoom";
 import { useUsage } from "../components/UsageProvider";
 import { PICTURE_FAILED, loadForSaving, measureText, rasterizeText, readPicture } from "../lib/browser";
@@ -39,6 +39,17 @@ import { useTheme } from "../lib/useTheme";
 import { A4, previewPicturePage } from "./picturePage";
 
 const TOOL = findTool("/edit-pdf");
+
+const STEPS = [
+  { title: "Choose a file", text: "Pick it, or drop it on the page." },
+  { title: "Make your changes", text: "Add text, pictures, shapes and drawings. Move, add or delete pages." },
+  { title: "Save", text: "You get a new PDF. Your original does not change." },
+];
+const QUESTIONS = [
+  { title: "Is my file uploaded?", text: "No. The tool runs in your browser, so the file stays on your device." },
+  { title: "Can I change the text that is there?", text: "No. You can cover it and write new text on top, but not edit the words themselves." },
+  { title: "Can I hide something private?", text: "Not with this tool. Cover only hides it. Redact PDF removes it for good." },
+];
 
 const TOOLS: { id: Tool; icon: LucideIcon; label: string; hint: string }[] = [
   { id: "select", icon: MousePointer2, label: "Select", hint: "" },
@@ -59,10 +70,10 @@ async function pagesFrom(source: PdfSource): Promise<EditorPage[]> {
 
 function CoverWarning() {
   return (
-    <p className="rounded-xl bg-warning-tint px-4 py-3.5 text-sm text-warning">
+    <Warning>
       <strong className="font-semibold">Hiding something private?</strong> Cover only hides it. The text underneath can still be
       copied. Use <Link href="/redact-pdf" className="font-semibold underline">Redact PDF</Link> to remove it for good.
-    </p>
+    </Warning>
   );
 }
 
@@ -217,12 +228,14 @@ export default function EditPDF() {
 
   if (pages.length === 0) {
     return (
-      <Workspace tool={TOOL}>
-        <UploadArea
-          title="Drop a PDF to edit" description="Add text, pictures, shapes and drawings. Add, move or delete pages."
-          opening={opening} errors={errors} onFiles={openFile} onCancel={startOver}
-        />
-      </Workspace>
+      <ToolStart
+        tool={TOOL} intro="Add to a PDF, and change its pages." steps={STEPS} questions={QUESTIONS}
+        next={["/sign-pdf", "/redact-pdf", "/page-numbers", "/compress"]}
+        upload={{
+          title: "Drop your PDF here", description: "Choose one file. You add things to its pages next.",
+          opening, errors, onFiles: openFile, onCancel: startOver,
+        }}
+      />
     );
   }
 
@@ -246,6 +259,7 @@ export default function EditPDF() {
   const current = pages[position];
   const activeTool = TOOLS.find(({ id }) => id === tool)!;
   const changes = current.annotations.length;
+  const allChanges = pages.reduce((sum, page) => sum + page.annotations.length, 0);
 
   const chooseTool = (id: Tool) => {
     setTool(id);
@@ -294,8 +308,8 @@ export default function EditPDF() {
         preview: previewOf(page) ?? { width: page.width, height: page.height, url: "" },
         current: page.id === current.id,
         overlay: thumbnail(page),
-        label: `${index + 1}. Show page${page.annotations.length ? `, ${count(page.annotations.length, "change")}` : ""}`,
-        caption: index + 1,
+        label: `Page ${index + 1}. Show page${page.annotations.length ? `, ${count(page.annotations.length, "change")}` : ""}`,
+        caption: `Page ${index + 1}`,
       }))}
       onToggle={showPage}
       move={{
@@ -361,7 +375,7 @@ export default function EditPDF() {
             </ul>
           )}
       </div>
-      <div className="flex flex-col gap-3 border-t border-line pt-5">{fileSettings}</div>
+      <div className="flex flex-col gap-3 border-t border-line pt-6"><PanelTitle>Your new PDF</PanelTitle>{fileSettings}</div>
     </>
   );
   const saveLabel = saved.saving
@@ -405,7 +419,7 @@ export default function EditPDF() {
       </div>
 
       <div inert={saved.saving} className="relative flex min-h-0 flex-1">
-        <aside aria-label="Pages" data-rail className="hidden w-44 flex-none flex-col gap-3 border-r border-line bg-surface pt-4 lg:flex">
+        <aside aria-label="Pages" data-rail className="hidden w-[164px] flex-none flex-col gap-3 border-r border-line bg-surface pt-4 lg:flex">
           <div className="px-3.5">{addPagesButton}</div>
           <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-4">{pageGrid("grid-cols-1 gap-3")}</div>
         </aside>
@@ -441,7 +455,7 @@ export default function EditPDF() {
           </div>
         </section>
 
-        <aside aria-label="Settings" className="hidden w-[300px] flex-none flex-col gap-6 overflow-y-auto border-l border-line bg-surface p-6 lg:flex">
+        <aside aria-label="Settings" className="hidden w-[324px] flex-none flex-col gap-6 overflow-y-auto border-l border-line bg-surface p-6 lg:flex">
           {itemSettings || toolSettings || pageSettings}
         </aside>
       </div>
@@ -463,7 +477,10 @@ export default function EditPDF() {
       </div>
 
       <div className="hidden lg:block">
-        <ActionBar name={`Page ${position + 1} of ${pages.length}`} detail={changes ? `${count(changes, "change")} on this page` : "No changes on this page"}>
+        <ActionBar
+          name={allChanges ? count(allChanges, "change") : "No changes yet"}
+          detail={`Page ${position + 1} of ${pages.length}, ${changes ? count(changes, "change") : "no changes"}`}
+        >
           <Button kind="bar-quiet" onClick={startOver} disabled={saved.saving} className={secondAction}>Use another file</Button>
           <Button kind="bar" onClick={save} disabled={saved.saving} className={mainAction}>{saveLabel}</Button>
         </ActionBar>

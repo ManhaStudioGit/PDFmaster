@@ -57,7 +57,7 @@ function Tile({ page, movable, line, moving, onLook, ...button }: {
   const card = page.selected !== undefined;
   const look = card
     ? `gap-0 rounded-xl p-2 pb-0 shadow-card lg:p-2.5 lg:pb-0 ${page.selected ? "border-brand bg-tint" : "border-transparent bg-surface hover:border-line"}`
-    : `gap-1.5 rounded-lg p-1 ${page.current ? "border-ink" : "border-transparent"}`;
+    : `gap-1.5 rounded-lg p-1 ${page.current ? "border-brand ring-1 ring-brand" : "border-transparent"}`;
 
   return (
     <div className="group relative min-w-0">

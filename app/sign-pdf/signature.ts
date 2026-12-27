@@ -1,3 +1,5 @@
+import { fontFor } from "../lib/browser";
+
 /** A signature as a picture without empty edges. */
 export type SignaturePicture = { imageData: string; width: number; height: number };
 
@@ -40,4 +42,26 @@ export function typedSignature(name: string, color: string) {
   context.textBaseline = "middle";
   context.fillText(name, 80, PAD.height / 2);
   return trimSignature(canvas);
+}
+
+/** Today's date, written the way this device writes dates. */
+export function todaysDate() {
+  return new Date().toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" });
+}
+
+/** A line of plain letters as a picture, `height` points tall. */
+export function plainWords(text: string, color: string, height: number) {
+  const sharpness = 6;
+  const canvas = document.createElement("canvas");
+  const context = canvas.getContext("2d")!;
+  const font = fontFor(height * 0.8 * sharpness);
+  context.font = font;
+  const width = context.measureText(text).width;
+  canvas.width = Math.ceil(width);
+  canvas.height = height * sharpness;
+  context.font = font;
+  context.fillStyle = color;
+  context.textBaseline = "middle";
+  context.fillText(text, 0, canvas.height / 2);
+  return { imageData: canvas.toDataURL("image/png"), width: width / sharpness, height };
 }

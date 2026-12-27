@@ -1,7 +1,7 @@
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { PdfFileError } from "./pdfErrors";
 
-async function loadEngine() {
+export async function loadEngine() {
   try {
     // The legacy build also runs in browsers that are a few years old.
     const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");

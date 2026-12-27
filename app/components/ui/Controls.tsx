@@ -14,16 +14,18 @@ type ColorsProps = {
   label: string;
   value: string;
   onChange: (value: string) => void;
+  /** Other colors than the usual ones. */
+  options?: { name: string; value: string }[];
   /** Adds a choice for no color at all. */
   none?: boolean;
   hideLabel?: boolean;
 };
 
-export function Colors({ label, value, onChange, none = false, hideLabel = false }: ColorsProps) {
+export function Colors({ label, value, onChange, options = COLORS, none = false, hideLabel = false }: ColorsProps) {
   const name = useId();
-  const choices = none ? [{ name: "None", value: "transparent" }, { name: "White", value: "#ffffff" }, ...COLORS.slice(1, 4)] : COLORS;
+  const choices = none ? [{ name: "None", value: "transparent" }, { name: "White", value: "#ffffff" }, ...COLORS.slice(1, 4)] : options;
   const custom = !choices.some((color) => color.value === value.toLowerCase());
-  const swatch = "relative grid size-8 cursor-pointer place-items-center rounded-[10px] border-3 border-surface outline-2 outline-control lg:size-9 has-checked:outline-ink has-checked:outline-3 has-focus-visible:outline-offset-2";
+  const swatch = "relative grid size-8 cursor-pointer place-items-center rounded-full border-3 border-surface outline-2 outline-control lg:size-9 has-checked:outline-brand has-checked:outline-3 has-focus-visible:outline-offset-2";
   return (
     <fieldset>
       <legend className={hideLabel ? "sr-only" : "mb-2.5 text-sm font-semibold"}>{label}</legend>
@@ -40,7 +42,7 @@ export function Colors({ label, value, onChange, none = false, hideLabel = false
         ))}
         <label
           title="Another color"
-          className={`relative grid size-8 cursor-pointer place-items-center rounded-[10px] border-3 border-surface outline-2 lg:size-9 has-focus-visible:outline-offset-2 ${custom ? "outline-3 outline-ink" : "outline-control"}`}
+          className={`relative grid size-8 cursor-pointer place-items-center rounded-full border-3 border-surface outline-2 lg:size-9 has-focus-visible:outline-offset-2 ${custom ? "outline-3 outline-brand" : "outline-control"}`}
           style={{ background: custom ? value : "conic-gradient(#e5484d, #f5d90a, #30a46c, #0091ff, #8e4ec6, #e5484d)" }}
         >
           <input
@@ -112,9 +114,9 @@ export function Stepper({ label, value, min, max, onChange }: NumberProps) {
 type ChoicesProps<T extends string> = {
   label: string;
   value: T;
-  options: { value: T; label: string; hint?: string }[];
+  options: { value: T; label: string; hint?: string; /** At the end of a card, such as a size. */ note?: React.ReactNode }[];
   onChange: (value: T) => void;
-  /** Small buttons side by side, instead of cards below each other. */
+  /** Words side by side on one strip, instead of cards below each other. */
   columns?: 2 | 3;
   hideLabel?: boolean;
 };
@@ -122,27 +124,28 @@ type ChoicesProps<T extends string> = {
 /** Pick one of a few. */
 export function Choices<T extends string>({ label, value, options, onChange, columns, hideLabel = false }: ChoicesProps<T>) {
   const name = useId();
-  const layout = columns === 3 ? "grid-cols-3 gap-1.5" : columns === 2 ? "grid-cols-2 gap-1.5" : "gap-2";
+  const layout = columns ? `rounded-xl bg-canvas p-1 ${columns === 3 ? "grid-cols-3" : "grid-cols-2"}` : "gap-2.5";
   const card = columns
-    ? "min-h-11 items-center justify-center rounded-[10px] px-1.5 text-center text-sm has-checked:border-ink! has-checked:bg-ink! has-checked:text-surface"
-    : "items-start gap-3 rounded-xl px-3.5 py-3 has-checked:bg-tint";
+    ? "min-h-11 items-center justify-center rounded-lg px-1.5 text-center text-[15px] hover:bg-tint has-checked:bg-tip! has-checked:text-on-tip"
+    : "min-h-[62px] items-center gap-3.5 rounded-xl border border-control px-3.5 py-2.5 hover:bg-tint has-checked:border-brand has-checked:bg-tint has-checked:ring-1 has-checked:ring-brand";
   return (
-    <fieldset>
+    <fieldset className="min-w-0">
       <legend className={hideLabel ? "sr-only" : "mb-2.5 text-sm font-semibold"}>{label}</legend>
       <div className={`grid ${layout}`}>
         {options.map((option) => (
           <label
             key={option.value}
-            className={`relative flex cursor-pointer border border-control font-semibold hover:bg-tint has-checked:border-brand has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink ${card}`}
+            className={`relative flex cursor-pointer font-semibold has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink ${card}`}
           >
             <input
               type="radio" name={name} checked={value === option.value} onChange={() => onChange(option.value)}
-              className={columns ? "absolute inset-0 cursor-pointer opacity-0" : "mt-1 size-4 flex-none accent-accent"}
+              className={columns ? "absolute inset-0 cursor-pointer opacity-0" : "size-5 flex-none accent-accent"}
             />
-            <span>
-              {option.label}
+            <span className={columns ? "" : "min-w-0 flex-1 leading-snug"}>
+              {option.label}{" "}
               {option.hint && <span className="block text-sm font-normal text-muted">{option.hint}</span>}
             </span>
+            {option.note && <span className="flex-none text-[15px]">{option.note}</span>}
           </label>
         ))}
       </div>
