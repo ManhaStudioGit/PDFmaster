@@ -113,16 +113,18 @@ type SaveButtonProps = {
   saving: boolean;
   progress: { done: number; total: number } | null;
   disabled?: boolean;
+  /** What the progress counts. */
+  unit?: string;
   onClick: () => void;
   children: React.ReactNode;
 };
 
 /** The main action of a tool. It shows how far a long save has come. */
-export function SaveButton({ icon = Download, saving, progress, disabled = false, onClick, children }: SaveButtonProps) {
+export function SaveButton({ icon = Download, saving, progress, disabled = false, unit = "Page", onClick, children }: SaveButtonProps) {
   return (
     <Button kind="bar" icon={saving ? undefined : icon} disabled={disabled || saving} onClick={onClick} className={mainAction}>
       {saving
-        ? <><LoaderCircle aria-hidden className="size-5 animate-spin" />{progress ? `Page ${progress.done} of ${progress.total}` : "Saving"}</>
+        ? <><LoaderCircle aria-hidden className="size-5 animate-spin" />{progress ? `${unit} ${progress.done} of ${progress.total}` : "Saving"}</>
         : children}
     </Button>
   );

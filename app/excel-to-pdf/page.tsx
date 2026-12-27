@@ -3,7 +3,7 @@
 import PrintTool from "../components/workspace/PrintTool";
 import { MOST_ROWS, readExcel, type Sheet, type SheetCell } from "../lib/docs/readExcel";
 import { findTool } from "../lib/tools";
-import { ReadableError } from "../lib/useOneFile";
+import { ReadableError } from "../lib/pdfErrors";
 
 const STEPS = [
   { title: "Choose a sheet", text: "Pick an .xlsx or .csv file, or drop it on the page." },

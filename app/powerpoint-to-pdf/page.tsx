@@ -3,7 +3,7 @@
 import PrintTool from "../components/workspace/PrintTool";
 import { readSlides } from "../lib/docs/readSlides";
 import { findTool } from "../lib/tools";
-import { ReadableError } from "../lib/useOneFile";
+import { ReadableError } from "../lib/pdfErrors";
 
 const STEPS = [
   { title: "Choose a presentation", text: "Pick a .pptx file, or drop it on the page." },

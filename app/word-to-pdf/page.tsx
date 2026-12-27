@@ -5,7 +5,7 @@ import { readWord } from "../lib/docs/readWord";
 import { toWebPage } from "../lib/docs/write.ts";
 import { withoutEnding } from "../lib/pageOrder";
 import { findTool } from "../lib/tools";
-import { ReadableError } from "../lib/useOneFile";
+import { ReadableError } from "../lib/pdfErrors";
 
 const STEPS = [
   { title: "Choose a Word file", text: "Pick a .docx file, or drop it on the page." },

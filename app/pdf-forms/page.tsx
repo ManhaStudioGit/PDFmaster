@@ -39,7 +39,7 @@ export default function FormsPage() {
   const { reset } = history;
   const [lock, setLock] = useState(false);
   const pdf = useOnePdf({ suffix: "-filled", onOpen: () => { setFields(null); reset({}); } });
-  const { source, pages, previews, saved } = pdf;
+  const { source, previews, saved } = pdf;
   const document = source?.pdf;
 
   useEffect(() => {

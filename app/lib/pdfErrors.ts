@@ -9,7 +9,10 @@ const MESSAGES: Record<PdfFileProblem, string> = {
   noText: "No text was found on these pages. They look like scans. Make them readable with OCR PDF first, then try again.",
 };
 
-export class PdfFileError extends Error {
+/** An error whose message is written for the person. */
+export class ReadableError extends Error {}
+
+export class PdfFileError extends ReadableError {
   readonly problem: PdfFileProblem;
 
   constructor(problem: PdfFileProblem, options?: ErrorOptions) {
@@ -22,7 +25,7 @@ export class PdfFileError extends Error {
 /** The message to show, with `fallback` for anything we did not expect. */
 export function describeError(error: unknown, fallback: string) {
   console.error(error);
-  return error instanceof PdfFileError ? error.message : fallback;
+  return error instanceof ReadableError ? error.message : fallback;
 }
 
 export const SAVE_FAILED = "The file couldn't be saved. It may be too large for this device, or use a PDF feature this tool can't handle. Your original is unchanged.";

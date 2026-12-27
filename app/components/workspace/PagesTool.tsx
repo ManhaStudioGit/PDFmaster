@@ -11,7 +11,7 @@ import PageViewer from "./PageViewer";
 import PdfStart from "./PdfStart";
 import type { ToolStartProps } from "./ToolStart";
 import { ActionBar, PageToolButton, PageTools, PanelTitle, SaveButton, WorkArea, secondAction } from "./Workspace";
-import { count, safeFileName } from "../../lib/pageOrder";
+import { safeFileName } from "../../lib/pageOrder";
 import { SAVE_FAILED } from "../../lib/pdfErrors";
 import { useOnePdf } from "../../lib/useOnePdf";
 import type { Report } from "../../lib/useSavedFile";

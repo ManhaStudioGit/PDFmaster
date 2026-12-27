@@ -12,7 +12,8 @@ import { readDocument } from "../../lib/docs/readDocument";
 import { toMarkdown, toText, toWebPage } from "../../lib/docs/write.ts";
 import { FILE_KINDS } from "../../lib/fileKinds";
 import { safeFileName } from "../../lib/pageOrder";
-import { ReadableError, useOneFile } from "../../lib/useOneFile";
+import { ReadableError } from "../../lib/pdfErrors";
+import { useOneFile } from "../../lib/useOneFile";
 import { useSavedFile } from "../../lib/useSavedFile";
 
 export type TextFormat = "docx" | "md" | "txt" | "html";

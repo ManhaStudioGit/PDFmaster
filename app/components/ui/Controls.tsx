@@ -12,6 +12,7 @@ const COLORS = [
 
 type ColorsProps = {
   label: string;
+  /** Empty when no color is chosen yet. */
   value: string;
   onChange: (value: string) => void;
   /** Other colors than the usual ones. */
@@ -24,7 +25,7 @@ type ColorsProps = {
 export function Colors({ label, value, onChange, options = COLORS, none = false, hideLabel = false }: ColorsProps) {
   const name = useId();
   const choices = none ? [{ name: "None", value: "transparent" }, { name: "White", value: "#ffffff" }, ...COLORS.slice(1, 4)] : options;
-  const custom = !choices.some((color) => color.value === value.toLowerCase());
+  const custom = value.startsWith("#") && !choices.some((color) => color.value === value.toLowerCase());
   const swatch = "relative grid size-8 cursor-pointer place-items-center rounded-full border-3 border-surface outline-2 outline-control lg:size-9 has-checked:outline-brand has-checked:outline-3 has-focus-visible:outline-offset-2";
   return (
     <fieldset>
@@ -47,7 +48,7 @@ export function Colors({ label, value, onChange, options = COLORS, none = false,
         >
           <input
             type="color" aria-label={`${label}: another color`} className="absolute inset-0 size-full cursor-pointer opacity-0"
-            value={value === "transparent" ? "#ffffff" : value} onChange={(event) => onChange(event.target.value)}
+            value={value.startsWith("#") ? value : "#ffffff"} onChange={(event) => onChange(event.target.value)}
           />
         </label>
       </div>

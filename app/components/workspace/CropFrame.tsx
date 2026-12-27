@@ -25,67 +25,79 @@ type CropFrameProps = {
   label?: string;
 };
 
-/** A frame to drag over a page or picture. Put it in a positioned box of the same size. */
-export default function CropFrame({ box, onChange, ratio, onDone, label = "What stays" }: CropFrameProps) {
-  const area = useRef<HTMLDivElement>(null);
-  const drag = useRef<{ x: number; y: number; box: Box; edges: Edge[] | null } | null>(null);
-  const latest = useRef(box);
-  const change = (start: Box, edges: Edge[] | null, dx: number, dy: number) => {
-    latest.current = edges ? resizeBox(start, edges, dx, dy, ratio) : moveBox(start, dx, dy);
-    onChange(latest.current);
+type GripProps = Pick<CropFrameProps, "box" | "onChange" | "ratio" | "onDone"> & {
+  /** What this part moves. Without edges it moves the whole frame. */
+  edges?: Edge[];
+  label: string;
+  className: string;
+  cursor: string;
+  children?: React.ReactNode;
+};
+
+/** A part of the frame that can be dragged, or moved with the arrow keys. */
+function Grip({ box, onChange, ratio, onDone, edges, label, className, cursor, children }: GripProps) {
+  const drag = useRef<{ x: number; y: number; area: DOMRect; start: Box; latest: Box } | null>(null);
+  const moved = (start: Box, dx: number, dy: number) => (edges ? resizeBox(start, edges, dx, dy, ratio) : moveBox(start, dx, dy));
+
+  const press = (event: PointerEvent<HTMLElement>) => {
+    if (event.button !== 0) return;
+    event.stopPropagation();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    const area = event.currentTarget.closest("[data-crop-area]")!.getBoundingClientRect();
+    drag.current = { x: event.clientX, y: event.clientY, area, start: box, latest: box };
   };
-
-  const grips = (edges: Edge[] | null) => ({
-    onPointerDown: (event: PointerEvent<HTMLElement>) => {
-      if (event.button !== 0) return;
-      event.stopPropagation();
-      event.currentTarget.setPointerCapture(event.pointerId);
-      latest.current = box;
-      drag.current = { x: event.clientX, y: event.clientY, box, edges };
-    },
-    onPointerMove: (event: PointerEvent<HTMLElement>) => {
-      if (!drag.current) return;
-      const { x, y, box: start } = drag.current;
-      const { width, height } = area.current!.getBoundingClientRect();
-      change(start, edges, (event.clientX - x) / width, (event.clientY - y) / height);
-    },
-    onPointerUp: () => {
-      if (drag.current) onDone?.(latest.current);
-      drag.current = null;
-    },
-    onPointerCancel: () => { drag.current = null; },
-    onKeyDown: (event: KeyboardEvent) => {
-      const arrow = ARROWS[event.key];
-      if (!arrow) return;
-      event.preventDefault();
-      event.stopPropagation();
-      const step = event.shiftKey ? 0.05 : 0.005;
-      change(box, edges, arrow[0] * step, arrow[1] * step);
-      onDone?.(latest.current);
-    },
-  });
-
-  const percent = (value: number) => `${value * 100}%`;
+  const move = (event: PointerEvent<HTMLElement>) => {
+    if (!drag.current) return;
+    const { x, y, area, start } = drag.current;
+    drag.current.latest = moved(start, (event.clientX - x) / area.width, (event.clientY - y) / area.height);
+    onChange(drag.current.latest);
+  };
+  const release = () => {
+    if (drag.current && drag.current.latest !== drag.current.start) onDone?.(drag.current.latest);
+    drag.current = null;
+  };
+  const cancel = () => {
+    if (drag.current) onChange(drag.current.start);
+    drag.current = null;
+  };
+  const step = (event: KeyboardEvent) => {
+    const arrow = ARROWS[event.key];
+    if (!arrow) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const by = event.shiftKey ? 0.05 : 0.005;
+    const next = moved(box, arrow[0] * by, arrow[1] * by);
+    onChange(next);
+    onDone?.(next);
+  };
   return (
-    <div ref={area} role="group" aria-label={label} className="absolute inset-0 overflow-visible">
+    <button
+      type="button" aria-label={label} title="Drag, or use the arrow keys" style={{ cursor }} className={`absolute touch-none ${className}`}
+      onPointerDown={press} onPointerMove={move} onPointerUp={release} onPointerCancel={cancel} onKeyDown={step}
+    >
+      {children}
+    </button>
+  );
+}
+
+/** A frame to drag over a page or picture. Put it in a positioned box of the same size. */
+export default function CropFrame({ label = "What stays", ...frame }: CropFrameProps) {
+  const { x, y, width, height } = frame.box;
+  const place = { left: `${x * 100}%`, top: `${y * 100}%`, width: `${width * 100}%`, height: `${height * 100}%` };
+  return (
+    <div data-crop-area role="group" aria-label={label} className="absolute inset-0 overflow-visible">
       <div className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div
-          className="absolute shadow-[0_0_0_9999px_rgb(18_18_31/0.55)]"
-          style={{ left: percent(box.x), top: percent(box.y), width: percent(box.width), height: percent(box.height) }}
-        />
+        <div className="absolute shadow-[0_0_0_9999px_rgb(18_18_31/0.55)]" style={place} />
       </div>
-      <div
-        className="absolute outline-2 outline-[#117d81]"
-        style={{ left: percent(box.x), top: percent(box.y), width: percent(box.width), height: percent(box.height) }}
-      >
-        <button type="button" aria-label="Move the frame" title="Drag, or use the arrow keys" className="absolute inset-0 size-full cursor-move touch-none" {...grips(null)} />
+      <div className="absolute outline-2 outline-[#117d81]" style={place}>
+        <Grip {...frame} label="Move the frame" cursor="move" className="inset-0 size-full" />
         {HANDLES.map(({ edges, name, className, cursor }) => (
-          <button
-            key={name} type="button" aria-label={name} title="Drag, or use the arrow keys" {...grips(edges)} style={{ cursor }}
-            className={`absolute grid size-8 -translate-x-1/2 -translate-y-1/2 touch-none place-items-center rounded-full ${className} ${edges.length === 1 ? "max-sm:hidden" : ""}`}
+          <Grip
+            key={name} {...frame} edges={edges} label={name} cursor={cursor}
+            className={`grid size-8 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full ${className} ${edges.length === 1 ? "max-sm:hidden" : ""}`}
           >
             <span aria-hidden className="size-4 rounded-[5px] border-2 border-white bg-[#117d81] shadow-card" />
-          </button>
+          </Grip>
         ))}
       </div>
     </div>

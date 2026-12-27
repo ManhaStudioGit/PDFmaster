@@ -40,7 +40,7 @@ export function useOneFile<T>({ read, wrongKind, failed }: {
       setOpened({ file, content });
       setName(withoutEnding(file.name));
     } catch (error) {
-      const reason = error instanceof ReadableError ? error.message : describeError(error, failed);
+      const reason = describeError(error, failed);
       if (mine === session.current) setErrors([reason]);
     } finally {
       if (mine === session.current) setOpening(null);
@@ -50,6 +50,3 @@ export function useOneFile<T>({ read, wrongKind, failed }: {
 
   return { file: opened?.file, content: opened?.content, opening, errors, setErrors, name, setName, open, close };
 }
-
-/** An error whose message is written for the person. */
-export class ReadableError extends Error {}
