@@ -36,7 +36,10 @@ export default function LimitDialog() {
           </>
         )}
       </div>
-      <Button kind="quiet" icon={ArrowLeft} onClick={closeGate} className="-ml-3 mt-3.5 px-3">Back to my pages</Button>
+      <div className="-mx-3 mt-3.5 flex flex-wrap justify-between gap-x-2">
+        <Button kind="quiet" icon={ArrowLeft} onClick={closeGate} className="px-3">Back to my pages</Button>
+        <Link href="/pricing" onClick={closeGate} className={buttonClass("quiet", "px-3")}>Compare plans</Link>
+      </div>
     </Dialog>
   );
 }

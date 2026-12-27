@@ -11,10 +11,10 @@ import ToolFinder from "../workspace/ToolFinder";
 import { CATEGORIES, categoryHref, type CategorySlug } from "../../lib/categories";
 import { useTheme } from "../../lib/useTheme";
 
-const link = "flex min-h-11 items-center rounded-[10px] px-3 font-medium hover:bg-tint";
+const link = "flex min-h-11 items-center whitespace-nowrap rounded-[10px] px-3 font-medium hover:bg-tint lg:max-xl:px-[5px] lg:max-xl:text-[15px]";
 
-/** `current` is the category the page belongs to. */
-export default function SiteHeader({ current }: { current?: CategorySlug }) {
+/** `current` is the category the page belongs to, or the pricing page. */
+export default function SiteHeader({ current }: { current?: CategorySlug | "pricing" }) {
   const { isSignedIn } = useAuth();
   const { theme, toggle } = useTheme();
   const [finderOpen, setFinderOpen] = useState(false);
@@ -25,10 +25,11 @@ export default function SiteHeader({ current }: { current?: CategorySlug }) {
   return (
     <header className="page-width flex h-16 items-center gap-1 lg:h-[76px]">
       <Logo />
-      <nav aria-label="Main" className="ml-4 hidden lg:flex">
+      <nav aria-label="Main" className="ml-4 hidden lg:flex lg:max-xl:ml-1">
         {CATEGORIES.map(({ slug, name }) => (
           <Link key={slug} href={categoryHref(slug)} aria-current={slug === current ? "true" : undefined} className={`${link} aria-[current]:font-bold`}>{name}</Link>
         ))}
+        <Link href="/pricing" aria-current={current === "pricing" ? "page" : undefined} className={`${link} aria-[current]:font-bold`}>Pricing</Link>
       </nav>
       <span className="flex-1" />
       <IconButton label="Find a tool" icon={Search} onClick={() => setFinderOpen(true)} />
@@ -74,7 +75,10 @@ export default function SiteHeader({ current }: { current?: CategorySlug }) {
             </div>
           )}
           <Button icon={ThemeIcon} onClick={toggle}>{themeLabel}</Button>
-          <Link href="/contact" className={buttonClass("quiet")}>Contact</Link>
+          <div className="flex gap-2.5 *:flex-1">
+            <Link href="/pricing" onClick={() => setMenuOpen(false)} aria-current={current === "pricing" ? "page" : undefined} className={buttonClass("quiet")}>Pricing</Link>
+            <Link href="/contact" className={buttonClass("quiet")}>Contact</Link>
+          </div>
         </div>
       </Dialog>
     </header>
