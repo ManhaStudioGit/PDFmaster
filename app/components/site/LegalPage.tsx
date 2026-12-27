@@ -7,7 +7,7 @@ const idOf = (number: number) => `section-${number}`;
 
 export function LegalSection({ number, title, children }: SectionProps) {
   return (
-    <section id={idOf(number)} aria-labelledby={`${idOf(number)}-title`} className="scroll-mt-6 border-t border-line pt-7">
+    <section id={idOf(number)} aria-labelledby={`${idOf(number)}-title`} className="border-t border-line pt-10">
       <h2 id={`${idOf(number)}-title`} className="font-heading text-[22px] font-bold leading-tight tracking-tight">{number}. {title}</h2>
       {children}
     </section>
@@ -28,9 +28,9 @@ export default function LegalPage({ title, intro, updated, summary, children }: 
   const sections = Children.toArray(children).filter((child) => isValidElement<SectionProps>(child)).map((child) => child.props);
   return (
     <SitePage title={title} intro={intro}>
-      <div className="lg:grid lg:grid-cols-[250px_minmax(0,1fr)] lg:gap-16">
+      <div className="lg:grid lg:grid-cols-[250px_minmax(0,1fr)] lg:gap-24">
         <nav aria-label="Contents" className="max-lg:hidden">
-          <ol className="sticky top-6 border-l border-line">
+          <ol className="sticky top-32 border-l border-line">
             {sections.map(({ number, title }) => (
               <li key={number}>
                 <a href={`#${idOf(number)}`} className="-ml-px flex min-h-9 items-center border-l-2 border-transparent py-1.5 pl-4 text-muted hover:border-brand hover:text-ink">{title}</a>
@@ -40,8 +40,8 @@ export default function LegalPage({ title, intro, updated, summary, children }: 
         </nav>
         <article className={`max-w-[70ch] ${TEXT}`}>
           <p className="mt-0! text-sm text-muted">Last updated: {updated}</p>
-          <div className="mb-9 mt-4 rounded-2xl bg-tint p-5 lg:p-6 [&_h2]:font-heading [&_h2]:text-[19px] [&_h2]:font-bold [&_p]:mt-1.5">{summary}</div>
-          <div className="space-y-9">{children}</div>
+          <div className="mb-12 mt-6 rounded-2xl bg-tint p-6 lg:p-9 [&_h2]:font-heading [&_h2]:text-[19px] [&_h2]:font-bold [&_p]:mt-1.5">{summary}</div>
+          <div className="space-y-12">{children}</div>
         </article>
       </div>
     </SitePage>

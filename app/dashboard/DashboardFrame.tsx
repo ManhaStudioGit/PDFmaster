@@ -43,9 +43,9 @@ export default function DashboardFrame({ children }: { children: React.ReactNode
   const path = usePathname();
   return (
     <div className="flex min-h-screen flex-col lg:flex-row">
-      <aside className="on-bar sticky top-0 flex h-dvh w-[250px] flex-none flex-col gap-6 overflow-y-auto bg-bar-ink p-4 text-white max-lg:hidden">
+      <aside className="on-bar sticky top-0 flex h-dvh w-[264px] flex-none flex-col gap-9 overflow-y-auto bg-bar-ink p-5 text-white max-lg:hidden">
         <Logo className="ml-2.5 mt-1.5" />
-        <nav aria-label="Dashboard" className="flex flex-1 flex-col gap-1">
+        <nav aria-label="Dashboard" className="flex flex-1 flex-col gap-2">
           {[...PLACES, { href: "/contact", name: "Support", icon: LifeBuoy }].map(({ href, name, icon: Icon }) => (
             <Link
               key={href} href={href} aria-current={href === path ? "page" : undefined}
@@ -57,9 +57,9 @@ export default function DashboardFrame({ children }: { children: React.ReactNode
         </nav>
         <Person />
       </aside>
-      <div className="lg:hidden">
+      <div className="contents lg:hidden">
         <SiteHeader />
-        <nav aria-label="Dashboard" className="flex gap-2 overflow-x-auto border-b border-line px-4 pb-3 [scrollbar-width:none] md:px-8">
+        <nav aria-label="Dashboard" className="flex gap-2 overflow-x-auto border-b border-line px-4 py-3.5 [scrollbar-width:none] md:px-8">
           {PLACES.map(({ href, name, icon: Icon }) => (
             <Link
               key={href} href={href} aria-current={href === path ? "page" : undefined}
@@ -70,7 +70,7 @@ export default function DashboardFrame({ children }: { children: React.ReactNode
           ))}
         </nav>
       </div>
-      <div className="mx-auto w-full min-w-0 max-w-[1240px] flex-1 px-4 pb-14 pt-6 md:px-8 lg:px-9 lg:pt-9">{children}</div>
+      <div className="mx-auto w-full min-w-0 max-w-[1240px] flex-1 px-4 pb-20 pt-10 md:px-8 lg:px-12 lg:pb-24 lg:pt-14">{children}</div>
       <div className="lg:hidden"><SiteFooter /></div>
     </div>
   );

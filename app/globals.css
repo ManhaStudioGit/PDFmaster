@@ -133,6 +133,11 @@ html {
   --shadow-float: 0 10px 26px var(--ui-shadow);
 }
 
+html {
+  /* Links inside a page stop below the navigation that stays in view. */
+  scroll-padding-top: 7rem;
+}
+
 /* The edges of every page of the site line up. */
 @utility page-width {
   margin-inline: auto;

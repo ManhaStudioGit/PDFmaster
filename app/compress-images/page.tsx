@@ -57,7 +57,7 @@ export default function CompressImagesPage() {
               <Choices label="How small" hideLabel value={level} onChange={setLevel} options={(Object.keys(LEVELS) as Level[]).map((value) => ({ value, label: LEVELS[value].label, hint: LEVELS[value].hint }))} />
             </div>
           </div>
-          <div>
+          <div className="flex flex-col gap-4">
             <Switch label="Save as WebP" hint="Smaller, for websites and newer programs" checked={webp} onChange={setWebp} />
             <Switch label="Shrink very large pictures" hint={`At most ${LONG_SIDE} pixels on the long side`} checked={limited} onChange={setLimited} />
           </div>

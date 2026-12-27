@@ -43,7 +43,7 @@ function Shortcuts({ owner }: { owner: string }) {
       {favorites && tools.length === 0 && (
         <p className="flex gap-3 py-6 text-muted"><Star aria-hidden className="size-5 flex-none text-accent" />Press the star on the page of a tool, and it is always here.</p>
       )}
-      <ul className="grid gap-2.5 sm:grid-cols-2">
+      <ul className="grid gap-4 sm:grid-cols-2">
         {tools.map((tool) => (
           <li key={tool.href}>
             <Link href={tool.href} className="flex min-h-16 items-center gap-3 rounded-xl border border-line px-3 py-2 font-semibold leading-tight hover:border-brand hover:bg-tint">
@@ -64,7 +64,7 @@ export default function Overview() {
       <PageHead title={user?.firstName ? `Hello, ${user.firstName}` : "Your dashboard"} intro="What you have left, and what you use.">
         <Link href="/tools" className={buttonClass("primary", "max-sm:w-full")}><LayoutGrid aria-hidden className="size-[18px]" />Open a tool</Link>
       </PageHead>
-      <div className="grid gap-4 lg:gap-5 xl:grid-cols-2">
+      <div className="grid gap-5 lg:gap-7 xl:grid-cols-2">
         <Card title="Free files" link={{ href: "/dashboard/usage", name: "See usage" }}><FreeFiles /></Card>
         <Card title={user ? "Free plan" : "Guest"} tint link={{ href: "/dashboard/plan", name: "See plan" }}>
           <p className="font-display text-[40px] font-semibold leading-none tracking-tight">$0</p>
@@ -73,7 +73,7 @@ export default function Overview() {
         <Card title="Files each month"><Months owner={owner} /></Card>
         <Shortcuts owner={owner} />
       </div>
-      <p className="mt-5 flex items-start gap-3 rounded-2xl border border-line bg-surface px-5 py-4">
+      <p className="mt-7 flex items-start gap-4 rounded-2xl border border-line bg-surface p-6 lg:px-8">
         <HardDrive aria-hidden className="size-[22px] flex-none text-success" />
         <span><strong className="font-semibold">We do not keep your files.</strong> This page only counts them, in this browser. It has no file names and no file contents.</span>
       </p>

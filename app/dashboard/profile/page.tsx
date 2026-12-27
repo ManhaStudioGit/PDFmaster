@@ -26,7 +26,7 @@ function Profile() {
     { label: "Member since", value: user.createdAt?.toLocaleDateString("en-GB", { dateStyle: "long" }) ?? "Not known" },
   ];
   return (
-    <div className="grid items-start gap-4 lg:gap-5 xl:grid-cols-2">
+    <div className="grid items-start gap-5 lg:gap-7 xl:grid-cols-2">
       <Card title="Profile">
         <dl className="divide-y divide-line">
           {facts.map(({ label, value }) => (

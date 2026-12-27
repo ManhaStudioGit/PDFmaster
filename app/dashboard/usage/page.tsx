@@ -46,7 +46,7 @@ export default function Usage() {
       <PageHead title="Usage" intro="Files you saved in this browser.">
         <Button icon={Download} onClick={download} disabled={total === 0} className="max-sm:w-full">Download counts</Button>
       </PageHead>
-      <div className="grid gap-4 lg:gap-5 xl:grid-cols-2">
+      <div className="grid gap-5 lg:gap-7 xl:grid-cols-2">
         <Card title="Free files"><FreeFiles /></Card>
         <Card title="Saved this month">
           <p className="font-display text-[40px] font-semibold leading-none tracking-tight">{known ? thisMonth : "…"}</p>
@@ -92,7 +92,7 @@ export default function Usage() {
           </>
         ) : known && <Card title="Files each day" className="xl:col-span-2"><p className="py-6 text-muted">Nothing yet. Save a file with any tool, and it is counted here.</p></Card>}
       </div>
-      <p className="mt-5 flex items-start gap-3 text-[15px] text-muted"><Info aria-hidden className="mt-0.5 size-[18px] flex-none text-accent" />One use is one save. Opening, previewing and undoing are not counted. Other browsers and devices have their own counts.</p>
+      <p className="mt-7 flex items-start gap-3 text-[15px] text-muted"><Info aria-hidden className="mt-0.5 size-[18px] flex-none text-accent" />One use is one save. Opening, previewing and undoing are not counted. Other browsers and devices have their own counts.</p>
     </>
   );
 }

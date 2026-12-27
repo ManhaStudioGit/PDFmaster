@@ -16,7 +16,7 @@ export default function Magnet() {
         </svg>
         {ORDER.map((slug, index) => {
           const { name, icon: Icon } = CATEGORIES.find((category) => category.slug === slug)!;
-          const { ready } = countTools(slug);
+          const { ready } = countTools([slug]);
           const tip = TIPS.includes(index);
           return (
             <Link

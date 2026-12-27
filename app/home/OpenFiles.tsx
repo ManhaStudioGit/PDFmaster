@@ -42,18 +42,18 @@ export default function OpenFiles() {
         <input {...getInputProps({ "aria-label": "Choose files" })} />
         {errors.length > 0 && <div className="mb-3"><Notice messages={errors} onClose={() => setErrors([])} /></div>}
         {files.length === 0 ? (
-          <DropPanel active={isDragActive} className="flex flex-col gap-4 px-4 py-5 md:flex-row md:items-center md:gap-6 md:px-8 md:py-6">
+          <DropPanel active={isDragActive} className="flex flex-col gap-7 px-6 py-9 md:flex-row md:items-center md:gap-8 md:px-10 md:py-12 lg:px-14">
             <div className="flex-1">
               <h2 className="font-display text-[28px] font-semibold leading-tight tracking-tight">{isDragActive ? "Let go to open" : "Drop any file here"}</h2>
-              <p className="mt-1 text-[17px] text-bar-soft">You see the tools that work with it.</p>
-              <ul aria-label="Kinds of files" className="mt-3 flex flex-wrap gap-1.5">
+              <p className="mt-2 text-[17px] text-bar-soft">You see the tools that work with it.</p>
+              <ul aria-label="Kinds of files" className="mt-6 flex flex-wrap gap-2">
                 {["PDF", "Pictures", "Video", "Sound", "Word", "Excel", "PowerPoint"].map((type) => <li key={type} className="flex"><Chip kind="bar">{type}</Chip></li>)}
               </ul>
             </div>
             <Button kind="bar" icon={Upload} onClick={open} className="min-h-14 px-6 text-lg">Choose a file</Button>
           </DropPanel>
         ) : (
-          <div className="rounded-[20px] border border-line bg-surface p-4 shadow-float md:p-8">
+          <div className="rounded-[20px] border border-line bg-surface p-4 shadow-float md:p-10">
             <div className="flex items-center gap-3">
               <FileText aria-hidden className="size-8 flex-none text-accent" />
               <p className="min-w-0 flex-1">
@@ -62,16 +62,16 @@ export default function OpenFiles() {
               </p>
               <IconButton label="Choose something else" icon={X} onClick={() => setFiles([])} />
             </div>
-            <h2 ref={chosenHeading} tabIndex={-1} className="mt-5 font-display text-[28px] font-semibold leading-tight tracking-tight outline-none!">What do you want to do?</h2>
+            <h2 ref={chosenHeading} tabIndex={-1} className="mt-8 font-display text-[28px] font-semibold leading-tight tracking-tight outline-none!">What do you want to do?</h2>
             {tools.some(({ usable }) => usable.length < files.length) && (
               <p className="mt-1 text-muted">Each tool uses only the files it can open.</p>
             )}
-            <ul className="mt-4 grid grid-cols-1 gap-2.5 md:grid-cols-2 xl:grid-cols-4">
+            <ul className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
               {tools.map(({ tool, usable }) => (
                 <li key={tool.href}>
                   <Link
                     href={tool.href} onClick={() => handFiles(usable)}
-                    className="flex h-full items-center gap-3 rounded-xl border border-line px-3 py-2.5 hover:border-brand hover:bg-tint"
+                    className="flex h-full items-center gap-4 rounded-2xl border border-line p-4 hover:border-brand hover:bg-tint"
                   >
                     <ToolIcon icon={tool.icon} material={tool.material} size={40} />
                     <span>

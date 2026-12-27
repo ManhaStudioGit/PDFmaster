@@ -21,11 +21,11 @@ export default function Pricing() {
       <SiteHeader current="pricing" />
       <Plans />
       <ComparePlans />
-      <section aria-label="Questions" className="page-width grid flex-1 content-start gap-7 pb-[72px] pt-11 md:grid-cols-3 lg:pt-14">
+      <section aria-label="Questions" className="page-width grid flex-1 content-start gap-10 pb-24 pt-16 md:grid-cols-3 lg:gap-16 lg:pb-32 lg:pt-24">
         {QUESTIONS.map(({ question, answer }) => (
           <div key={question}>
             <h2 className="font-heading text-[19px] font-bold tracking-tight">{question}</h2>
-            <p className="mt-2 text-muted">{answer}</p>
+            <p className="mt-3 text-muted">{answer}</p>
           </div>
         ))}
       </section>

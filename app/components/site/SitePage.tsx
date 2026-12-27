@@ -9,14 +9,14 @@ export default function SitePage({ title, intro, children }: {
 }) {
   return (
     <div className="flex min-h-screen flex-col">
+      <SiteHeader />
       <div className="border-b border-line">
-        <SiteHeader />
-        <div className="page-width pb-8 pt-6 lg:pb-12 lg:pt-10">
+        <div className="page-width pb-12 pt-10 lg:pb-20 lg:pt-20">
           <h1 className="page-title max-w-[20ch]">{title}</h1>
-          {intro && <p className="mt-2.5 max-w-[52ch] text-lg text-muted">{intro}</p>}
+          {intro && <p className="mt-4 max-w-[52ch] text-lg text-muted">{intro}</p>}
         </div>
       </div>
-      <div className="page-width w-full flex-1 py-9 lg:py-14">{children}</div>
+      <div className="page-width w-full flex-1 py-14 lg:py-24">{children}</div>
       <SiteFooter />
     </div>
   );

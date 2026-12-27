@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Programs of others, copied during the build.
+    "public/ocr/**",
+    "public/pdfjs/**",
   ]),
 ]);
 

@@ -16,7 +16,7 @@ const find = async (params: PageProps<"/tools/[category]">["params"]) => {
 export async function generateMetadata({ params }: PageProps<"/tools/[category]">): Promise<Metadata> {
   const category = await find(params);
   if (!category) return {};
-  const { ready } = countTools(category.slug);
+  const { ready } = countTools([category.slug]);
   return {
     title: `${category.name} tools`,
     description: ready ? `${ready} ${category.name} tools that run in your browser. Your files are not uploaded.` : `${category.name} tools are coming to ManhaTools.`,

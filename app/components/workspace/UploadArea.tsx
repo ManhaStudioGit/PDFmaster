@@ -52,7 +52,7 @@ export function UploadPanel({ title, description, multiple = false, accept = PDF
     <div {...getRootProps()} className="w-full">
       <input {...getInputProps({ multiple, "aria-label": title })} />
       {errors.length > 0 && <div className="mb-4"><Notice messages={errors} /></div>}
-      <DropPanel active={isDragActive} className="flex flex-col items-center gap-5 overflow-hidden px-4 py-6 max-md:text-center md:flex-row md:gap-8 md:p-8 lg:gap-10 lg:px-14 lg:py-11">
+      <DropPanel active={isDragActive} className="flex flex-col items-center gap-6 overflow-hidden px-5 py-12 max-md:text-center md:flex-row md:gap-8 md:p-10 lg:gap-12 lg:px-20 lg:py-20">
         <div className="w-full min-w-0 flex-1">
           {opening ? (
             <div role="status">
@@ -62,10 +62,10 @@ export function UploadPanel({ title, description, multiple = false, accept = PDF
           ) : (
             <>
               <h2 className={`text-balance ${heading}`}>{isDragActive ? "Let go to open" : title}</h2>
-              <p className="mt-2 text-balance text-[17px] text-bar-soft">{description}</p>
+              <p className="mt-3 text-balance text-lg text-bar-soft">{description}</p>
             </>
           )}
-          <div className="mt-5">
+          <div className="mt-8">
             {opening
               ? <Button kind="bar-quiet" onClick={onCancel} className="min-h-14 px-6 text-lg! max-md:w-full">Cancel</Button>
               : <Button kind="bar" icon={Upload} onClick={open} className="min-h-14 px-6 text-lg! max-md:w-full">{multiple ? "Choose files" : "Choose a file"}</Button>}

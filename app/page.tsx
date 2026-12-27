@@ -37,13 +37,13 @@ export default function Home() {
   return (
     <>
       <SiteHeader />
-      <div className="page-width flex flex-col items-start gap-6 pb-8 pt-5 md:gap-8 md:pb-12 md:pt-9 lg:flex-row lg:items-center lg:justify-between lg:gap-10 lg:pb-[72px] lg:pt-5">
+      <div className="page-width flex flex-col items-start gap-12 pb-16 pt-12 md:pb-20 md:pt-16 lg:flex-row lg:items-center lg:justify-between lg:gap-16 lg:pb-28 lg:pt-20">
         <div className="flex-1">
           <h1 className="font-display text-[43px] font-semibold leading-[1.08] tracking-[-0.03em] md:text-[64px] lg:text-[60px] xl:text-[74px]">All your tools.<br />One platform.</h1>
-          <p className="mt-3.5 max-w-[40ch] text-balance text-lg text-muted md:mt-5 md:text-xl">
+          <p className="mt-6 max-w-[40ch] text-balance text-lg text-muted md:text-xl">
             {ALL_TOOLS.length} tools for PDFs, pictures, video, sound and documents. They run inside your browser, so your files stay with you.
           </p>
-          <div className="mt-7 flex flex-wrap gap-2.5">
+          <div className="mt-10 flex flex-wrap gap-3">
             <a href="#open" className={buttonClass("primary", large)}><FolderOpen aria-hidden className="size-[18px]" />Open a file</a>
             <Link href="/tools" className={buttonClass("secondary", large)}>See all tools</Link>
           </div>
@@ -53,20 +53,20 @@ export default function Home() {
 
       <OpenFiles />
 
-      <section aria-labelledby="popular" className="page-width pt-[52px] lg:pt-[72px]">
-        <div className="mb-5 flex items-end justify-between gap-4">
+      <section aria-labelledby="popular" className="page-width pt-20 lg:pt-32">
+        <div className="mb-8 flex items-end lg:mb-12 justify-between gap-4">
           <h2 id="popular" className="section-title">Popular tools</h2>
           <Link href="/tools" className="flex min-h-11 items-center font-semibold text-accent underline underline-offset-2">See all tools</Link>
         </div>
-        <ul className="grid gap-2.5 md:grid-cols-2 md:gap-3.5 xl:grid-cols-4">
-          {POPULAR.map((tool) => <li key={tool.href}><ToolCard tool={tool} /></li>)}
+        <ul className="grid gap-4 md:grid-cols-2 lg:gap-6 xl:grid-cols-4">
+          {POPULAR.map((tool) => <li key={tool.href}><ToolCard tool={tool} tall /></li>)}
         </ul>
       </section>
 
-      <section aria-labelledby="result" className="page-width flex flex-col gap-6 pt-[52px] lg:flex-row lg:items-center lg:gap-14 lg:pt-[72px]">
+      <section aria-labelledby="result" className="page-width flex flex-col gap-10 pt-20 lg:flex-row lg:items-center lg:gap-20 lg:pt-36">
         <div className="flex-1">
           <h2 id="result" className="section-title">See the result before you save</h2>
-          <p className="mb-4 mt-3 max-w-[44ch] text-lg text-muted">Real pages, not a list of file names. Move them, turn them, leave some out. Your original file does not change.</p>
+          <p className="mb-8 mt-5 max-w-[44ch] text-lg text-muted">Real pages, not a list of file names. Move them, turn them, leave some out. Your original file does not change.</p>
           <Link href="/split" className={buttonClass("secondary", "min-h-[50px] px-6 text-base")}><Scissors aria-hidden className="size-[18px]" />Try Split PDF</Link>
         </div>
         <div aria-hidden className="overflow-hidden rounded-[18px] bg-canvas lg:flex-none">
@@ -91,19 +91,19 @@ export default function Home() {
         </div>
       </section>
 
-      <section aria-labelledby="where" className="mt-[52px] bg-canvas lg:mt-[72px]">
-        <div className="page-width flex flex-col gap-6 py-10 lg:flex-row lg:items-center lg:gap-14 lg:py-14">
+      <section aria-labelledby="where" className="mt-20 bg-canvas lg:mt-36">
+        <div className="page-width flex flex-col gap-10 py-16 lg:flex-row lg:items-center lg:gap-20 lg:py-28">
           <div className="lg:w-[330px] lg:flex-none">
             <h2 id="where" className="section-title">You always know where your file goes</h2>
-            <p className="mt-3 text-muted">Every tool says it before you choose a file.</p>
+            <p className="mt-4 text-lg text-muted">Every tool says it before you choose a file.</p>
           </div>
-          <ul className="grid flex-1 gap-4 md:grid-cols-2">
+          <ul className="grid flex-1 gap-5 md:grid-cols-2 lg:gap-6">
             {WAYS.map(({ icon: Icon, title, text, kind, label }) => (
-              <li key={title} className="flex items-start gap-4 rounded-[14px] bg-surface p-5 md:p-6">
+              <li key={title} className="flex flex-col items-start gap-6 rounded-[20px] bg-surface p-7 lg:p-9">
                 <span className={`grid size-12 flex-none place-items-center rounded-xl ${TINTS[kind]}`}><Icon aria-hidden className="size-6" /></span>
                 <div>
                   <h3 className="font-heading text-xl font-bold leading-tight tracking-tight">{title}</h3>
-                  <p className="mb-3 mt-1.5 text-muted">{text}</p>
+                  <p className="mb-5 mt-2.5 text-muted">{text}</p>
                   <Chip kind={kind}>{label}</Chip>
                 </div>
               </li>
@@ -112,10 +112,10 @@ export default function Home() {
         </div>
       </section>
 
-      <section aria-labelledby="start" className="page-width flex flex-col items-start gap-6 py-12 md:flex-row md:items-center lg:py-16">
+      <section aria-labelledby="start" className="page-width flex flex-col items-start gap-8 py-20 md:flex-row md:items-center lg:py-32">
         <div className="flex-1">
           <h2 id="start" className="section-title">Start without an account</h2>
-          <p className="mt-2.5 max-w-[60ch] text-[17px] text-muted">
+          <p className="mt-4 max-w-[60ch] text-[17px] text-muted">
             Most tools have no limit. Edit, Sign, Redact, Protect and PDF to Word share 25 free files, or 50 with a free account.
           </p>
         </div>

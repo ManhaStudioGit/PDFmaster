@@ -2,6 +2,14 @@ export type PlanName = "Guest" | "Free" | "Pro" | "Business";
 
 export const PLANS: PlanName[] = ["Guest", "Free", "Pro", "Business"];
 
+/** Each plan in a few words. */
+export const PLAN_LINES: Record<PlanName, string> = {
+  Guest: "No account, 25 files in total",
+  Free: "With an account, 50 files in total",
+  Pro: "For bigger jobs and AI",
+  Business: "For teams that share one plan",
+};
+
 /** Plans nobody can buy yet. */
 export const PLANNED: PlanName[] = ["Pro", "Business"];
 

@@ -8,13 +8,18 @@ import Button, { IconButton, buttonClass } from "../ui/Button";
 import Dialog from "../ui/Dialog";
 import Logo from "../ui/Logo";
 import ToolFinder from "../workspace/ToolFinder";
-import { CATEGORIES, categoryHref, type CategorySlug } from "../../lib/categories";
+import MainMenu from "./MainMenu";
+import SmallMenu from "./SmallMenu";
+import type { CategorySlug } from "../../lib/categories";
 import { useTheme } from "../../lib/useTheme";
 
-const link = "flex min-h-11 min-w-7 items-center justify-center whitespace-nowrap rounded-[10px] px-3 font-medium hover:bg-tint lg:max-xl:px-1 lg:max-xl:text-[15px]";
+const link = "flex min-h-11 min-w-7 items-center justify-center whitespace-nowrap rounded-[10px] px-3 font-medium hover:bg-tint";
 
-/** `current` is the category the page belongs to, or the pricing page. */
-export default function SiteHeader({ current }: { current?: CategorySlug | "pricing" }) {
+/** Something in the navigation: a category, or the pricing page. */
+export type Place = CategorySlug | "pricing";
+
+/** Stays at the top of the window. `current` is where the page belongs. */
+export default function SiteHeader({ current }: { current?: Place }) {
   const { isSignedIn } = useAuth();
   const { theme, toggle } = useTheme();
   const [finderOpen, setFinderOpen] = useState(false);
@@ -23,14 +28,10 @@ export default function SiteHeader({ current }: { current?: CategorySlug | "pric
   const ThemeIcon = theme === "dark" ? Sun : Moon;
 
   return (
-    <header className="page-width flex h-16 items-center gap-1 lg:h-[76px]">
+    <header className="sticky top-0 z-40 flex-none border-b border-line bg-page/95 backdrop-blur-md">
+      <div className="page-width flex h-[68px] items-center gap-1 lg:h-[84px]">
       <Logo />
-      <nav aria-label="Main" className="ml-4 hidden lg:flex lg:max-xl:ml-1">
-        {CATEGORIES.map(({ slug, name }) => (
-          <Link key={slug} href={categoryHref(slug)} aria-current={slug === current ? "true" : undefined} className={`${link} aria-[current]:font-bold`}>{name}</Link>
-        ))}
-        <Link href="/pricing" aria-current={current === "pricing" ? "page" : undefined} className={`${link} aria-[current]:font-bold`}>Pricing</Link>
-      </nav>
+      <MainMenu current={current} />
       <span className="flex-1" />
       <IconButton label="Find a tool" icon={Search} onClick={() => setFinderOpen(true)} />
       <div className="hidden items-center gap-1 md:flex">
@@ -47,21 +48,13 @@ export default function SiteHeader({ current }: { current?: CategorySlug | "pric
           </>
         )}
       </div>
-      <IconButton label="Open menu" icon={Menu} aria-haspopup="dialog" onClick={() => setMenuOpen(true)} className="-mr-2 lg:hidden" />
+      <IconButton label="Open menu" icon={Menu} aria-haspopup="dialog" onClick={() => setMenuOpen(true)} className="-mr-2 xl:hidden" />
+      </div>
 
       <ToolFinder open={finderOpen} onClose={() => setFinderOpen(false)} />
       <Dialog title="Menu" shape="sheet" open={menuOpen} onClose={() => setMenuOpen(false)}>
-        <nav aria-label="Main" className="grid grid-cols-2 gap-2.5">
-          {CATEGORIES.map(({ slug, name, icon: Icon }) => (
-            <Link
-              key={slug} href={categoryHref(slug)} onClick={() => setMenuOpen(false)} aria-current={slug === current ? "true" : undefined}
-              className="flex min-h-14 items-center gap-3 rounded-xl border border-line px-3.5 font-semibold hover:bg-tint aria-[current]:border-brand aria-[current]:bg-tint"
-            >
-              <Icon aria-hidden className="size-[22px] text-accent" />{name}
-            </Link>
-          ))}
-        </nav>
-        <div className="mt-5 flex flex-col gap-2.5 border-t border-line pt-5">
+        <SmallMenu current={current} onClose={() => setMenuOpen(false)} />
+        <div className="mt-7 flex flex-col gap-3">
           {isSignedIn ? (
             <div className="flex items-center gap-4">
               <Link href="/dashboard" className={buttonClass("primary", "flex-1")}>Dashboard</Link>

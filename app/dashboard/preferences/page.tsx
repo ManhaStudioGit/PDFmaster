@@ -18,7 +18,7 @@ export default function Preferences() {
   return (
     <>
       <PageHead title="Preferences" intro="Changes are saved at once, in this browser." />
-      <div className="grid items-start gap-4 lg:gap-5 xl:grid-cols-2">
+      <div className="grid items-start gap-5 lg:gap-7 xl:grid-cols-2">
         <Card title="Colors">
           <Choices
             label="Colors" hideLabel value={choice} onChange={choose}

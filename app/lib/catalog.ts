@@ -47,8 +47,9 @@ export const CATALOG: Record<CategorySlug, Group[]> = {
 
 export const isReady = (tool: CatalogTool): tool is Tool => tool.href !== undefined;
 
-export function countTools(slug: CategorySlug) {
-  const tools = CATALOG[slug].flatMap((group) => group.tools);
+/** Counts each tool once, even when it is listed in two places. */
+export function countTools(slugs: CategorySlug[]) {
+  const tools = [...new Set(slugs.flatMap((slug) => CATALOG[slug]).flatMap((group) => group.tools))];
   const ready = tools.filter(isReady).length;
   return { ready, planned: tools.length - ready };
 }

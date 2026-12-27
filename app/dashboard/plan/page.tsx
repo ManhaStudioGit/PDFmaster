@@ -17,7 +17,7 @@ export default function Plan() {
   return (
     <>
       <PageHead title="Plan and billing" intro="ManhaTools costs nothing today." />
-      <div className="grid gap-4 lg:gap-5 xl:grid-cols-2">
+      <div className="grid gap-5 lg:gap-7 xl:grid-cols-2">
         <Card title={user ? "Free plan" : "Guest"} tint>
           <p className="flex items-center gap-3"><span className="font-display text-[40px] font-semibold leading-none tracking-tight">$0</span><Chip kind="success" icon={Check}>Active</Chip></p>
           <ul className="mt-5 flex flex-col gap-2">

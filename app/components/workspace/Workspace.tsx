@@ -71,7 +71,7 @@ export function WorkArea({ tool, history, settings, actions, saving, quick, sett
         {children}
         <aside
           aria-label="Settings"
-          className={`w-[292px] flex-none flex-col gap-6 overflow-y-auto border-l border-line bg-surface p-6 md:flex lg:w-[324px] ${settingsBelow ? "flex max-md:w-full max-md:overflow-visible max-md:border-0 max-md:px-4" : "hidden"}`}
+          className={`w-[300px] flex-none flex-col gap-9 overflow-y-auto border-l border-line bg-surface p-6 md:flex lg:w-[344px] lg:p-7 ${settingsBelow ? "flex max-md:w-full max-md:overflow-visible max-md:border-0 max-md:px-4" : "hidden"}`}
         >
           {settings}
         </aside>

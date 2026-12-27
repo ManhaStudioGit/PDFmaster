@@ -67,8 +67,8 @@ export default function FinishedView({ tool, url, blob, fileName, contents, kind
   return (
     <div className="flex min-h-screen flex-col">
       <SiteHeader current={tool.category} />
-      <div className="page-width flex-1 pb-12 pt-6 lg:pb-16 lg:pt-14">
-        <div className="flex flex-col items-center gap-7 max-md:text-center md:flex-row md:gap-12 lg:gap-[68px]">
+      <div className="page-width flex-1 pb-16 pt-12 lg:pb-28 lg:pt-24">
+        <div className="flex flex-col items-center gap-10 max-md:text-center md:flex-row md:gap-14 lg:gap-24">
           <div aria-hidden className="relative mr-7 mt-6 w-[136px] flex-none max-md:mr-0 md:w-[204px] lg:w-[210px]">
             {first ? (
               <>
@@ -85,18 +85,18 @@ export default function FinishedView({ tool, url, blob, fileName, contents, kind
           <div className="min-w-0 flex-1 max-md:w-full">
             <div role="status">
               <h1 ref={heading} tabIndex={-1} className="text-balance font-display text-[32px] font-semibold leading-tight tracking-tight outline-none! md:text-[42px] lg:text-[56px]">Your {kind} is saved</h1>
-              <p className="mt-3 text-lg font-semibold [overflow-wrap:anywhere]">{fileName}</p>
+              <p className="mt-5 text-lg font-semibold [overflow-wrap:anywhere]">{fileName}</p>
               <p className="text-lg text-muted">{contents}, {formatSize(blob.size)}, sent to your downloads</p>
             </div>
-            <div className="mt-6 flex flex-wrap gap-2.5">
+            <div className="mt-9 flex flex-wrap gap-3">
               <a ref={download} href={url} download={fileName} className={buttonClass("primary", large)}><Download aria-hidden className="size-[18px]" />Save again</a>
               <Button icon={Undo2} onClick={onBack} className={large}>{backLabel}</Button>
               <Button icon={Plus} onClick={onNewFile} className={large}>Start a new one</Button>
             </div>
           </div>
         </div>
-        {children && <div className="mt-8 flex max-w-[70ch] flex-col gap-4">{children}</div>}
-        <div className="mt-8 flex flex-col gap-4 rounded-2xl border border-line bg-surface px-5 py-[18px] md:flex-row lg:mt-12">
+        {children && <div className="mt-12 flex max-w-[70ch] flex-col gap-4">{children}</div>}
+        <div className="mt-12 flex flex-col gap-5 rounded-2xl border border-line bg-surface p-6 md:flex-row lg:mt-20 lg:p-8">
           <p className="flex flex-1 items-start gap-3">
             <HardDrive aria-hidden className="size-[22px] flex-none text-success" />
             The file never left this device. When you close the page, it is gone from the tool.
@@ -104,15 +104,15 @@ export default function FinishedView({ tool, url, blob, fileName, contents, kind
           {tool.limited && <FreeFiles />}
         </div>
         {nextTools.length > 0 && (
-          <section aria-labelledby="go-on" className="mt-10 lg:mt-12">
+          <section aria-labelledby="go-on" className="mt-16 lg:mt-24">
             <h2 id="go-on" className="font-display text-[28px] font-semibold leading-tight tracking-tight">Go on with this file</h2>
-            <p className="mt-1 text-muted">It opens in the next tool. You do not have to choose it again.</p>
-            <ul className="mt-4 grid gap-3 md:grid-cols-2">
+            <p className="mt-2 text-muted">It opens in the next tool. You do not have to choose it again.</p>
+            <ul className="mt-8 grid gap-4 md:grid-cols-2 lg:gap-6">
               {nextTools.map((next) => (
                 <li key={next.href}>
                   <Link
                     href={next.href} onClick={() => handFiles([new File([blob], fileName, { type: blob.type })])}
-                    className="flex h-full items-center gap-3.5 rounded-[14px] border border-line bg-surface px-4 py-3 hover:border-brand hover:shadow-card"
+                    className="flex h-full items-center gap-5 rounded-2xl border border-line bg-surface p-5 hover:border-brand hover:shadow-card"
                   >
                     <ToolIcon icon={next.icon} material={next.material} size={40} />
                     <span className="flex-1">
