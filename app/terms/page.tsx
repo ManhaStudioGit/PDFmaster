@@ -90,7 +90,7 @@ export default function TermsOfService() {
       </LegalSection>
       <LegalSection number={12} title="Contact Us">
         <p>If you have any questions about these Terms, please contact us:</p>
-        <p><strong>Email:</strong> <a href="mailto:support@pdfmaster.app">support@pdfmaster.app</a></p>
+        <p><strong>Email:</strong> <a href="mailto:support@manhatools.com">support@manhatools.com</a></p>
         <p><strong>Website:</strong> <Link href="/">ManhaTools</Link></p>
       </LegalSection>
     </LegalPage>

@@ -65,7 +65,7 @@ export default function PrivacyPolicy() {
           <li>Opt out of any non-essential communications</li>
           <li>Export your data in a portable format</li>
         </ul>
-        <p>To exercise these rights, please contact us at <a href="mailto:support@pdfmaster.app">support@pdfmaster.app</a>.</p>
+        <p>To exercise these rights, please contact us at <a href="mailto:support@manhatools.com">support@manhatools.com</a>.</p>
       </LegalSection>
       <LegalSection number={7} title="Children's Privacy">
         <p>ManhaTools is not intended for children under the age of 13. We do not knowingly collect personal information from children. If you believe we have collected information from a child, please contact us immediately.</p>
@@ -75,7 +75,7 @@ export default function PrivacyPolicy() {
       </LegalSection>
       <LegalSection number={9} title="Contact Us">
         <p>If you have any questions about this Privacy Policy, please contact us:</p>
-        <p><strong>Email:</strong> <a href="mailto:support@pdfmaster.app">support@pdfmaster.app</a></p>
+        <p><strong>Email:</strong> <a href="mailto:support@manhatools.com">support@manhatools.com</a></p>
         <p><strong>Website:</strong> <Link href="/">ManhaTools</Link></p>
       </LegalSection>
     </LegalPage>
