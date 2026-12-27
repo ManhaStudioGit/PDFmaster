@@ -1,6 +1,6 @@
 import {
   Activity, Archive, Combine, Film, Gem, Globe, Headphones, ImagePlay, Images, Languages, MessageCircle, Minimize2, Music, RefreshCw,
-  RotateCw, Scaling, ScanText, Scissors, Search, Smartphone, Sparkles, VolumeX, type LucideIcon,
+  RotateCw, Scaling, Scissors, Search, Smartphone, Sparkles, VolumeX, type LucideIcon,
 } from "lucide-react";
 import type { ToolMaterial } from "../components/ui/ToolIcon";
 import type { CategorySlug } from "./categories";
@@ -25,7 +25,7 @@ const group = (title: string, ...planned: PlannedTool[]): Group => ({ title, too
 export const CATALOG: Record<CategorySlug, Group[]> = {
   pdf: [
     group("Organize"),
-    group("Optimize", pdf("OCR PDF", "Make the text in scans searchable", ScanText)),
+    group("Optimize"),
     group("Convert to PDF"),
     group("Convert from PDF", pdf("PDF to PDF/A", "For long storage", Archive)),
     group("Edit"),
@@ -65,7 +65,7 @@ export const CATALOG: Record<CategorySlug, Group[]> = {
       audio("Convert audio", "Between common formats", RefreshCw),
     ),
   ],
-  document: [group("Document tools", pdf("Document OCR", "Read the text in scans", ScanText))],
+  document: [group("Document tools")],
   ai: [
     group(
       "AI tools",

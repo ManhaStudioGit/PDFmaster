@@ -1,6 +1,7 @@
 import { PDFDocument } from "pdf-lib";
 import { pagesToPictures } from "./pagePictures";
 import { PdfFileError } from "./pdfErrors";
+import { writeNewEnd } from "./pdf/rescue.ts";
 import { openPdf, renderPage } from "./pdfjs";
 import type { Report } from "./useSavedFile";
 
@@ -38,8 +39,16 @@ async function check(file: File, report: Report) {
 
 /** Reads what is left of a broken PDF and writes a clean one. Fails when no page can be found. */
 export async function repairPdf(original: File, report: Report): Promise<Repaired> {
-  const file = await withoutLeadingJunk(original);
-  const before = await check(file, report);
+  let file = await withoutLeadingJunk(original);
+  let before: Awaited<ReturnType<typeof check>>;
+  try {
+    before = await check(file, report);
+  } catch (error) {
+    const rescued = error instanceof PdfFileError && error.problem !== "locked" ? writeNewEnd(new Uint8Array(await file.arrayBuffer())) : null;
+    if (!rescued) throw error;
+    file = asFile(rescued as BlobPart, file.name);
+    before = await check(file, report);
+  }
   try {
     const doc = await PDFDocument.load(await file.arrayBuffer(), { throwOnInvalidObject: false });
     const bytes = await doc.save();

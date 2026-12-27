@@ -3,6 +3,7 @@ import { previewPicture } from "./browser";
 import { useHandedFiles } from "./handedFiles";
 import { forgetImage } from "./images/picture.ts";
 import { sizedSvg } from "./images/svg.ts";
+import { stepItems } from "./pageOrder";
 import { describeError } from "./pdfErrors";
 
 /** A picture that was added to a tool. Its size is the one it is displayed at. */
@@ -64,6 +65,7 @@ export function useImages(kinds: string) {
     setImages(rest);
     setCurrentId(rest[Math.min(index, rest.length - 1)]?.id ?? "");
   };
+  const move = (id: string, step: "earlier" | "later") => setImages((prev) => stepItems(prev, [id], step));
   const close = () => {
     clear();
     setImages([]);
@@ -73,5 +75,5 @@ export function useImages(kinds: string) {
   };
 
   const current = images.find((image) => image.id === currentId) ?? images[0];
-  return { images, current, show: setCurrentId, add, remove, close, opening, errors, setErrors };
+  return { images, current, show: setCurrentId, add, remove, move, close, opening, errors, setErrors };
 }

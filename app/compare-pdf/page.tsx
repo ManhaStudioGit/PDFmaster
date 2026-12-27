@@ -137,7 +137,7 @@ export default function ComparePage() {
   const total = mode === "words" ? changes.length : differentPages.length;
   const summary = mode === "words"
     ? read ? (total ? count(total, "change") : "No changed words") : "Comparing"
-    : looking ? `Comparing page ${looked.length + 1} of ${shared}` : total ? `${count(total, "page")} look different` : "The pages look the same";
+    : looking ? `Comparing page ${looked.length + 1} of ${shared}` : total ? `${total === 1 ? "1 page looks" : `${total} pages look`} different` : "The pages look the same";
 
   if (saved.finished) {
     return (
@@ -193,7 +193,7 @@ export default function ComparePage() {
         options={[{ value: "words", label: "Words" }, { value: "looks", label: "Looks" }]}
       />
       {mode === "words" && noWords && <Warning>There is no text in one of the files, so it looks like a scan. Compare the looks instead.</Warning>}
-      <div className="min-h-0">
+      <div>
         <PanelTitle>{summary}</PanelTitle>
         <ul className="-mx-2 mt-2">
           {mode === "words" && changes.slice(0, 300).map((change) => (

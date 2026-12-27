@@ -63,6 +63,8 @@ type PagesToolProps = Pick<ToolStartProps, "tool" | "intro" | "steps" | "questio
   failed?: string;
   /** More settings, below the page numbers. */
   children?: React.ReactNode;
+  /** Ends the work when the person stops a long save. */
+  onStop?: () => void;
   /** Shown with the finished file. */
   note?: (chosen: number[]) => React.ReactNode;
 };
@@ -70,7 +72,7 @@ type PagesToolProps = Pick<ToolStartProps, "tool" | "intro" | "steps" | "questio
 /** A whole tool for one PDF, in which the person chooses pages and saves something made from them. */
 export default function PagesTool({
   tool, intro, steps, questions, next, description, suffix = "", forEditing = false, start, words, removes = false, outcome, make,
-  failed = SAVE_FAILED, children, note,
+  failed = SAVE_FAILED, children, onStop, note,
 }: PagesToolProps) {
   const [viewed, setViewed] = useState<string | null>(null);
   const pdf = useOnePdf({ suffix, forEditing, onOpen: (opened) => select(start === "all" ? opened.map((page) => page.id) : []) });
@@ -126,7 +128,9 @@ export default function PagesTool({
       tool={tool} settings={settings} saving={saved.saving}
       actions={(
         <ActionBar name={summary} detail={missing ?? <span className="max-md:hidden">Your original file does not change</span>}>
-          <Button kind="bar-quiet" onClick={pdf.close} disabled={saved.saving} className={secondAction}>Use another file</Button>
+          {onStop && saved.saving
+            ? <Button kind="bar-quiet" icon={X} onClick={() => { saved.stop(); onStop(); }}>Stop</Button>
+            : <Button kind="bar-quiet" onClick={pdf.close} disabled={saved.saving} className={secondAction}>Use another file</Button>}
           <SaveButton
             saving={saved.saving} progress={saved.progress} disabled={missing !== undefined}
             onClick={() => saved.save((report) => make({ file: source.file, pdf: source.pdf, chosen, pageCount: pages.length, name }, report), failed)}

@@ -33,17 +33,24 @@ type TextToolProps = Pick<ToolStartProps, "tool" | "intro" | "steps" | "question
   /** What the tool can make. With more than one, the person chooses. */
   formats: TextFormat[];
   tip: string;
+  /** Another way to get the text, such as from a scan. */
+  read?: (file: File, say: (words: string) => void) => Promise<DocBlock[]>;
+  /** Said when nothing was found. */
+  noText?: string;
+  onCancel?: () => void;
+  /** Settings to choose before the file. */
+  children?: React.ReactNode;
 };
 
 /** A whole tool that reads the words of a document and saves them in another way. */
-export default function TextTool({ tool, intro, steps, questions, next, uploadTitle, description, wrongKind, formats, tip }: TextToolProps) {
+export default function TextTool({ tool, intro, steps, questions, next, uploadTitle, description, wrongKind, formats, tip, read = readDocument, noText = NO_TEXT, onCancel, children }: TextToolProps) {
   const [format, setFormat] = useState(formats[0]);
   const [copied, setCopied] = useState(false);
   const opened = useOneFile<DocBlock[]>({
     wrongKind, failed: "This file couldn't be read. It may be damaged, or locked with a password.",
-    read: async (file) => {
-      const blocks = await readDocument(file);
-      if (linesOf(blocks).length === 0) throw new ReadableError(NO_TEXT);
+    read: async (file, say) => {
+      const blocks = await read(file, say);
+      if (linesOf(blocks).length === 0) throw new ReadableError(noText);
       return blocks;
     },
   });
@@ -64,8 +71,10 @@ export default function TextTool({ tool, intro, steps, questions, next, uploadTi
     return (
       <ToolStart
         {...{ tool, intro, steps, questions, next }}
-        upload={{ title: uploadTitle, description, accept: FILE_KINDS[tool.opens ?? "pdf"], opening: opened.opening, errors, onFiles: opened.open, onCancel: close }}
-      />
+        upload={{ title: uploadTitle, description, accept: FILE_KINDS[tool.opens ?? "pdf"], opening: opened.opening, errors, onFiles: opened.open, onCancel: () => { close(); onCancel?.(); } }}
+      >
+        {children}
+      </ToolStart>
     );
   }
 

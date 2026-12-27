@@ -219,12 +219,12 @@ export default function OrganizePage() {
         <input {...getInputProps({ "aria-label": "Add PDF files" })} />
         {errors.length > 0 && <div className="flex-none px-4 pt-4 lg:px-7"><Notice messages={errors} onClose={() => setErrors([])} /></div>}
         <PageTools label="Selected pages" title={selected.length ? `${selected.length} selected` : "Select pages"}>
-          <PageToolButton icon={ArrowLeft} label="Earlier" disabled={!selected.length} onClick={() => step(selected, "earlier")} className="max-md:hidden" />
-          <PageToolButton icon={ArrowRight} label="Later" disabled={!selected.length} onClick={() => step(selected, "later")} className="max-md:hidden" />
-          <PageToolButton icon={RotateCw} label="Turn right" disabled={!selected.length} onClick={() => turn(selected)} />
-          <PageToolButton icon={Copy} label="Copy" disabled={!selected.length} onClick={() => history.change((prev) => copyItems(prev, selected, (page) => ({ ...page, id: newId() })))} />
-          <PageToolButton icon={Trash2} label="Remove" disabled={!selected.length} onClick={() => history.change((prev) => prev.filter((page) => !selected.includes(page.id)))} />
-          <PageToolButton icon={ListChecks} label={allSelected ? "Select none" : "Select all"} disabled={pages.length === 0} onClick={() => selectWhere(() => !allSelected)} />
+          <PageToolButton crowded icon={ArrowLeft} label="Earlier" disabled={!selected.length} onClick={() => step(selected, "earlier")} className="max-md:hidden" />
+          <PageToolButton crowded icon={ArrowRight} label="Later" disabled={!selected.length} onClick={() => step(selected, "later")} className="max-md:hidden" />
+          <PageToolButton crowded icon={RotateCw} label="Turn right" disabled={!selected.length} onClick={() => turn(selected)} />
+          <PageToolButton crowded icon={Copy} label="Copy" disabled={!selected.length} onClick={() => history.change((prev) => copyItems(prev, selected, (page) => ({ ...page, id: newId() })))} />
+          <PageToolButton crowded icon={Trash2} label="Remove" disabled={!selected.length} onClick={() => history.change((prev) => prev.filter((page) => !selected.includes(page.id)))} />
+          <PageToolButton crowded icon={ListChecks} label={allSelected ? "Select none" : "Select all"} disabled={pages.length === 0} onClick={() => selectWhere(() => !allSelected)} />
         </PageTools>
         <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-8 pt-3 lg:px-7">
           {pages.length === 0 && <p className="pt-16 text-center text-muted">No pages left. Add a file, or undo your last change.</p>}

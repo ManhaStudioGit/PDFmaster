@@ -12,6 +12,7 @@ export const FILE_KINDS = {
     "image/bmp": [".bmp"], "image/avif": [".avif"], "image/svg+xml": [".svg"],
   },
   photos: { "image/png": [".png"], "image/jpeg": [".jpg", ".jpeg"], "image/webp": [".webp"] },
+  scans: { "application/pdf": [".pdf"], "image/png": [".png"], "image/jpeg": [".jpg", ".jpeg"], "image/webp": [".webp"], "image/bmp": [".bmp"] },
   jpg: { "image/jpeg": [".jpg", ".jpeg"] },
   png: { "image/png": [".png"] },
   svg: { "image/svg+xml": [".svg"] },

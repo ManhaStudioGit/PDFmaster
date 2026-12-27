@@ -95,7 +95,7 @@ export default function WatermarkImagesPage() {
               : (
                 <div>
                   <input
-                    ref={chooser} type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" aria-label="Choose a logo" className="sr-only" tabIndex={-1}
+                    ref={chooser} type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" aria-label="Choose a logo" className="hidden"
                     onChange={(event) => { void chooseLogo(event.target.files?.[0]); event.target.value = ""; }}
                   />
                   <Button icon={ImageIcon} onClick={() => chooser.current?.click()} className="w-full">{logo ? "Choose another logo" : "Choose a logo"}</Button>

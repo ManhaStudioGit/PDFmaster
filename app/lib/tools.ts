@@ -1,6 +1,6 @@
 import {
   Code, Columns2, Combine, Crop, Droplet, Eraser, FileOutput, FileType, FileType2, FileX, Globe, Hash, Heading, Image, ImageDown, LayoutGrid,
-  Lock, LockOpen, Minimize2, MonitorDown, Pencil, Presentation, RefreshCw, Replace, RotateCw, Scaling, ScanLine, Scissors, Sheet, Signature,
+  Lock, LockOpen, Minimize2, MonitorDown, Pencil, Presentation, RefreshCw, Replace, RotateCw, Scaling, ScanLine, ScanText, Scissors, Sheet, Signature,
   Spline, Table, Tag, TextCursorInput, TextSelect, WandSparkles, Wrench,
   type LucideIcon,
 } from "lucide-react";
@@ -42,6 +42,7 @@ export const TOOL_GROUPS = [
   ]),
   pdf("Optimize", [
     { name: "Compress PDF", description: "Make scans and photos smaller", href: "/compress", icon: Minimize2 },
+    { name: "OCR PDF", description: "Make the text in scans searchable", href: "/ocr-pdf", icon: ScanText },
     { name: "Repair PDF", description: "Try to open a broken file", href: "/repair-pdf", icon: Wrench },
   ]),
   pdf("Convert to PDF", [
@@ -88,6 +89,7 @@ export const TOOL_GROUPS = [
   group("Document tools", "document", "page", [
     { name: "Convert documents", description: "Between Word, text and more", href: "/convert-documents", icon: RefreshCw, opens: "documents" },
     { name: "Extract text", description: "Copy the words out of a file", href: "/extract-text", icon: TextSelect, opens: "documents" },
+    { name: "Document OCR", description: "Read the text in photos and scans", href: "/document-ocr", icon: ScanText, opens: "scans" },
     { name: "Compare documents", description: "See what changed", href: "/compare-documents", icon: Columns2, opens: "documents" },
   ]),
 ];

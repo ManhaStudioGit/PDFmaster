@@ -5,7 +5,8 @@ import { describeError } from "./pdfErrors";
 
 /** Opens one file and keeps what was read from it. A file that can't be read is explained in `errors`. */
 export function useOneFile<T>({ read, wrongKind, failed }: {
-  read: (file: File) => Promise<T>;
+  /** `say` changes the words on the screen while the file is being read. */
+  read: (file: File, say: (words: string) => void) => Promise<T>;
   /** Said after the name of a file of the wrong kind, such as "isn't a Word file". */
   wrongKind: string;
   /** Said when the file can't be read. A reader can throw a `ReadableError` to say something else. */
@@ -35,7 +36,7 @@ export function useOneFile<T>({ read, wrongKind, failed }: {
     const mine = session.current;
     setOpening(file.name);
     try {
-      const content = await read(file);
+      const content = await read(file, (words) => { if (mine === session.current) setOpening(words); });
       if (mine !== session.current) return;
       setOpened({ file, content });
       setName(withoutEnding(file.name));
