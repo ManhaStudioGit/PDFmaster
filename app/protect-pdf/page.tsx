@@ -1,208 +1,144 @@
 "use client";
 
-import { useState, useCallback, useMemo } from "react";
-import { useDropzone } from "react-dropzone";
-import type { Accept } from "react-dropzone";
-import * as zip from "@zip.js/zip.js";
-import { Upload, Download, Loader2, CheckCircle2, Lock, Unlock, Shield, AlertCircle } from "lucide-react";
+import { Eye, EyeOff, FileText, Lock, LockOpen } from "lucide-react";
+import { useId, useState } from "react";
+import Button, { IconButton } from "../components/ui/Button";
+import { Choices } from "../components/ui/Controls";
+import Notice from "../components/ui/Notice";
 import { useUsage } from "../components/UsageProvider";
-import ErrorNotice from "../components/ErrorNotice";
-import { useDownload } from "../lib/useDownload";
+import FinishedView from "../components/workspace/FinishedView";
+import LimitDialog, { FreeFilesNote } from "../components/workspace/LimitDialog";
+import UploadArea, { PDF_ONLY } from "../components/workspace/UploadArea";
+import { ActionBar, SaveButton, Workspace } from "../components/workspace/Workspace";
 import { useHandedFiles } from "../lib/handedFiles";
+import { lockInZip, openZip } from "../lib/lockedZip";
+import { formatSize } from "../lib/pageOrder";
+import { findTool } from "../lib/tools";
+import { useSavedFile } from "../lib/useSavedFile";
 
-type Mode = "protect" | "unlock";
+const TOOL = findTool("/protect-pdf");
+const ZIP_ONLY = { "application/zip": [".zip"] };
+const LOCK_FAILED = "The ZIP file couldn't be created. Your original is unchanged.";
+const OPEN_FAILED = "That password doesn't open this file, or the ZIP is damaged.";
+const NOT_A_ZIP = "Only ZIP files made with this tool can be opened here. It can't remove the password from a PDF.";
 
-// Force zip.js to run in the main thread (avoids worker errors in Next.js)
-zip.configure({ useWebWorkers: false });
+type Mode = "lock" | "open";
 
-export default function ProtectPDF() {
-  const [mode, setMode] = useState<Mode>("protect");
+export default function ProtectPage() {
+  const [mode, setMode] = useState<Mode>("lock");
   const [file, setFile] = useState<File | null>(null);
   const [password, setPassword] = useState("");
-  const [isProcessing, setIsProcessing] = useState(false);
-  const [downloadUrl, setDownload] = useDownload();
-  const [error, setError] = useState<string | null>(null);
+  const [visible, setVisible] = useState(false);
+  const [errors, setErrors] = useState<string[]>([]);
+  const saved = useSavedFile(setErrors);
   const { enforce, consume } = useUsage();
+  const passwordId = useId();
+  const locking = mode === "lock";
 
-  const onDrop = useCallback((acceptedFiles: File[]) => {
-    if (acceptedFiles.length > 0) {
-      setFile(acceptedFiles[0]);
-      setDownload(null);
-      setError(null);
-    }
-  }, [setDownload]);
+  const close = () => {
+    setFile(null);
+    setPassword("");
+    setVisible(false);
+    setErrors([]);
+    saved.clear();
+  };
 
-  // ✅ FIX: Use useMemo so the dropzone re-creates when mode changes
- const acceptedTypes = useMemo(
-  () =>
-    (mode === "protect"
-      ? { "application/pdf": [".pdf"] }
-      : { "application/zip": [".zip"] }) as Accept,
-  [mode]
-);
+  const open = (files: File[], rejected: File[]) => {
+    close();
+    if (files[0]) setFile(files[0]);
+    else if (rejected.length > 0) setErrors([locking ? `${rejected[0].name} was not added because it isn't a PDF.` : NOT_A_ZIP]);
+  };
 
   useHandedFiles((files) => {
-    setMode("protect");
-    onDrop(files);
+    setMode("lock");
+    open(files, []);
   });
 
-  const { getRootProps, getInputProps, isDragActive } = useDropzone({
-    onDrop,
-    onDropRejected: () => setError(mode === "protect"
-      ? "That file isn't a PDF."
-      : "Only ZIP files made with this tool can be opened here. It can't remove the password from a PDF."),
-    maxFiles: 1,
-    accept: acceptedTypes,
-  });
-
-  // ---------- PROTECT: PDF -> password-protected ZIP ----------
-  const handleProtect = async () => {
-    if (!file) return;
-    if (!enforce(1)) return;
-    if (!password) { setError("Please enter a password."); return; }
-
-    setIsProcessing(true); setError(null);
-    try {
-      const blobWriter = new zip.BlobWriter("application/zip");
-      const writer = new zip.ZipWriter(blobWriter, {
-        password,
-        // ✅ FIX: DEFLATE is the default — just omit this line to avoid the type error
-      });
-      await writer.add(file.name, new zip.BlobReader(file));
-      const zipBlob = await writer.close();
-
-      setDownload(zipBlob);
-      consume(1);
-    } catch (err) {
-      console.error(err);
-      setError("The ZIP file couldn't be created. Your original is unchanged.");
-    } finally {
-      setIsProcessing(false);
-    }
-  };
-
-  // ---------- UNLOCK: password-protected ZIP -> PDF ----------
-  const handleUnlock = async () => {
-    if (!file) return;
-    if (!enforce(1)) return;
-    if (!password) { setError("Enter the password to unlock."); return; }
-
-    setIsProcessing(true); setError(null);
-    try {
-      const reader = new zip.ZipReader(new zip.BlobReader(file));
-      const entries = await reader.getEntries();
-
-      const fileEntries = entries.filter((e) => !e.directory);
-
-      if (fileEntries.length === 0) throw new Error("No file inside the archive.");
-
-      const entry = fileEntries[0];
-      if (entry.directory) throw new Error("No file inside the archive.");
-      const pdfBlob = await entry.getData(new zip.BlobWriter("application/pdf"), { password });
-      await reader.close();
-
-      setDownload(pdfBlob);
-      consume(1);
-    } catch (err) {
-      console.error(err);
-      setError("That password doesn't open this file, or the ZIP is damaged.");
-    } finally {
-      setIsProcessing(false);
-    }
-  };
-
-  const reset = () => { setFile(null); setDownload(null); setError(null); setPassword(""); };
-
-  if (downloadUrl) {
+  if (!file) {
     return (
-      <div className="max-w-md mx-auto p-6 mt-10">
-        <div className="bg-white p-8 rounded-2xl border border-gray-200 shadow-sm text-center space-y-4">
-          <div className="mx-auto w-16 h-16 bg-green-100 rounded-full flex items-center justify-center">
-            <CheckCircle2 className="w-8 h-8 text-green-600" />
+      <Workspace tool={TOOL}>
+        <UploadArea
+          title={locking ? "Drop a PDF to protect" : "Drop a locked ZIP to open"}
+          description={locking
+            ? "Locks your PDF inside an encrypted ZIP file (AES-256). The PDF itself does not get a password."
+            : "Opens a ZIP file made with this tool and gives back the PDF."}
+          accept={locking ? PDF_ONLY : ZIP_ONLY} opening={null} errors={errors} onFiles={open} onCancel={close}
+        >
+          <div className="w-full max-w-sm">
+            <Choices
+              label="What to do" hideLabel columns={2} value={mode}
+              options={[{ value: "lock", label: "Protect a PDF" }, { value: "open", label: "Open a locked ZIP" }]}
+              onChange={(next) => { close(); setMode(next); }}
+            />
           </div>
-          <h2 className="text-2xl font-bold text-gray-800">{mode === "protect" ? "Your encrypted ZIP is ready" : "Your PDF is ready"}</h2>
-          <p className="text-sm text-gray-500">
-            {mode === "protect"
-              ? "Your PDF is inside a password-protected ZIP file. To open it, people need the password and an unzip app that supports AES encryption. Share the password separately."
-              : "The password was correct. This is the PDF from the ZIP file."}
-          </p>
-          <div className="flex flex-col space-y-3 pt-2">
-            <a href={downloadUrl}
-               download={mode === "protect" ? `${file?.name.replace(/\.pdf$/i, "")}.zip` : `${file?.name.replace(/\.zip$/i, "")}.pdf`}
-               className="flex items-center justify-center space-x-2 bg-green-600 hover:bg-green-700 text-white font-semibold py-3 px-6 rounded-lg">
-              <Download className="w-5 h-5" /><span>Download</span>
-            </a>
-            <button onClick={reset} className="flex items-center justify-center space-x-2 bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold py-3 px-6 rounded-lg">
-              <Upload className="w-5 h-5" /><span>Process Another</span>
-            </button>
-          </div>
-        </div>
-      </div>
+        </UploadArea>
+      </Workspace>
     );
   }
 
+  const baseName = file.name.replace(/\.(pdf|zip)$/i, "");
+  if (saved.finished) {
+    return (
+      <Workspace tool={TOOL}>
+        <FinishedView
+          tool={TOOL} {...saved.finished} kind={locking ? "locked ZIP" : "PDF"} fileName={`${baseName}${locking ? ".zip" : ".pdf"}`}
+          contents={locking ? "encrypted" : "unlocked"} pages={[]} backLabel="Back" onBack={saved.clear} onNewFile={close}
+        >
+          <p className="text-muted">
+            {locking
+              ? "To open it, people need the password and an unzip app that supports AES encryption. Share the password separately. The name of the PDF can still be seen in the ZIP."
+              : "The password was correct. This is the PDF from the ZIP file."}
+          </p>
+        </FinishedView>
+      </Workspace>
+    );
+  }
+
+  const run = () => {
+    if (!password || saved.saving || !enforce(1)) return;
+    void saved.save(async () => {
+      const made = locking ? await lockInZip(file, password) : await openZip(file, password);
+      consume(1);
+      return made;
+    }, locking ? LOCK_FAILED : OPEN_FAILED);
+  };
+
   return (
-    <div className="w-full p-6 space-y-6">
-      <div className="text-center space-y-2">
-        <h1 className="text-3xl font-bold text-gray-800">Protect PDF in a ZIP</h1>
-        <p className="text-gray-500 max-w-2xl mx-auto">
-          Put your PDF inside an encrypted ZIP file (AES-256), or open one you made here. The PDF itself does not get a password, and its file name can still be seen in the ZIP.
-        </p>
-      </div>
-
-      <div className="flex justify-center">
-        <div className="bg-white p-1 rounded-xl border border-gray-200 shadow-sm inline-flex">
-          <button onClick={() => { setMode("protect"); reset(); }}
-            className={`flex items-center space-x-2 px-6 py-2 rounded-lg text-sm font-medium transition-all ${mode === "protect" ? "bg-indigo-600 text-white shadow-md" : "text-gray-600 hover:bg-gray-50"}`}>
-            <Lock className="w-4 h-4" /><span>Protect</span>
-          </button>
-          <button onClick={() => { setMode("unlock"); reset(); }}
-            className={`flex items-center space-x-2 px-6 py-2 rounded-lg text-sm font-medium transition-all ${mode === "unlock" ? "bg-indigo-600 text-white shadow-md" : "text-gray-600 hover:bg-gray-50"}`}>
-            <Unlock className="w-4 h-4" /><span>Open a locked ZIP</span>
-          </button>
-        </div>
-      </div>
-
-      <div {...getRootProps()} className={`border-2 border-dashed rounded-xl p-10 text-center cursor-pointer transition-colors max-w-3xl mx-auto ${isDragActive ? "border-indigo-500 bg-indigo-50" : "border-gray-300 hover:border-indigo-400"}`}>
-        <input {...getInputProps()} />
-        <Upload className="w-10 h-10 mx-auto text-gray-400 mb-2" />
-        <p className="text-base font-medium text-gray-700">
-          {isDragActive ? "Drop here..." : `Drag & drop a ${mode === "protect" ? "PDF" : "locked .zip"} here, or click to select`}
-        </p>
-      </div>
-
-      {!file && <ErrorNotice message={error} />}
-
-      {file && (
-        <div className="max-w-2xl mx-auto space-y-6">
-          <div className="bg-white p-6 rounded-xl border border-gray-200 shadow-sm space-y-4">
-            <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
-              <div className="flex items-center space-x-3 overflow-hidden">
-                <div className="bg-red-100 p-2 rounded-lg"><Shield className="w-5 h-5 text-red-600" /></div>
-                <span className="font-medium text-gray-700 truncate">{file.name}</span>
-              </div>
-              <button onClick={reset} aria-label="Remove file" className="text-gray-400 hover:text-red-500">
-                <AlertCircle className="w-4 h-4" />
-              </button>
-            </div>
-            <div className="space-y-2">
-              <label className="text-sm font-medium text-gray-700">Password</label>
-              <input type="password" value={password} onChange={(e) => setPassword(e.target.value)}
-                className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none" placeholder="Enter password" />
-            </div>
-            {error && (
-              <div className="p-3 bg-red-50 text-red-700 text-sm rounded-lg flex items-center space-x-2">
-                <AlertCircle className="w-4 h-4" /><span>{error}</span>
-              </div>
-            )}
-            <button onClick={mode === "protect" ? handleProtect : handleUnlock} disabled={isProcessing}
-              className="w-full flex items-center justify-center space-x-2 bg-indigo-600 hover:bg-indigo-700 disabled:bg-gray-300 text-white font-semibold py-3 rounded-lg">
-              {isProcessing ? <Loader2 className="w-5 h-5 animate-spin" /> : (mode === "protect" ? <Lock className="w-5 h-5" /> : <Unlock className="w-5 h-5" />)}
-              <span>{isProcessing ? "Working..." : (mode === "protect" ? "Create encrypted ZIP" : "Open ZIP")}</span>
-            </button>
+    <Workspace tool={TOOL}>
+      <div inert={saved.saving} className="flex flex-1 flex-col items-center overflow-y-auto bg-canvas p-4 lg:justify-center lg:p-10">
+        <form
+          onSubmit={(event) => { event.preventDefault(); run(); }}
+          className="flex w-full max-w-xl flex-col gap-6 rounded-2xl bg-surface p-5 shadow-card lg:p-8"
+        >
+          <h2 className="font-heading text-[26px] font-bold leading-tight tracking-tight">{locking ? "Choose a password" : "Type the password"}</h2>
+          <div className="flex items-center gap-3 rounded-xl bg-tint px-4 py-3">
+            <FileText aria-hidden className="size-6 flex-none text-brand" />
+            <span className="min-w-0 flex-1 truncate font-semibold">{file.name}</span>
+            <span className="text-sm text-muted">{formatSize(file.size)}</span>
           </div>
-        </div>
-      )}
-    </div>
+          <Notice messages={errors} />
+          <div>
+            <label htmlFor={passwordId} className="mb-1.5 block text-sm font-semibold">Password</label>
+            <div className="flex h-12 items-center rounded-[10px] border border-control pl-3.5 pr-0.5 focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-brand">
+              <input
+                id={passwordId} type={visible ? "text" : "password"} value={password} onChange={(event) => setPassword(event.target.value)}
+                autoComplete={locking ? "new-password" : "off"} autoCapitalize="none" spellCheck={false}
+                className="min-w-0 flex-1 bg-transparent text-base font-medium outline-none!"
+              />
+              <IconButton label={visible ? "Hide password" : "Show password"} icon={visible ? EyeOff : Eye} onClick={() => setVisible(!visible)} />
+            </div>
+            {locking && <p className="mt-2 text-sm text-muted">Write it down somewhere safe. Nobody can open the file without it, and we can&apos;t recover it.</p>}
+          </div>
+          <FreeFilesNote />
+        </form>
+      </div>
+      <ActionBar name={file.name} detail={password ? "Ready" : "Type a password first"}>
+        <Button kind="bar-quiet" onClick={close} disabled={saved.saving} className="min-h-[54px] lg:min-h-12">New file</Button>
+        <SaveButton icon={locking ? Lock : LockOpen} saving={saved.saving} progress={null} disabled={!password} onClick={run}>
+          {locking ? "Lock in a ZIP" : "Open ZIP"}
+        </SaveButton>
+      </ActionBar>
+      <LimitDialog />
+    </Workspace>
   );
 }

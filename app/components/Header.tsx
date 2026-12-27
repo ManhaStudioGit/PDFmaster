@@ -12,7 +12,6 @@ import {
 import { SignInButton, SignUpButton, UserButton, useAuth } from "@clerk/nextjs";
 import { useState, useRef, useEffect } from "react";
 import UsageMeter from "./UsageMeter";
-import UpgradeGate from "./UpgradeGate";
 
 type NavItem = { name: string; href: string; desc: string; icon: any };
 type NavCategory = { title: string; items: NavItem[]; icon: any };
@@ -255,7 +254,6 @@ export default function Header() {
           </div>
         )}
       </div>
-      <UpgradeGate />
     </nav>
   );
 }

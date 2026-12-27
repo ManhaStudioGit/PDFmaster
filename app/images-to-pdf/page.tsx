@@ -1,221 +1,250 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { ArrowLeft, ArrowRight, FilePlus2, FileText, LoaderCircle, Trash2, X } from "lucide-react";
+import { useRef, useState } from "react";
 import { useDropzone } from "react-dropzone";
-import { PDFDocument } from "pdf-lib";
-import JSZip from "jszip";
-import {
-  DndContext, closestCenter, PointerSensor, useSensor, useSensors, DragEndEvent,
-} from "@dnd-kit/core";
-import {
-  SortableContext, useSortable, horizontalListSortingStrategy, arrayMove,
-} from "@dnd-kit/sortable";
-import { CSS } from "@dnd-kit/utilities";
-import {
-  Upload, Download, Loader2, X, GripVertical, Image as ImageIcon,
-  CheckCircle2, Layers, FileText,
-} from "lucide-react";
-import ErrorNotice from "../components/ErrorNotice";
-import { PICTURE_FAILED, pdfBlob } from "../lib/browser";
+import Button, { IconButton } from "../components/ui/Button";
+import { Choices } from "../components/ui/Controls";
+import FileNameField from "../components/ui/FileNameField";
+import Notice from "../components/ui/Notice";
+import FinishedView from "../components/workspace/FinishedView";
+import PageGrid from "../components/workspace/PageGrid";
+import UploadArea from "../components/workspace/UploadArea";
+import { ActionBar, CanvasBar, FloatingTools, HistoryButtons, PanelTitle, SaveButton, WorkArea, Workspace, secondAction } from "../components/workspace/Workspace";
+import { PICTURE_FAILED, previewPicture } from "../lib/browser";
+import { isPicture, useHandedFiles } from "../lib/handedFiles";
+import { count, moveItems, safeFileName, stepItems, type Step } from "../lib/pageOrder";
+import { placePicture, type ImagePageOptions } from "../lib/pdf/images.ts";
+import { PictureError, picturesToPdf } from "../lib/pdf/pictures.ts";
 import { describeError } from "../lib/pdfErrors";
-import { addImagePage } from "../lib/pdf/images.ts";
-import { useDownload } from "../lib/useDownload";
-import { useHandedFiles } from "../lib/handedFiles";
+import type { PagePreview } from "../lib/pdfjs";
+import { findTool } from "../lib/tools";
+import { useHistory } from "../lib/useHistory";
+import { useSavedFile, type Report } from "../lib/useSavedFile";
+import { useSelection } from "../lib/useSelection";
 
+const TOOL = findTool("/images-to-pdf");
+const PICTURES = { "image/png": [".png"], "image/jpeg": [".jpg", ".jpeg"] };
 const MARGIN = 36;
+/** An empty sheet of paper, one white pixel. */
+const PAPER = "data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACwAAAAAAQABAAACAkQBADs=";
 
-type ImageItem = { id: string; file: File; preview: string };
+const toolButton = "px-3 max-sm:[&>svg]:hidden";
 
-function SortableImageCard({ item, onRemove }: { item: ImageItem; onRemove: (id: string) => void }) {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: item.id });
-  const style = { transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0.5 : 1 };
-  return (
-    <div ref={setNodeRef} style={style} className="relative flex flex-col items-center bg-white border border-gray-200 rounded-lg p-2 shadow-sm hover:shadow-md transition-shadow group">
-      <div {...attributes} {...listeners} className="absolute top-1 left-1 cursor-grab active:cursor-grabbing text-gray-400 hover:text-gray-700 bg-white/80 rounded p-0.5 z-10">
-        <GripVertical className="w-4 h-4" />
-      </div>
-      <button onClick={() => onRemove(item.id)} className="absolute top-1 right-1 bg-red-500 hover:bg-red-600 text-white rounded-full p-1 z-10 opacity-0 group-hover:opacity-100 transition-opacity">
-        <X className="w-3 h-3" />
-      </button>
-      <div className="w-24 h-24 bg-gray-100 rounded flex items-center justify-center overflow-hidden border mt-4">
-        <img src={item.preview} alt={item.file.name} className="w-full h-full object-cover" />
-      </div>
-      <p className="text-xs text-gray-700 mt-2 text-center truncate w-full px-1" title={item.file.name}>{item.file.name}</p>
-    </div>
-  );
-}
+type Picture = { id: string; file: File; preview: PagePreview };
 
-export default function ImagesToPDF() {
-  const [images, setImages] = useState<ImageItem[]>([]);
-  const [mode, setMode] = useState<"combined" | "separate">("combined");
-  const [pageSize, setPageSize] = useState<"a4" | "letter" | "fit">("a4");
-  const [orientation, setOrientation] = useState<"portrait" | "landscape">("portrait");
-  const [isProcessing, setIsProcessing] = useState(false);
-  const [progress, setProgress] = useState(0);
-  
-  const [error, setError] = useState<string | null>(null);
-  const [downloadUrl, setDownload] = useDownload();
-  const [isZip, setIsZip] = useState(false);
+export default function ImagesToPdfPage() {
+  const history = useHistory<Picture[]>([]);
+  const pictures = history.value;
+  const { selected, toggle, select } = useSelection(pictures.map((picture) => picture.id));
+  const [separate, setSeparate] = useState(false);
+  const [pageSize, setPageSize] = useState<ImagePageOptions["pageSize"]>("a4");
+  const [orientation, setOrientation] = useState<ImagePageOptions["orientation"]>("portrait");
+  const [name, setName] = useState("pictures");
+  const [opening, setOpening] = useState<string | null>(null);
+  const [errors, setErrors] = useState<string[]>([]);
+  const saved = useSavedFile(setErrors);
+  const [started, setStarted] = useState(false);
+  // Goes up when everything is closed, so pictures that are still opening are dropped.
+  const session = useRef(0);
 
-  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }));
+  const startOver = () => {
+    session.current++;
+    history.reset([]);
+    setStarted(false);
+    setOpening(null);
+    setErrors([]);
+    select([]);
+    saved.clear();
+  };
 
-  const onDrop = useCallback((acceptedFiles: File[]) => {
-    const newImages = acceptedFiles.map((file) => ({
-      id: `${file.name}-${Date.now()}-${Math.random()}`, file, preview: URL.createObjectURL(file),
-    }));
-    setImages((prev) => [...prev, ...newImages]);
-    setError(null);
-    setDownload(null);
-  }, [setDownload]);
+  const add = async (files: File[], rejected: File[] = []) => {
+    const mine = session.current;
+    const problems = rejected.map((file) => `${file.name} was not added. Choose a PNG or JPG picture.`);
+    const added: Picture[] = [];
+    setErrors([]);
+    for (const file of files) {
+      setOpening(file.name);
+      try {
+        added.push({ id: crypto.randomUUID(), file, preview: await previewPicture(file) });
+      } catch (error) {
+        problems.push(`${file.name} was not added. ${describeError(error, PICTURE_FAILED)}`);
+      }
+      if (mine !== session.current) return;
+    }
+    setOpening(null);
+    setErrors(problems);
+    if (added.length === 0) return;
+    if (started) history.change((prev) => [...prev, ...added]);
+    else history.reset(added);
+    setStarted(true);
+  };
 
-  useHandedFiles(onDrop);
+  useHandedFiles((files) => void add(files.filter(isPicture)));
 
-  const { getRootProps, getInputProps, isDragActive } = useDropzone({
-    onDrop, accept: { "image/png": [".png"], "image/jpeg": [".jpg", ".jpeg"] },
-    onDropRejected: () => setError("Only PNG and JPG pictures can be added."),
+  const { getRootProps, getInputProps, open: chooseFiles, isDragActive } = useDropzone({
+    accept: PICTURES, noClick: true, noKeyboard: true, disabled: opening !== null || saved.saving,
+    onDrop: (accepted, rejected) => void add(accepted, rejected.map(({ file }) => file)),
   });
 
-  const removeImage = (id: string) => { 
-    setImages((p) => p.filter((i) => i.id !== id)); 
-    setDownload(null);
-  };
-  
-  const handleDragEnd = (e: DragEndEvent) => {
-    const { active, over } = e;
-    if (over && active.id !== over.id) setImages((p) => {
-      const o = p.findIndex((i) => i.id === active.id), n = p.findIndex((i) => i.id === over.id);
-      return arrayMove(p, o, n);
-    });
-  };
-
-  const buildPage = async (doc: PDFDocument, img: ImageItem) => {
-    try {
-      const bytes = new Uint8Array(await img.file.arrayBuffer());
-      await addImagePage(doc, bytes, { pageSize, orientation, margin: MARGIN });
-    } catch (err) {
-      throw new Error(`${img.file.name}: ${PICTURE_FAILED}`, { cause: err });
-    }
-  };
-
-  const handleConvert = async () => {
-    if (images.length === 0) return;
-    setIsProcessing(true); setProgress(0); setError(null); setDownload(null);
-
-    try {
-      if (mode === "combined") {
-        const doc = await PDFDocument.create();
-        for (let i = 0; i < images.length; i++) { 
-          await buildPage(doc, images[i]); 
-          setProgress(Math.round(((i + 1) / images.length) * 100)); 
-        }
-        const out = await doc.save();
-        setDownload(pdfBlob(out));
-        setIsZip(false);
-      } else {
-        const zip = new JSZip();
-        for (let i = 0; i < images.length; i++) {
-          const doc = await PDFDocument.create();
-          await buildPage(doc, images[i]);
-          const out = await doc.save();
-          zip.file(`image-${i + 1}.pdf`, out);
-          setProgress(Math.round(((i + 1) / images.length) * 100));
-        }
-        const blob = await zip.generateAsync({ type: "blob" });
-        setDownload(blob);
-        setIsZip(true);
-      }
-    } catch (err) {
-      setError(describeError(err, err instanceof Error ? err.message : PICTURE_FAILED));
-    } finally {
-      setIsProcessing(false);
-    }
-  };
-
-  const reset = () => { setImages([]); setDownload(null); setIsZip(false); setProgress(0); };
-
-  if (downloadUrl) {
+  if (!started) {
     return (
-      <div className="max-w-md mx-auto p-6 mt-10">
-        <div className="bg-white p-8 rounded-2xl border border-gray-200 shadow-sm text-center space-y-4">
-          <div className="mx-auto w-16 h-16 bg-green-100 rounded-full flex items-center justify-center">
-            <CheckCircle2 className="w-8 h-8 text-green-600" />
-          </div>
-          <h2 className="text-2xl font-bold text-gray-800">{isZip ? "ZIP Ready!" : "PDF Ready!"}</h2>
-          <p className="text-sm text-gray-500">
-            {isZip ? `${images.length} separate PDFs packaged into one ZIP.` : `Your ${images.length}-page PDF is ready.`}
-          </p>
-          <div className="flex flex-col space-y-3 pt-2">
-            <a href={downloadUrl} download={isZip ? "images-to-pdf.zip" : "images-converted.pdf"}
-               className="flex items-center justify-center space-x-2 bg-green-600 hover:bg-green-700 text-white font-semibold py-3 px-6 rounded-lg transition-all shadow-md">
-              <Download className="w-5 h-5" /><span>Download {isZip ? "ZIP" : "PDF"}</span>
-            </a>
-            <button onClick={reset} className="flex items-center justify-center space-x-2 bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold py-3 px-6 rounded-lg transition-all">
-              <Upload className="w-5 h-5" /><span>Convert Another</span>
-            </button>
-          </div>
-        </div>
-      </div>
+      <Workspace tool={TOOL}>
+        <UploadArea
+          title="Drop pictures to combine" description="Turn JPG and PNG pictures into one PDF, or a PDF for each." multiple accept={PICTURES}
+          opening={opening} errors={errors} onFiles={add} onCancel={startOver}
+        />
+      </Workspace>
     );
   }
 
+  const options: ImagePageOptions = { pageSize, orientation, margin: MARGIN };
+  /** The page as it will be saved: its shape, and the picture on it. */
+  const pageOf = ({ preview }: Picture) => {
+    const { page, picture } = placePicture(preview, options);
+    return {
+      preview: { ...page, url: PAPER },
+      overlay: (
+        // eslint-disable-next-line @next/next/no-img-element -- a local picture, not a web image
+        <img
+          src={preview.url} alt="" draggable={false} className="absolute max-w-none"
+          style={{
+            left: `${(picture.x / page.width) * 100}%`, top: `${(picture.y / page.height) * 100}%`,
+            width: `${(picture.width / page.width) * 100}%`, height: `${(picture.height / page.height) * 100}%`,
+          }}
+        />
+      ),
+    };
+  };
+  const zipped = separate && pictures.length > 1;
+  const extension = zipped ? ".zip" : ".pdf";
+  const fileName = safeFileName(name, "pictures", extension);
+
+  if (saved.finished) {
+    return (
+      <Workspace tool={TOOL}>
+        <FinishedView
+          tool={TOOL} {...saved.finished} kind={zipped ? "ZIP file" : "PDF"} fileName={fileName}
+          contents={zipped ? count(pictures.length, "PDF") : count(pictures.length, "page")}
+          pages={pictures.slice(0, 3).map(pageOf)} backLabel="Back to pictures" onBack={saved.clear} onNewFile={startOver}
+        >
+          {zipped && <p className="text-muted">Open the ZIP file to get your PDFs.</p>}
+        </FinishedView>
+      </Workspace>
+    );
+  }
+
+  const makeFile = async (report: Report) => {
+    const total = pictures.length;
+    const files = pictures.map(({ file }) => ({ name: file.name, bytes: async () => new Uint8Array(await file.arrayBuffer()) }));
+    try {
+      if (!zipped) return await picturesToPdf(files, options, (done) => report(done, total));
+      const { default: JSZip } = await import("jszip");
+      const zip = new JSZip();
+      for (const [index, file] of files.entries()) {
+        report(index + 1, total);
+        // The number keeps the order, and keeps two pictures with one name apart.
+        zip.file(`${index + 1}-${file.name.replace(/\.[^.]+$/, "")}.pdf`, await picturesToPdf([file], options));
+      }
+      return await zip.generateAsync({ type: "blob" });
+    } catch (error) {
+      if (!(error instanceof PictureError)) throw error;
+      console.error(error);
+      setErrors([`${error.fileName}: ${PICTURE_FAILED}`]);
+      return null;
+    }
+  };
+
+  const step = (ids: string[], where: Step) => history.change((prev) => stepItems(prev, ids, where));
+  const groupOf = (id: string) => (selected.includes(id) ? selected : [id]);
+  const allSelected = pictures.length > 0 && selected.length === pictures.length;
+
+  const settings = (
+    <>
+      <PanelTitle>New file</PanelTitle>
+      <Choices
+        label="Make" value={separate ? "separate" : "one"} onChange={(value) => setSeparate(value === "separate")}
+        options={[
+          { value: "one", label: "One PDF", hint: "Each picture gets its own page." },
+          { value: "separate", label: "A PDF for each picture", hint: "They come together in a ZIP file." },
+        ]}
+      />
+      <Choices
+        label="Page size" value={pageSize} onChange={setPageSize} columns={3}
+        options={[{ value: "a4", label: "A4" }, { value: "letter", label: "US Letter" }, { value: "fit", label: "Picture" }]}
+      />
+      {pageSize !== "fit" && (
+        <Choices
+          label="Direction" value={orientation} onChange={setOrientation} columns={2}
+          options={[{ value: "portrait", label: "Upright" }, { value: "landscape", label: "Sideways" }]}
+        />
+      )}
+      <FileNameField value={name} onChange={setName} extension={extension} />
+      <Button onClick={startOver} className="self-start lg:hidden">Start over</Button>
+    </>
+  );
+
   return (
-    <div className="max-w-5xl mx-auto p-6 space-y-6">
-      <h1 className="text-3xl font-bold text-center text-gray-800">Images to PDF</h1>
-      <p className="text-center text-gray-500">Convert JPG and PNG images into PDF documents.</p>
-      <ErrorNotice message={error} />
-
-      <div {...getRootProps()} className={`border-2 border-dashed rounded-xl p-10 text-center cursor-pointer transition-colors ${isDragActive ? "border-indigo-500 bg-indigo-50" : "border-gray-300 hover:border-indigo-400"}`}>
-        <input {...getInputProps()} />
-        <ImageIcon className="w-10 h-10 mx-auto text-gray-400 mb-2" />
-        <p className="text-base font-medium text-gray-700">{isDragActive ? "Drop images here..." : "Drag & drop images here, or click to select"}</p>
-      </div>
-
-      {images.length > 0 && (
-        <div className="bg-gray-50 rounded-xl p-4 border border-gray-200">
-          <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
-            <SortableContext items={images.map((i) => i.id)} strategy={horizontalListSortingStrategy}>
-              <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-3">
-                {images.map((img) => <SortableImageCard key={img.id} item={img} onRemove={removeImage} />)}
-              </div>
-            </SortableContext>
-          </DndContext>
-        </div>
+    <WorkArea
+      tool={TOOL} history={history} settings={settings} saving={saved.saving}
+      actions={(
+        <ActionBar name={fileName} detail={pictures.length ? count(pictures.length, "picture") : "Add at least one picture"}>
+          <Button kind="bar-quiet" onClick={startOver} disabled={saved.saving} className={secondAction}>Start over</Button>
+          <SaveButton icon={FileText} saving={saved.saving} progress={saved.progress} disabled={pictures.length === 0 || opening !== null} onClick={() => saved.save(makeFile)}>
+            {zipped ? `Make ${pictures.length} PDFs` : "Make PDF"}
+          </SaveButton>
+        </ActionBar>
       )}
-
-      {images.length > 0 && (
-        <div className="bg-white p-6 rounded-xl border border-gray-200 shadow-sm space-y-6">
-          <div className="grid grid-cols-2 gap-2 bg-gray-100 p-1 rounded-lg">
-            <button onClick={() => setMode("combined")} className={`flex items-center justify-center space-x-2 py-2 px-3 rounded-md text-sm font-medium transition-all ${mode === "combined" ? "bg-white text-indigo-600 shadow-sm" : "text-gray-500"}`}>
-              <Layers className="w-4 h-4" /><span>One Combined PDF</span>
-            </button>
-            <button onClick={() => setMode("separate")} className={`flex items-center justify-center space-x-2 py-2 px-3 rounded-md text-sm font-medium transition-all ${mode === "separate" ? "bg-white text-indigo-600 shadow-sm" : "text-gray-500"}`}>
-              <FileText className="w-4 h-4" /><span>Separate PDFs (ZIP)</span>
-            </button>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <select value={pageSize} onChange={(e) => setPageSize(e.target.value as typeof pageSize)} className="w-full p-2 border border-gray-300 rounded-lg text-sm">
-              <option value="a4">A4</option><option value="letter">US Letter</option><option value="fit">Fit to Image</option>
-            </select>
-            {pageSize !== "fit" && (
-              <select value={orientation} onChange={(e) => setOrientation(e.target.value as typeof orientation)} className="w-full p-2 border border-gray-300 rounded-lg text-sm">
-                <option value="portrait">Portrait</option><option value="landscape">Landscape</option>
-              </select>
+    >
+      <section aria-label="Pictures" className="flex min-w-0 flex-1 bg-canvas">
+        <div {...getRootProps()} className="relative flex min-w-0 flex-1 flex-col">
+          <input {...getInputProps({ "aria-label": "Add pictures" })} />
+          <CanvasBar>
+            <PanelTitle>{selected.length ? `${count(selected.length, "picture")} selected` : "Pages in the new file"}</PanelTitle>
+            <span className="flex-1" />
+            {pictures.length > 0 && (
+              <Button kind="quiet" className="px-3 max-lg:hidden" onClick={() => select(allSelected ? [] : pictures.map((picture) => picture.id))}>
+                {allSelected ? "Select none" : "Select all"}
+              </Button>
             )}
+            <HistoryButtons history={history} className="max-lg:hidden" />
+            <Button icon={opening ? LoaderCircle : FilePlus2} disabled={opening !== null} onClick={chooseFiles} className="max-lg:px-3">{opening ? "Opening" : "Add pictures"}</Button>
+          </CanvasBar>
+          {errors.length > 0 && <div className="px-4 pb-3 lg:px-6"><Notice messages={errors} onClose={() => setErrors([])} /></div>}
+          <div className={`min-h-0 flex-1 overflow-y-auto px-4 pt-2 lg:px-7 ${selected.length ? "pb-28" : "pb-8"}`}>
+            {pictures.length === 0 && <p className="pt-16 text-center text-muted">No pictures left. Add some, or undo your last change.</p>}
+            <PageGrid
+              label="Pages in the new file" className="grid-cols-[repeat(auto-fill,minmax(104px,1fr))] gap-4 lg:grid-cols-[repeat(auto-fill,minmax(170px,1fr))] lg:gap-6"
+              pages={pictures.map((picture, index) => ({
+                ...pageOf(picture), id: picture.id, selected: selected.includes(picture.id),
+                label: `${index + 1} ${picture.file.name}`,
+                caption: <>{index + 1}{" "}<span className="max-w-16 truncate lg:max-w-28 font-normal text-muted">{picture.file.name}</span></>,
+              }))}
+              onToggle={toggle}
+              move={{
+                group: groupOf,
+                onDrop: (id, overId) => history.change((prev) => moveItems(prev, groupOf(id), id, overId)),
+                onStep: (id, where) => step(groupOf(id), where),
+              }}
+            />
           </div>
+          {selected.length > 0 && (
+            <div className="pointer-events-none absolute inset-x-3 bottom-4 flex justify-center">
+              <FloatingTools label="Selected pictures">
+                <Button kind="quiet" icon={ArrowLeft} className={toolButton} onClick={() => step(selected, "earlier")}>Earlier</Button>
+                <Button kind="quiet" icon={ArrowRight} className={toolButton} onClick={() => step(selected, "later")}>Later</Button>
+                <Button kind="quiet" icon={Trash2} className={toolButton} onClick={() => history.change((prev) => prev.filter((picture) => !selected.includes(picture.id)))}>Remove</Button>
+                <IconButton label="Clear selection" icon={X} onClick={() => select([])} />
+              </FloatingTools>
+            </div>
+          )}
+          {isDragActive && (
+            <div className="absolute inset-3 z-30 grid place-items-center rounded-2xl border-2 border-brand bg-tint font-heading text-3xl font-bold">
+              Let go to add these pictures
+            </div>
+          )}
         </div>
-      )}
-
-      {isProcessing && (
-        <div className="w-full bg-gray-200 rounded-full h-3 overflow-hidden"><div className="bg-indigo-600 h-3 rounded-full transition-all duration-300" style={{ width: `${progress}%` }} /></div>
-      )}
-
-      <div className="flex justify-center pt-4">
-        <button onClick={handleConvert} disabled={images.length === 0 || isProcessing}
-          className="flex items-center space-x-2 bg-indigo-600 hover:bg-indigo-700 disabled:bg-gray-300 text-white font-semibold py-3 px-8 rounded-lg transition-all shadow-md">
-          {isProcessing ? <Loader2 className="w-5 h-5 animate-spin" /> : <ImageIcon className="w-5 h-5" />}
-          <span>{isProcessing ? "Converting..." : "Convert to PDF"}</span>
-        </button>
-      </div>
-    </div>
+      </section>
+    </WorkArea>
   );
 }

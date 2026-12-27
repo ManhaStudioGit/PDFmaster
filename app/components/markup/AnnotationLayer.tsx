@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import type { Annotation } from "../lib/pdf/edit.ts";
-import { boxFromPoints, type Point } from "../lib/pdf/geometry.ts";
+import type { Annotation } from "../../lib/pdf/edit.ts";
+import { boxFromPoints, type Point } from "../../lib/pdf/geometry.ts";
 import { drawAnnotation, drawPendingPath, drawPendingShape, drawSelection } from "./drawing";
 
 // Phones refuse to draw canvases much larger than this.

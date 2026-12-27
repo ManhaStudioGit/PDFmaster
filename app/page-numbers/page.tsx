@@ -1,208 +1,127 @@
 "use client";
 
-import { useState, useCallback } from "react";
-import { useDropzone } from "react-dropzone";
-import { Upload, Download, Loader2, Hash, Move, Type } from "lucide-react";
-import ErrorNotice from "../components/ErrorNotice";
-import LoadingPages from "../components/LoadingPages";
-import PageStage from "../components/PageStage";
-import { loadForSaving, pdfBlob } from "../lib/browser";
-import { NOT_A_PDF, SAVE_FAILED, describeError } from "../lib/pdfErrors";
-import { renderPreviews, type PagePreview, type Progress } from "../lib/pdfjs";
-import { WATERMARK_COLOR, addPageNumbers, formatPageNumber, type NumberFormat } from "../lib/pdf/stamps.ts";
-import { LINE_HEIGHT } from "../lib/pdf/text.ts";
-import { useDownload } from "../lib/useDownload";
+import { Hash } from "lucide-react";
+import { useState } from "react";
+import Button from "../components/ui/Button";
+import { Choices, NumberField, Slider } from "../components/ui/Controls";
+import FileNameField from "../components/ui/FileNameField";
+import DocumentPane, { DocumentPage } from "../components/workspace/DocumentPane";
+import FinishedView from "../components/workspace/FinishedView";
+import PdfUpload from "../components/workspace/PdfUpload";
+import Stamp from "../components/workspace/Stamp";
+import { ActionBar, PanelTitle, SaveButton, WorkArea, Workspace, secondAction } from "../components/workspace/Workspace";
+import { loadForSaving, measureText } from "../lib/browser";
+import { count, pdfFileName } from "../lib/pageOrder";
+import type { Point } from "../lib/pdf/geometry.ts";
+import { addPageNumbers, formatPageNumber, type NumberFormat } from "../lib/pdf/stamps.ts";
+import { findTool } from "../lib/tools";
+import { useOnePdf, type PdfPage } from "../lib/useOnePdf";
 import { useStampPosition } from "../lib/useStampPosition";
-import { useHandedFiles } from "../lib/handedFiles";
 
-const BOTTOM_CENTER = { x: 0.5, y: 0.96 };
+const TOOL = findTool("/page-numbers");
+/** Room between a number and the side of the page, in points. */
+const EDGE = 36;
 
+type Place = "top-left" | "top" | "top-right" | "bottom-left" | "bottom" | "bottom-right" | "custom";
+const PLACES: { value: Place; label: string }[] = [
+  { value: "top-left", label: "Top left" }, { value: "top", label: "Top" }, { value: "top-right", label: "Top right" },
+  { value: "bottom-left", label: "Bottom left" }, { value: "bottom", label: "Bottom" }, { value: "bottom-right", label: "Bottom right" },
+];
 
-export default function AddPageNumbers() {
-  const [file, setFile] = useState<File | null>(null);
+export default function PageNumbersPage() {
   const [format, setFormat] = useState<NumberFormat>("number");
-  const [fontSize, setFontSize] = useState(12);
+  const [size, setSize] = useState(12);
   const [startPage, setStartPage] = useState(1);
-  
-  const [isProcessing, setIsProcessing] = useState(false);
-  const [loading, setLoading] = useState<Progress | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [downloadUrl, setDownload] = useDownload();
-  const [previews, setPreviews] = useState<PagePreview[]>([]);
-  const { center, setCenter, handlers } = useStampPosition(BOTTOM_CENTER);
+  const [place, setPlace] = useState<Place>("bottom");
+  const [dragged, setDragged] = useState<Point>({ x: 0.5, y: 0.96 });
+  const pdf = useOnePdf({ suffix: "-numbered", wholePages: true, onClose: () => { setStartPage(1); setPlace("bottom"); } });
+  const { source, pages, previews, saved, view } = pdf;
 
-  const reset = useCallback(() => {
-    setFile(null);
-    setPreviews([]);
-    setDownload(null);
-  }, [setDownload]);
-
-  const onDrop = useCallback(async (acceptedFiles: File[]) => {
-    if (acceptedFiles.length === 0) return;
-    const pdfFile = acceptedFiles[0];
-    reset();
-    setError(null);
-    setFile(pdfFile);
-    setCenter(BOTTOM_CENTER);
-    setLoading({ current: 0, total: 0 });
-    try {
-      setPreviews(await renderPreviews(pdfFile, { forEditing: true, onProgress: setLoading }));
-    } catch (err) {
-      reset();
-      setError(describeError(err, "This PDF couldn't be opened. Try another copy of the file."));
-    } finally {
-      setLoading(null);
-    }
-  }, [reset, setCenter]);
-
-  useHandedFiles(onDrop);
-
-  const { getRootProps, getInputProps, isDragActive } = useDropzone({
-    onDrop,
-    onDropRejected: () => setError(NOT_A_PDF),
-    accept: { "application/pdf": [".pdf"] },
-    maxFiles: 1,
+  const total = pages.length;
+  const centerOf = (): Point => {
+    if (place === "custom" || total === 0) return dragged;
+    // The widest number decides, so every one stays inside the page.
+    const half = measureText(formatPageNumber(format, total, total), size).width / 2;
+    const side = Math.min(0.5, (EDGE + half) / pages[0].width);
+    const x = place.endsWith("left") ? side : place.endsWith("right") ? 1 - side : 0.5;
+    return { x, y: place.startsWith("top") ? 0.04 : 0.96 };
+  };
+  const center = centerOf();
+  const handlers = useStampPosition(center, (next) => {
+    setPlace("custom");
+    setDragged(next);
   });
 
-  const handleAddNumbers = async () => {
-    if (!file) return;
-    setIsProcessing(true);
-    setError(null);
-    setDownload(null);
-    try {
-      const source = await loadForSaving(file);
-      setDownload(pdfBlob(await addPageNumbers(source, { format, size: fontSize, startPage, center })));
-    } catch (err) {
-      setError(describeError(err, SAVE_FAILED));
-    } finally {
-      setIsProcessing(false);
-    }
-  };
+  if (!source) {
+    return <PdfUpload tool={TOOL} pdf={pdf} title="Drop a PDF to number" description="Choose where the numbers go and how they look." />;
+  }
 
-  const numberStyle = {
-    left: `${center.x * 100}%`,
-    top: `${center.y * 100}%`,
-    transform: "translate(-50%, -50%)",
-    font: `${fontSize}px/${LINE_HEIGHT} Helvetica, Arial, sans-serif`,
-    color: WATERMARK_COLOR,
-    whiteSpace: "nowrap" as const,
-  };
+  const isNumbered = (page: PdfPage) => page.index + 1 >= startPage;
+  const numberOn = (page: PdfPage, scale: number, movable: boolean) => isNumbered(page) && (
+    <Stamp
+      text={formatPageNumber(format, page.index + 1, total)} name="Page number" center={center} size={size * scale}
+      handlers={movable ? handlers : undefined} tabStop={page.id === view.currentPage?.id}
+    />
+  );
+  const fileName = pdfFileName(pdf.name, "numbered-document");
+
+  if (saved.finished) {
+    return (
+      <Workspace tool={TOOL}>
+        <FinishedView
+          tool={TOOL} {...saved.finished} fileName={fileName} contents={count(total, "page")}
+          pages={pages.slice(0, 3).map((page) => ({ preview: previews[page.id], overlay: numberOn(page, 0.4, false) }))}
+          onBack={saved.clear} onNewFile={pdf.close}
+        />
+      </Workspace>
+    );
+  }
+
+  const placeChoice = (hideLabel: boolean) => <Choices label="Place" hideLabel={hideLabel} columns={3} options={PLACES} value={place} onChange={setPlace} />;
+  const settings = (
+    <>
+      <PanelTitle>Numbers</PanelTitle>
+      <div>
+        {placeChoice(false)}
+        <p className="mt-2 text-sm text-muted">Or drag a number on the page. Every page follows.</p>
+      </div>
+      <Choices
+        label="Style" value={format} onChange={setFormat}
+        options={(["number", "page_x", "x_of_y"] as const).map((value) => ({
+          value, label: `${formatPageNumber(value, 1, total)}, ${formatPageNumber(value, 2, total)}, ${formatPageNumber(value, 3, total)}`,
+        }))}
+      />
+      <Slider label="Size" min={8} max={36} value={size} onChange={setSize} />
+      <div>
+        <p aria-hidden className="mb-1.5 text-sm font-semibold">First page to number</p>
+        <NumberField label="First page to number" min={1} max={total} value={startPage} onChange={(value) => setStartPage(Math.round(value))} />
+      </div>
+      <FileNameField value={pdf.name} onChange={pdf.setName} />
+      <Button onClick={pdf.close} className="self-start lg:hidden">Use another file</Button>
+    </>
+  );
 
   return (
-    <div className="max-w-5xl mx-auto p-6 space-y-6">
-      <h1 className="text-3xl font-bold text-center text-gray-800">Add Page Numbers</h1>
-      <p className="text-center text-gray-500">Drag the number to where you want it. The same position is used on every page.</p>
-      <ErrorNotice message={error} />
-
-      {!file && (
-        <div
-          {...getRootProps()}
-          className={`border-2 border-dashed rounded-xl p-10 text-center cursor-pointer transition-colors ${
-            isDragActive ? "border-indigo-500 bg-indigo-50" : "border-gray-300 hover:border-indigo-400"
-          }`}
-        >
-          <input {...getInputProps()} />
-          <Upload className="w-10 h-10 mx-auto text-gray-400 mb-2" />
-          <p className="text-base font-medium text-gray-700">
-            {isDragActive ? "Drop PDF here..." : "Drag & drop a PDF here, or click to select"}
-          </p>
-        </div>
+    <WorkArea
+      tool={TOOL} settings={settings} saving={saved.saving} quick={placeChoice(true)}
+      actions={(
+        <ActionBar name={source.file.name} detail={`Numbers on ${pages.filter(isNumbered).length} of ${count(total, "page")}`}>
+          <Button kind="bar-quiet" onClick={pdf.close} disabled={saved.saving} className={secondAction}>Use another file</Button>
+          <SaveButton
+            icon={Hash} saving={saved.saving} progress={saved.progress}
+            onClick={() => saved.save(async () => addPageNumbers(await loadForSaving(source.file), { format, size, startPage, center }))}
+          >
+            Save numbered PDF
+          </SaveButton>
+        </ActionBar>
       )}
-
-      {file && !downloadUrl && (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          
-          {/* Left: Scrollable Preview of ALL Pages */}
-          <div className="lg:col-span-2 min-w-0 bg-gray-100 p-4 rounded-xl border border-gray-200 flex flex-col items-center space-y-6 max-h-[80vh] overflow-y-auto">
-            <LoadingPages progress={loading} />
-
-            {previews.map((page, index) => (
-              <div key={index} className="flex flex-col items-center space-y-2 w-full">
-                <span className="text-xs font-bold text-gray-500 uppercase tracking-wider">
-                  Page {index + 1}
-                </span>
-                <PageStage width={page.width} height={page.height} src={page.url} label={`Page ${index + 1}`}>
-                  {index + 1 >= startPage && (
-                    <div
-                      {...handlers}
-                      role="button"
-                      tabIndex={0}
-                      aria-label="Page number. Drag it, or use the arrow keys, to move it."
-                      className="absolute cursor-grab active:cursor-grabbing touch-none select-none outline-dashed outline-1 outline-offset-4 outline-indigo-500"
-                      style={numberStyle}
-                    >
-                      {formatPageNumber(format, index + 1, previews.length)}
-                      <Move className="w-3 h-3 absolute left-full top-1/2 -translate-y-1/2 ml-2 opacity-50" />
-                    </div>
-                  )}
-                </PageStage>
-              </div>
-            ))}
-          </div>
-
-          {/* Right: Settings Panel */}
-          <div className="bg-white p-6 rounded-xl border border-gray-200 shadow-sm space-y-5 h-fit lg:sticky lg:top-24">
-            <h3 className="font-bold text-gray-800 flex items-center space-x-2">
-              <Hash className="w-5 h-5 text-indigo-600" />
-              <span>Number Settings</span>
-            </h3>
-
-            <div className="space-y-2">
-              <label className="text-sm font-medium text-gray-700 flex items-center space-x-2">
-                <Type className="w-4 h-4" /> <span>Format</span>
-              </label>
-              <select 
-                value={format} 
-                onChange={(e) => setFormat(e.target.value as NumberFormat)}
-                className="w-full p-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500"
-              >
-                <option value="number">1, 2, 3...</option>
-                <option value="page_x">Page 1, Page 2...</option>
-                <option value="x_of_y">1 of 10, 2 of 10...</option>
-              </select>
-            </div>
-
-            <div className="space-y-2">
-              <label className="text-sm font-medium text-gray-700">Font Size: {fontSize}px</label>
-              <input type="range" min="8" max="36" value={fontSize} onChange={(e) => setFontSize(Number(e.target.value))} className="w-full accent-indigo-600" />
-            </div>
-
-            <div className="space-y-2">
-              <label className="text-sm font-medium text-gray-700">First page to number</label>
-              <input 
-                type="number" 
-                min="1" 
-                value={startPage} 
-                onChange={(e) => setStartPage(Number(e.target.value))}
-                className="w-full p-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500"
-              />
-            </div>
-
-            <button
-              onClick={handleAddNumbers}
-              disabled={isProcessing || previews.length === 0}
-              className="w-full flex items-center justify-center space-x-2 bg-indigo-600 hover:bg-indigo-700 disabled:bg-gray-300 text-white font-semibold py-3 rounded-lg transition-all shadow-md mt-4"
-            >
-              {isProcessing ? <Loader2 className="w-5 h-5 animate-spin" /> : <Download className="w-5 h-5" />}
-              <span>{isProcessing ? "Processing..." : "Add Page Numbers"}</span>
-            </button>
-            <button onClick={reset} className="w-full text-sm text-indigo-600 hover:underline">Choose another file</button>
-          </div>
-        </div>
-      )}
-
-      {downloadUrl && (
-        <div className="bg-white p-8 rounded-xl border border-gray-200 shadow-sm text-center space-y-4 max-w-md mx-auto">
-          <div className="mx-auto w-16 h-16 bg-green-100 rounded-full flex items-center justify-center">
-            <Hash className="w-8 h-8 text-green-600" />
-          </div>
-          <h2 className="text-xl font-bold text-gray-800">Page Numbers Added!</h2>
-          <a href={downloadUrl} download={`numbered-${file?.name || "document.pdf"}`} className="block w-full bg-green-600 hover:bg-green-700 text-white font-semibold py-3 rounded-lg transition-all">
-            Download PDF
-          </a>
-          <button onClick={reset} className="text-sm text-indigo-600 hover:underline">Start Over</button>
-        </div>
-      )}
-    </div>
+    >
+      <DocumentPane
+        pdf={pdf} thumbnail={(page) => numberOn(page, 0.25, false)}
+        renderPage={(page, scale) => (
+          <DocumentPage page={page} scale={scale} pdf={source.pdf} preview={previews[page.id]}>{numberOn(page, scale, true)}</DocumentPage>
+        )}
+      />
+    </WorkArea>
   );
 }

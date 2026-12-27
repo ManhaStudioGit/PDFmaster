@@ -85,30 +85,3 @@ export async function renderThumbnail(pdf: PDFDocumentProxy, pageNumber: number,
 }
 
 export type PagePreview = { width: number; height: number; url: string };
-export type Progress = { current: number; total: number };
-
-/** Renders every page of a file as a picture for display. */
-export async function renderPreviews(
-  file: File,
-  options: OpenOptions & {
-    scale?: number;
-    jpegQuality?: number;
-    onProgress?: (progress: Progress) => void;
-  } = {},
-): Promise<PagePreview[]> {
-  const { scale = 1, jpegQuality, onProgress } = options;
-  const pdf = await openPdf(file, options);
-  try {
-    const previews: PagePreview[] = [];
-    onProgress?.({ current: 0, total: pdf.numPages });
-    for (let i = 1; i <= pdf.numPages; i++) {
-      const { width, height, canvas } = await renderPage(pdf, i, scale);
-      const url = jpegQuality ? canvas.toDataURL("image/jpeg", jpegQuality) : canvas.toDataURL("image/png");
-      previews.push({ width, height, url });
-      onProgress?.({ current: i, total: pdf.numPages });
-    }
-    return previews;
-  } finally {
-    await pdf.loadingTask.destroy();
-  }
-}

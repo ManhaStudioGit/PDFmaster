@@ -3,6 +3,11 @@ import { useUsage } from "../UsageProvider";
 import Button from "../ui/Button";
 import Dialog from "../ui/Dialog";
 
+export function FreeFilesNote() {
+  const { remaining, limit } = useUsage();
+  return <p className="text-sm text-muted">Saving uses one of your free files. You have {remaining} of {limit} left.</p>;
+}
+
 /** Shown when the free files are used up. */
 export default function LimitDialog() {
   const { gateOpen, closeGate, used, limit, isSignedIn } = useUsage();

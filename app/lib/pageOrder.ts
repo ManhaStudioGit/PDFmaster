@@ -75,7 +75,9 @@ export function formatSize(bytes: number) {
 export const withoutExtension = (name: string) => name.replace(/\.pdf$/i, "");
 
 /** Makes a typed name safe to download on every system. */
-export function pdfFileName(typed: string, fallback: string) {
+export function safeFileName(typed: string, fallback: string, extension: string) {
   const name = withoutExtension(typed.replace(/[\\/:*?"<>|\u0000-\u001f]/g, "").trim()).replace(/^\.+|\.+$/g, "").trim();
-  return `${name || fallback}.pdf`;
+  return `${name || fallback}${extension}`;
 }
+
+export const pdfFileName = (typed: string, fallback: string) => safeFileName(typed, fallback, ".pdf");

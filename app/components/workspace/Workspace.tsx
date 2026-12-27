@@ -1,6 +1,6 @@
 "use client";
 
-import { Ellipsis, FileText, Moon, Redo2, Sun, Undo2 } from "lucide-react";
+import { Ellipsis, FileText, LoaderCircle, Moon, Redo2, Sun, Undo2, type LucideIcon } from "lucide-react";
 import { useState } from "react";
 import Button, { IconButton } from "../ui/Button";
 import Dialog from "../ui/Dialog";
@@ -9,7 +9,7 @@ import { useUndoKeys } from "../../lib/keyboard";
 import type { Tool } from "../../lib/tools";
 import { useTheme } from "../../lib/useTheme";
 
-type History = { canUndo: boolean; canRedo: boolean; undo: () => void; redo: () => void };
+export type History = { canUndo: boolean; canRedo: boolean; undo: () => void; redo: () => void };
 
 export function HistoryButtons({ history, className = "" }: { history: History; className?: string }) {
   return (
@@ -37,26 +37,32 @@ export function Workspace({ tool, children, barButtons, compact }: {
 
 type WorkAreaProps = {
   tool: Tool;
-  history: History;
+  /** Left out by tools with nothing to undo. */
+  history?: History;
   /** Shown on the right, and behind the options button on small screens. */
   settings: React.ReactNode;
   actions: React.ReactNode;
   saving: boolean;
+  /** The few most used settings, kept in view on small screens. */
+  quick?: React.ReactNode;
   children: React.ReactNode;
 };
 
+const nothing = () => {};
+const NO_HISTORY: History = { canUndo: false, canRedo: false, undo: nothing, redo: nothing };
+
 /** The frame while pages are being arranged: panes, settings and the action bar. */
-export function WorkArea({ tool, history, settings, actions, saving, children }: WorkAreaProps) {
+export function WorkArea({ tool, history, settings, actions, saving, quick, children }: WorkAreaProps) {
   const [optionsOpen, setOptionsOpen] = useState(false);
   const { theme, toggle } = useTheme();
-  useUndoKeys(history, !saving);
+  useUndoKeys(history ?? NO_HISTORY, history !== undefined && !saving);
 
   return (
     <Workspace
       tool={tool}
       barButtons={(
         <div className="flex lg:hidden" inert={saving}>
-          <IconButton label="Undo" icon={Undo2} disabled={!history.canUndo} onClick={history.undo} />
+          {history && <IconButton label="Undo" icon={Undo2} disabled={!history.canUndo} onClick={history.undo} />}
           <IconButton label="Options" icon={Ellipsis} aria-haspopup="dialog" onClick={() => setOptionsOpen(true)} />
         </div>
       )}
@@ -67,12 +73,13 @@ export function WorkArea({ tool, history, settings, actions, saving, children }:
           {settings}
         </aside>
       </div>
+      {quick && <section aria-label="Quick settings" inert={saving} className="flex flex-none flex-col gap-3 border-t border-line bg-surface px-4 py-3 lg:hidden">{quick}</section>}
       {actions}
       <Dialog title="Options" shape="sheet" open={optionsOpen} onClose={() => setOptionsOpen(false)}>
         <div className="flex flex-col gap-6">
           {settings}
           <div className="flex flex-wrap gap-2 border-t border-line pt-5">
-            <Button icon={Redo2} disabled={!history.canRedo} onClick={history.redo}>Redo</Button>
+            {history && <Button icon={Redo2} disabled={!history.canRedo} onClick={history.redo}>Redo</Button>}
             <Button icon={theme === "dark" ? Sun : Moon} onClick={toggle}>{theme === "dark" ? "Light colors" : "Dark colors"}</Button>
           </div>
         </div>
@@ -100,7 +107,27 @@ export function ActionBar({ name, detail, children }: { name: string; detail: st
   );
 }
 
-export const mainAction = "min-h-[54px] flex-1 px-6 text-[17px] lg:min-h-12 lg:flex-none lg:text-base";
+type SaveButtonProps = {
+  icon: LucideIcon;
+  saving: boolean;
+  progress: { done: number; total: number } | null;
+  disabled?: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+};
+
+/** The main action of a tool. It shows how far a long save has come. */
+export function SaveButton({ icon, saving, progress, disabled = false, onClick, children }: SaveButtonProps) {
+  return (
+    <Button kind="bar" icon={saving ? undefined : icon} disabled={disabled || saving} onClick={onClick} className={mainAction}>
+      {saving
+        ? <><LoaderCircle aria-hidden className="size-5 animate-spin" />{progress ? `Page ${progress.done} of ${progress.total}` : "Saving"}</>
+        : children}
+    </Button>
+  );
+}
+
+export const mainAction = "min-h-[54px] flex-1 px-3 lg:px-6 text-[17px] lg:min-h-12 lg:flex-none lg:text-base";
 /** A second action, which small screens keep in the options sheet. */
 export const secondAction = "max-lg:hidden lg:min-h-12";
 

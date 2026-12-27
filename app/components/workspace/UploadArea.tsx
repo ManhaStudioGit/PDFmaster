@@ -1,4 +1,4 @@
-import { useDropzone } from "react-dropzone";
+import { useDropzone, type Accept } from "react-dropzone";
 import { FolderOpen, HardDrive, LoaderCircle, Upload } from "lucide-react";
 import Button from "../ui/Button";
 import Notice from "../ui/Notice";
@@ -7,20 +7,24 @@ type UploadAreaProps = {
   title: string;
   description: string;
   multiple?: boolean;
+  accept?: Accept;
   /** The file being opened, if any. */
   opening: string | null;
   errors: string[];
-  onFiles: (files: File[], notPdfs: File[]) => void;
+  /** `rejected` are files of the wrong kind. */
+  onFiles: (files: File[], rejected: File[]) => void;
   onCancel: () => void;
+  /** Shown above the sheet. */
+  children?: React.ReactNode;
 };
 
 export const PDF_ONLY = { "application/pdf": [".pdf"] };
 
 /** The first screen of a tool: a sheet with a turned corner to drop files on. */
 export default function UploadArea(props: UploadAreaProps) {
-  const { title, description, multiple = false, opening, errors, onFiles, onCancel } = props;
+  const { title, description, multiple = false, accept = PDF_ONLY, opening, errors, onFiles, onCancel, children } = props;
   const { getRootProps, getInputProps, open, isDragActive } = useDropzone({
-    accept: PDF_ONLY,
+    accept,
     noClick: true,
     noKeyboard: true,
     disabled: opening !== null,
@@ -34,6 +38,7 @@ export default function UploadArea(props: UploadAreaProps) {
   return (
     <div {...getRootProps()} className="flex flex-1 flex-col items-center justify-center gap-5 overflow-y-auto p-4 lg:p-10">
       <input {...getInputProps({ multiple, "aria-label": title })} />
+      {children}
       <div className="w-full max-w-3xl">
         <Notice messages={errors} />
       </div>

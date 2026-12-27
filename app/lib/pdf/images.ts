@@ -72,6 +72,17 @@ export type ImagePageOptions = {
   margin: number;
 };
 
+/** The page a picture gets, and the centered place of the picture on it. */
+export function placePicture(picture: { width: number; height: number }, { pageSize, orientation, margin }: ImagePageOptions): { page: { width: number; height: number }; picture: Box } {
+  if (pageSize === "fit") return { page: picture, picture: { x: 0, y: 0, ...picture } };
+  const [short, long] = pageSize === "a4" ? PageSizes.A4 : PageSizes.Letter;
+  const page = orientation === "portrait" ? { width: short, height: long } : { width: long, height: short };
+  const scale = Math.min((page.width - margin * 2) / picture.width, (page.height - margin * 2) / picture.height);
+  const width = picture.width * scale;
+  const height = picture.height * scale;
+  return { page, picture: { x: (page.width - width) / 2, y: (page.height - height) / 2, width, height } };
+}
+
 export async function addImagePage(doc: PDFDocument, bytes: Uint8Array, options: ImagePageOptions) {
   const image = await embedImage(doc, bytes);
   const orientation = readOrientation(bytes);
@@ -79,20 +90,7 @@ export async function addImagePage(doc: PDFDocument, bytes: Uint8Array, options:
   const width = sideways ? image.height : image.width;
   const height = sideways ? image.width : image.height;
 
-  let size: [number, number] = [width, height];
-  let margin = 0;
-  if (options.pageSize !== "fit") {
-    const [short, long] = options.pageSize === "a4" ? PageSizes.A4 : PageSizes.Letter;
-    size = options.orientation === "portrait" ? [short, long] : [long, short];
-    margin = options.margin;
-  }
-
-  const page = doc.addPage(size);
-  const scale = Math.min((size[0] - margin * 2) / width, (size[1] - margin * 2) / height);
-  const drawn = { width: width * scale, height: height * scale };
-  drawOriented(page, image, {
-    x: (size[0] - drawn.width) / 2,
-    y: (size[1] - drawn.height) / 2,
-    ...drawn,
-  }, orientation);
+  const { page: size, picture } = placePicture({ width, height }, options);
+  // PDF measures from the bottom of the page. The picture is centered, so that makes no difference.
+  drawOriented(doc.addPage([size.width, size.height]), image, picture, orientation);
 }

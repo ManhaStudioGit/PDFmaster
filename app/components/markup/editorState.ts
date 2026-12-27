@@ -1,5 +1,5 @@
-import type { Annotation, EditedPage } from "../lib/pdf/edit.ts";
-import type { PagePreview } from "../lib/pdfjs";
+import type { Annotation, EditedPage } from "../../lib/pdf/edit.ts";
+import type { PagePreview } from "../../lib/pdfjs";
 
 export type EditorPage = EditedPage & {
   id: string;

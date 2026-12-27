@@ -1,8 +1,8 @@
 import { BringToFront, Copy, Trash2 } from "lucide-react";
-import Button, { IconButton } from "../components/ui/Button";
-import { PanelTitle } from "../components/workspace/Workspace";
-import type { Annotation, AnnotationType } from "../lib/pdf/edit.ts";
-import { Colors, NumberField, Slider, Stepper } from "./Controls";
+import Button, { IconButton } from "../ui/Button";
+import { PanelTitle } from "../workspace/Workspace";
+import type { Annotation, AnnotationType } from "../../lib/pdf/edit.ts";
+import { Colors, NumberField, Slider, Stepper } from "../ui/Controls";
 import type { SelectionAction, ToolStyle } from "./PageCanvas";
 
 export const ITEM_NAMES: Record<AnnotationType, string> = {
@@ -41,14 +41,28 @@ type ItemProps = {
   item: Annotation;
   onChange: (updates: Partial<Annotation>) => void;
   onAction: (action: SelectionAction) => void;
+  /** What to call the item. */
+  name?: string;
+  /** Leaves out "no color", for areas that must hide what is under them. */
+  solid?: boolean;
 };
 
+function PlaceField({ label, value, min = -2000, onChange }: { label: string; value: number; min?: number; onChange: (value: number) => void }) {
+  return (
+    <div>
+      <p aria-hidden className="mb-1.5 text-sm font-semibold">{label}</p>
+      <NumberField label={label} suffix="pt" min={min} max={5000} value={Math.round(value)} onChange={onChange} />
+    </div>
+  );
+}
+
 /** Everything that can be changed about the selected item. */
-export function ItemSettings({ item, onChange, onAction }: ItemProps) {
+export function ItemSettings({ item, onChange, onAction, name = ITEM_NAMES[item.type], solid = false }: ItemProps) {
   const isShape = item.type === "rectangle" || item.type === "circle";
+  const keepsShape = item.type === "image";
   return (
     <>
-      <PanelTitle>{ITEM_NAMES[item.type]}</PanelTitle>
+      <PanelTitle>{name}</PanelTitle>
       {item.type === "text" && (
         <>
           <label className="block">
@@ -69,21 +83,21 @@ export function ItemSettings({ item, onChange, onAction }: ItemProps) {
         </>
       )}
       {(isShape || item.type === "cover") && (
-        <Colors label="Fill color" none value={item.fillColor} onChange={(fillColor) => onChange({ fillColor })} />
+        <Colors label={solid ? "Color" : "Fill color"} none={!solid} value={item.fillColor} onChange={(fillColor) => onChange({ fillColor })} />
       )}
       <Slider
         label="Angle" suffix="°" min={-180} max={180} value={toDegrees(item.rotation)}
         onChange={(degrees) => onChange({ rotation: (degrees * Math.PI) / 180 })}
       />
       <div className="grid grid-cols-2 gap-3">
-        <div>
-          <p aria-hidden className="mb-1.5 text-sm font-semibold">Left</p>
-          <NumberField label="Left" suffix="pt" min={-2000} max={5000} value={Math.round(item.x)} onChange={(x) => onChange({ x })} />
-        </div>
-        <div>
-          <p aria-hidden className="mb-1.5 text-sm font-semibold">Top</p>
-          <NumberField label="Top" suffix="pt" min={-2000} max={5000} value={Math.round(item.y)} onChange={(y) => onChange({ y })} />
-        </div>
+        <PlaceField label="Left" value={item.x} onChange={(x) => onChange({ x })} />
+        <PlaceField label="Top" value={item.y} onChange={(y) => onChange({ y })} />
+        {item.type !== "text" && (
+          <>
+            <PlaceField label="Width" min={5} value={item.width} onChange={(width) => onChange({ width, ...(keepsShape && { height: (width * item.height) / item.width }) })} />
+            <PlaceField label="Height" min={5} value={item.height} onChange={(height) => onChange({ height, ...(keepsShape && { width: (height * item.width) / item.height }) })} />
+          </>
+        )}
       </div>
       <div className="flex flex-wrap gap-2 lg:hidden">
         <Button icon={Copy} onClick={() => onAction("duplicate")}>Duplicate</Button>
@@ -94,7 +108,7 @@ export function ItemSettings({ item, onChange, onAction }: ItemProps) {
 }
 
 /** The few most used choices, in a strip above the tools on small screens. */
-export function QuickSettings({ item, onChange, onAction }: ItemProps) {
+export function QuickSettings({ item, onChange, onAction, name = ITEM_NAMES[item.type], solid = false }: ItemProps) {
   const isText = item.type === "text";
   return (
     <>
@@ -106,14 +120,14 @@ export function QuickSettings({ item, onChange, onAction }: ItemProps) {
               className="h-11 min-w-0 flex-1 rounded-[10px] border border-control bg-surface px-3 text-base font-medium"
             />
           )
-          : <p className="flex-1 font-semibold">{ITEM_NAMES[item.type]}</p>}
+          : <p className="flex-1 font-semibold">{name}</p>}
         <IconButton label="Duplicate" icon={Copy} onClick={() => onAction("duplicate")} />
-        <IconButton label={`Delete ${ITEM_NAMES[item.type].toLowerCase()}`} icon={Trash2} onClick={() => onAction("delete")} className="text-danger" />
+        <IconButton label={`Delete ${name.toLowerCase()}`} icon={Trash2} onClick={() => onAction("delete")} className="text-danger" />
       </div>
       {item.type !== "image" && (
         <div className="flex flex-wrap items-center justify-between gap-2">
           {item.type === "cover"
-            ? <Colors label="Fill color" hideLabel none value={item.fillColor} onChange={(fillColor) => onChange({ fillColor })} />
+            ? <Colors label="Fill color" hideLabel none={!solid} value={item.fillColor} onChange={(fillColor) => onChange({ fillColor })} />
             : <Colors label="Color" hideLabel value={item.color} onChange={(color) => onChange({ color })} />}
           {isText && <Stepper label="Text size" value={item.fontSize} min={8} max={72} onChange={(fontSize) => onChange({ fontSize })} />}
           {!isText && item.type !== "cover" && (

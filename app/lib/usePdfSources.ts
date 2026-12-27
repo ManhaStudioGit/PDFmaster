@@ -10,8 +10,9 @@ export const pageId = (sourceId: string, index: number) => `${sourceId}-${index}
 /**
  * Keeps the files a tool works on open, and draws small pictures of their pages in the background.
  * Pages can be used as soon as `open` finishes, before their pictures are ready.
+ * Set `forEditing` to false for tools that only read, which also works with files protected against changes.
  */
-export function usePdfSources() {
+export function usePdfSources({ forEditing = true } = {}) {
   const [sources, setSources] = useState<PdfSource[]>([]);
   const [opening, setOpening] = useState<string | null>(null);
   const [errors, setErrors] = useState<string[]>([]);
@@ -61,11 +62,11 @@ export function usePdfSources() {
   /** Gives null when everything was closed in the meantime. */
   const open = useCallback(async (file: File) => {
     const started = session.current;
-    const pdf = await openPdf(file, { forEditing: true });
+    const pdf = await openPdf(file, { forEditing });
     if (started === session.current) return pdf;
     void pdf.loadingTask.destroy();
     return null;
-  }, []);
+  }, [forEditing]);
 
   useEffect(() => {
     // Next.js keeps a left page in the background and runs this again when the person comes back.

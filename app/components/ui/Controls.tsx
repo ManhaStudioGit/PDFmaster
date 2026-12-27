@@ -1,6 +1,6 @@
 import { Check, Minus, Plus } from "lucide-react";
 import { useId } from "react";
-import { IconButton } from "../components/ui/Button";
+import { IconButton } from "./Button";
 
 const COLORS = [
   { name: "Black", value: "#000000" },
@@ -105,6 +105,62 @@ export function Stepper({ label, value, min, max, onChange }: NumberProps) {
       <IconButton label={`${label}: smaller`} icon={Minus} disabled={value <= min} onClick={() => onChange(value - 1)} />
       <span role="status" className="min-w-6 text-center font-semibold">{value}</span>
       <IconButton label={`${label}: larger`} icon={Plus} disabled={value >= max} onClick={() => onChange(value + 1)} />
+    </div>
+  );
+}
+
+type ChoicesProps<T extends string> = {
+  label: string;
+  value: T;
+  options: { value: T; label: string; hint?: string }[];
+  onChange: (value: T) => void;
+  /** Small buttons side by side, instead of cards below each other. */
+  columns?: 2 | 3;
+  hideLabel?: boolean;
+};
+
+/** Pick one of a few. */
+export function Choices<T extends string>({ label, value, options, onChange, columns, hideLabel = false }: ChoicesProps<T>) {
+  const name = useId();
+  const layout = columns === 3 ? "grid-cols-3 gap-1.5" : columns === 2 ? "grid-cols-2 gap-1.5" : "gap-2";
+  const card = columns
+    ? "min-h-11 items-center justify-center rounded-[10px] px-1.5 text-center text-sm has-checked:bg-brand has-checked:text-on-brand"
+    : "items-start gap-3 rounded-xl px-3.5 py-3 has-checked:bg-tint";
+  return (
+    <fieldset>
+      <legend className={hideLabel ? "sr-only" : "mb-2.5 text-sm font-semibold"}>{label}</legend>
+      <div className={`grid ${layout}`}>
+        {options.map((option) => (
+          <label
+            key={option.value}
+            className={`relative flex cursor-pointer border border-control font-semibold hover:bg-tint has-checked:border-brand has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand ${card}`}
+          >
+            <input
+              type="radio" name={name} checked={value === option.value} onChange={() => onChange(option.value)}
+              className={columns ? "absolute inset-0 cursor-pointer opacity-0" : "mt-1 size-4 flex-none accent-brand"}
+            />
+            <span>
+              {option.label}
+              {option.hint && <span className="block text-sm font-normal text-muted">{option.hint}</span>}
+            </span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+type TextFieldProps = Omit<React.ComponentProps<"input">, "onChange"> & { label: string; hideLabel?: boolean; onChange: (value: string) => void };
+
+export function TextField({ label, hideLabel = false, onChange, ...props }: TextFieldProps) {
+  const id = useId();
+  return (
+    <div>
+      <label htmlFor={id} className={hideLabel ? "sr-only" : "mb-1.5 block text-sm font-semibold"}>{label}</label>
+      <input
+        id={id} type="text" autoComplete="off" {...props} onChange={(event) => onChange(event.target.value)}
+        className="h-11 w-full rounded-[10px] border border-control bg-surface px-3 text-base font-medium lg:text-[15px]"
+      />
     </div>
   );
 }

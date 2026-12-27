@@ -52,24 +52,40 @@ export const rasterizeText: TextRasterizer = async (text, { size, color, bold })
   return { bytes: await canvasToBytes(canvas, "image/png"), width, height };
 };
 
-/** Reads a picture as it is displayed, so phone photos are the right way up. */
-export async function readPicture(file: File) {
+/** Opens a picture as it is displayed, so phone photos are the right way up. */
+async function openPicture(file: File) {
   const url = URL.createObjectURL(file);
   try {
     const image = new Image();
     image.src = url;
     await image.decode();
-    const canvas = document.createElement("canvas");
-    canvas.width = image.naturalWidth;
-    canvas.height = image.naturalHeight;
-    canvas.getContext("2d")!.drawImage(image, 0, 0);
-    const imageData = file.type === "image/jpeg"
-      ? canvas.toDataURL("image/jpeg", 0.92)
-      : canvas.toDataURL("image/png");
-    return { imageData, width: canvas.width, height: canvas.height };
+    return image;
   } finally {
     URL.revokeObjectURL(url);
   }
+}
+
+function drawPicture(image: HTMLImageElement, scale: number) {
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+  canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+  canvas.getContext("2d")!.drawImage(image, 0, 0, canvas.width, canvas.height);
+  return canvas;
+}
+
+export async function readPicture(file: File) {
+  const canvas = drawPicture(await openPicture(file), 1);
+  const imageData = file.type === "image/jpeg"
+    ? canvas.toDataURL("image/jpeg", 0.92)
+    : canvas.toDataURL("image/png");
+  return { imageData, width: canvas.width, height: canvas.height };
+}
+
+/** A small copy to show, with the size of the original. */
+export async function previewPicture(file: File, longSide = 600) {
+  const image = await openPicture(file);
+  const { naturalWidth: width, naturalHeight: height } = image;
+  return { width, height, url: drawPicture(image, Math.min(1, longSide / Math.max(width, height))).toDataURL("image/png") };
 }
 
 export const PICTURE_FAILED = "This picture couldn't be opened. Try another PNG or JPG file.";

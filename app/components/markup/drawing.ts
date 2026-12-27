@@ -1,6 +1,6 @@
-import { fillTextLines, fontFor } from "../lib/browser";
-import { absolutePoints, type Annotation } from "../lib/pdf/edit.ts";
-import { centerOf, rotateAround, type Box, type Point } from "../lib/pdf/geometry.ts";
+import { fillTextLines, fontFor } from "../../lib/browser";
+import { absolutePoints, type Annotation } from "../../lib/pdf/edit.ts";
+import { centerOf, rotateAround, type Box, type Point } from "../../lib/pdf/geometry.ts";
 
 const ACCENT = "#0c6266";
 // Sizes on screen. `unit` is how many page points one screen pixel covers.
@@ -184,6 +184,14 @@ export function resize(start: Annotation, handle: string, from: Point, to: Point
   if (handle.includes("n")) {
     height = Math.max(MIN_SIZE, start.height - delta.y);
     y = start.y + start.height - height;
+  }
+  // Pulling a corner of a picture keeps its proportions. Pulling a side stretches it.
+  if (start.type === "image" && handle.length === 2) {
+    const growth = Math.max(width / start.width, height / start.height);
+    width = start.width * growth;
+    height = start.height * growth;
+    if (handle.includes("w")) x = start.x + start.width - width;
+    if (handle.includes("n")) y = start.y + start.height - height;
   }
   return { ...start, x, y, width, height };
 }

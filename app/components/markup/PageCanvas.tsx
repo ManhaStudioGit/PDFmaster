@@ -1,15 +1,14 @@
 import { BringToFront, Copy, Trash2 } from "lucide-react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { memo, useMemo, useRef, useState, type PointerEvent } from "react";
-import { pagePoint } from "../components/PageStage";
-import { IconButton } from "../components/ui/Button";
-import { PagePicture } from "../components/workspace/PageFrame";
-import PageView from "../components/workspace/PageView";
-import { measureText } from "../lib/browser";
-import type { Annotation, AnnotationType } from "../lib/pdf/edit.ts";
-import { boxFromPoints, centerOf, type Point } from "../lib/pdf/geometry.ts";
-import type { PagePreview } from "../lib/pdfjs";
-import { useNear } from "../lib/useNear";
+import { IconButton } from "../ui/Button";
+import { PagePicture } from "../workspace/PageFrame";
+import PageView from "../workspace/PageView";
+import { measureText } from "../../lib/browser";
+import type { Annotation, AnnotationType } from "../../lib/pdf/edit.ts";
+import { boxFromPoints, centerOf, type Point } from "../../lib/pdf/geometry.ts";
+import type { PagePreview } from "../../lib/pdfjs";
+import { useNear } from "../../lib/useNear";
 import AnnotationLayer, { type Pending } from "./AnnotationLayer";
 import { ROTATE_DISTANCE, hitTest, resize, type Hit } from "./drawing";
 import type { EditorPage } from "./editorState";
@@ -36,6 +35,13 @@ type PageCanvasProps = {
 };
 
 export type NewAnnotation = Partial<Annotation> & Pick<Annotation, "type" | "x" | "y" | "width" | "height">;
+
+/** Converts a pointer position to page points, whatever size the page is shown at. */
+function pagePoint(event: React.MouseEvent, page: HTMLElement, pageWidth: number): Point {
+  const rect = page.getBoundingClientRect();
+  const scale = pageWidth / rect.width;
+  return { x: (event.clientX - rect.left) * scale, y: (event.clientY - rect.top) * scale };
+}
 
 type Action =
   | { kind: "edit"; hit: Hit; from: Point; start: Annotation }
@@ -96,13 +102,14 @@ function PageCanvas(props: PageCanvasProps) {
 
   const handleClick = (event: React.MouseEvent<HTMLDivElement>) => {
     if (dragged.current) return;
-    const point = pagePoint(event as PointerEvent<HTMLDivElement>, event.currentTarget, page.width);
+    const point = pagePoint(event, event.currentTarget, page.width);
     if (tool === "text") {
       cancelled.current = false;
       setText({ ...point, value: "" });
     }
     if (tool === "image") onPickImage(page.id, point);
-    if (tool === "select") onSelect(page.id, findAt(point)?.target.id ?? null);
+    const target = findAt(point)?.target.id ?? null;
+    if (tool === "select" || (target && isShape(tool))) onSelect(page.id, target);
   };
 
   const handlePointerMove = (event: PointerEvent<HTMLDivElement>) => {

@@ -92,7 +92,7 @@ export default function MergePage() {
     return (
       <Workspace tool={TOOL}>
         <FinishedView
-          tool={TOOL} {...saved.finished} fileName={fileName} pageCount={pages.length}
+          tool={TOOL} {...saved.finished} fileName={fileName} contents={count(pages.length, "page")}
           pages={pages.slice(0, 3).map((page) => ({ preview: previews[page.id] }))}
           onBack={saved.clear} onNewFile={startOver}
         />

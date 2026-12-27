@@ -25,5 +25,3 @@ export function describeError(error: unknown, fallback: string) {
 }
 
 export const SAVE_FAILED = "The file couldn't be saved. It may be too large for this device, or use a PDF feature this tool can't handle. Your original is unchanged.";
-
-export const NOT_A_PDF = "That file isn't a PDF. Choose one PDF file.";

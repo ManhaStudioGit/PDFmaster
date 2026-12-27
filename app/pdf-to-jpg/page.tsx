@@ -1,179 +1,108 @@
 "use client";
 
-import { useState, useCallback } from "react";
-import { useDropzone } from "react-dropzone";
-import JSZip from "jszip";
-import { saveAs } from "file-saver";
-import { Upload, Download, Loader2, Image as ImageIcon, Archive } from "lucide-react";
-import ErrorNotice from "../components/ErrorNotice";
-import { NOT_A_PDF, describeError } from "../lib/pdfErrors";
-import { renderPreviews } from "../lib/pdfjs";
-import { useHandedFiles } from "../lib/handedFiles";
+import { Images } from "lucide-react";
+import Button from "../components/ui/Button";
+import FileNameField from "../components/ui/FileNameField";
+import Notice from "../components/ui/Notice";
+import FinishedView from "../components/workspace/FinishedView";
+import PageGrid from "../components/workspace/PageGrid";
+import PdfUpload from "../components/workspace/PdfUpload";
+import { ActionBar, CanvasBar, PanelTitle, SaveButton, WorkArea, Workspace, secondAction } from "../components/workspace/Workspace";
+import { pagesToJpg } from "../lib/pagePictures";
+import { count, pageRanges, safeFileName } from "../lib/pageOrder";
+import { findTool } from "../lib/tools";
+import { useOnePdf } from "../lib/useOnePdf";
+import { useSelection } from "../lib/useSelection";
 
+const TOOL = findTool("/pdf-to-jpg");
+const FAILED = "The pictures couldn't be made. The PDF may be too large for this device.";
 
-type ImagePage = {
-  id: number;
-  dataUrl: string;
-  fileName: string;
-};
+export default function PdfToJpgPage() {
+  const pdf = useOnePdf({ suffix: "", forEditing: false, onOpen: (opened) => select(opened.map((page) => page.id)) });
+  const { source, pages, previews, saved, errors, setErrors } = pdf;
+  const { selected, toggle, select } = useSelection(pages.map((page) => page.id));
 
-export default function PdfToJpg() {
-  const [file, setFile] = useState<File | null>(null);
-  const [images, setImages] = useState<ImagePage[]>([]);
-  const [progress, setProgress] = useState({ current: 0, total: 0 });
-  const [isProcessing, setIsProcessing] = useState(false);
-  const [isZipping, setIsZipping] = useState(false);
+  if (!source) {
+    return <PdfUpload tool={TOOL} pdf={pdf} title="Drop a PDF to turn into pictures" description="Save every page as a JPG, or only the pages you choose." />;
+  }
 
-  const [error, setError] = useState<string | null>(null);
+  const chosen = pages.filter((page) => selected.includes(page.id));
+  const single = chosen.length === 1;
+  // Pictures in a ZIP carry their page number, and so does a single one.
+  const baseName = safeFileName(pdf.name, "pictures", "");
+  const fileName = single ? `${baseName}-page-${chosen[0].index + 1}.jpg` : `${baseName}.zip`;
 
-  const onDrop = useCallback(async (acceptedFiles: File[]) => {
-    if (acceptedFiles.length > 0) {
-      const pdfFile = acceptedFiles[0];
-      setFile(pdfFile);
-      setImages([]);
-      setError(null);
-      setIsProcessing(true);
-      try {
-        // Scale 2.0 for high resolution (good quality for printing/screens)
-        const previews = await renderPreviews(pdfFile, { scale: 2, jpegQuality: 0.9, onProgress: setProgress });
-        setImages(previews.map((preview, index) => ({
-          id: index + 1,
-          dataUrl: preview.url,
-          fileName: `page-${index + 1}.jpg`,
-        })));
-      } catch (err) {
-        setFile(null);
-        setError(describeError(err, "The images couldn't be made. The PDF may be too large for this device."));
-      } finally {
-        setIsProcessing(false);
-        setProgress({ current: 0, total: 0 });
-      }
-    }
-  }, []);
+  if (saved.finished) {
+    return (
+      <Workspace tool={TOOL}>
+        <FinishedView
+          tool={TOOL} {...saved.finished} kind={single ? "JPG" : "ZIP file"} fileName={fileName} contents={count(chosen.length, "picture")}
+          pages={chosen.slice(0, 3).map((page) => ({ preview: previews[page.id] }))} onBack={saved.clear} onNewFile={pdf.close}
+        >
+          {!single && <p className="text-muted">Open the ZIP file to get your pictures. To download just one, go back and choose only that page.</p>}
+        </FinishedView>
+      </Workspace>
+    );
+  }
 
-  useHandedFiles(onDrop);
-
-  const { getRootProps, getInputProps, isDragActive } = useDropzone({
-    onDrop,
-    onDropRejected: () => setError(NOT_A_PDF),
-    accept: { "application/pdf": [".pdf"] },
-    maxFiles: 1,
-  });
-
-  const downloadSingle = (img: ImagePage) => {
-    const link = document.createElement("a");
-    link.href = img.dataUrl;
-    link.download = img.fileName;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-  };
-
-  const downloadAllAsZip = async () => {
-    if (images.length === 0) return;
-    setIsZipping(true);
-    
-    const zip = new JSZip();
-    images.forEach((img) => {
-      // Remove the "data:image/jpeg;base64," prefix for JSZip
-      const base64Data = img.dataUrl.split(",")[1];
-      zip.file(img.fileName, base64Data, { base64: true });
-    });
-
-    const content = await zip.generateAsync({ type: "blob" });
-    saveAs(content, "converted-images.zip");
-    setIsZipping(false);
-  };
-
-  const reset = () => {
-    setFile(null);
-    setImages([]);
-    setProgress({ current: 0, total: 0 });
-  };
+  const selectAll = () => select(pages.map((page) => page.id));
+  const settings = (
+    <>
+      <div>
+        <PanelTitle>Pages to save</PanelTitle>
+        <p className="mt-3 max-h-40 overflow-y-auto break-words font-heading text-[28px] font-bold leading-tight tracking-tight">
+          {pageRanges(chosen.map((page) => page.index + 1)) || "None"}
+        </p>
+        <p className="mt-1 text-sm text-muted">
+          {single ? "Saved as one JPG file." : "Each page becomes a JPG file. They come together in a ZIP file."}
+        </p>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <Button className="px-3.5" onClick={selectAll}>All</Button>
+        <Button className="px-3.5" onClick={() => select([])}>None</Button>
+        <Button className="px-3.5" onClick={() => select(pages.filter((page) => !selected.includes(page.id)).map((page) => page.id))}>Swap</Button>
+      </div>
+      <FileNameField value={pdf.name} onChange={pdf.setName} extension={single ? `-page-${chosen[0].index + 1}.jpg` : ".zip"} />
+      <p className="text-sm text-muted">Pictures are sharp enough for screens and everyday printing (144 pixels per inch).</p>
+      <Button onClick={pdf.close} className="self-start lg:hidden">Use another file</Button>
+    </>
+  );
 
   return (
-    <div className="max-w-5xl mx-auto p-6 space-y-6">
-      <h1 className="text-3xl font-bold text-center text-gray-800">PDF to JPG</h1>
-      <p className="text-center text-gray-500">
-        Convert each page of your PDF into a high-quality JPG image.
-      </p>
-      <ErrorNotice message={error} />
-
-      {/* Dropzone */}
-      {!file && (
-        <div
-          {...getRootProps()}
-          className={`border-2 border-dashed rounded-xl p-10 text-center cursor-pointer transition-colors ${
-            isDragActive ? "border-blue-500 bg-blue-50" : "border-gray-300 hover:border-blue-400"
-          }`}
-        >
-          <input {...getInputProps()} />
-          <Upload className="w-10 h-10 mx-auto text-gray-400 mb-2" />
-          <p className="text-base font-medium text-gray-700">
-            {isDragActive ? "Drop PDF here..." : "Drag & drop a PDF here, or click to select"}
-          </p>
-        </div>
+    <WorkArea
+      tool={TOOL} settings={settings} saving={saved.saving}
+      actions={(
+        <ActionBar name={source.file.name} detail={chosen.length ? `${chosen.length} of ${count(pages.length, "page")}` : "Choose at least one page"}>
+          <Button kind="bar-quiet" onClick={pdf.close} disabled={saved.saving} className={secondAction}>Use another file</Button>
+          <SaveButton
+            icon={Images} saving={saved.saving} progress={saved.progress} disabled={chosen.length === 0}
+            onClick={() => saved.save((report) => pagesToJpg(source.file, chosen.map((page) => page.index), baseName, report), FAILED)}
+          >
+            Save {count(chosen.length, "picture")}
+          </SaveButton>
+        </ActionBar>
       )}
-
-      {/* Conversion Progress */}
-      {isProcessing && (
-        <div className="text-center space-y-2">
-          <p className="text-sm text-gray-600">Converting pages... {progress.current} / {progress.total}</p>
-          <div className="w-full bg-gray-200 rounded-full h-2 overflow-hidden max-w-md mx-auto">
-            <div className="bg-blue-500 h-2 rounded-full transition-all" style={{ width: `${progress.total ? (progress.current / progress.total) * 100 : 0}%` }} />
-          </div>
+    >
+      <section aria-label="Pages" className="flex min-w-0 flex-1 flex-col bg-canvas">
+        <CanvasBar>
+          <PanelTitle>Choose pages</PanelTitle>
+          <span className="flex-1" />
+          <Button kind="quiet" className="px-3" onClick={() => (chosen.length === pages.length ? select([]) : selectAll())}>
+            {chosen.length === pages.length ? "Select none" : "Select all"}
+          </Button>
+        </CanvasBar>
+        {errors.length > 0 && <div className="px-4 pb-3 lg:px-6"><Notice messages={errors} onClose={() => setErrors([])} /></div>}
+        <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-8 pt-2 lg:px-7">
+          <PageGrid
+            label="Pages to save" className="grid-cols-[repeat(auto-fill,minmax(104px,1fr))] gap-4 lg:grid-cols-[repeat(auto-fill,minmax(170px,1fr))] lg:gap-6"
+            pages={pages.map((page) => ({
+              id: page.id, preview: previews[page.id], selected: selected.includes(page.id), faint: !selected.includes(page.id),
+              label: `Page ${page.index + 1}`, caption: page.index + 1,
+            }))}
+            onToggle={toggle}
+          />
         </div>
-      )}
-
-      {/* Results Grid */}
-      {images.length > 0 && (
-        <div className="space-y-6">
-          <div className="flex justify-between items-center bg-gray-50 p-4 rounded-lg border">
-            <p className="text-sm font-medium text-gray-700">
-              <ImageIcon className="w-4 h-4 inline mr-2" />
-              {images.length} images generated
-            </p>
-            <div className="flex space-x-3">
-              <button 
-                onClick={reset}
-                className="text-sm text-gray-600 hover:text-gray-800 font-medium"
-              >
-                Convert Another
-              </button>
-              <button
-                onClick={downloadAllAsZip}
-                disabled={isZipping}
-                className="flex items-center space-x-2 bg-green-600 hover:bg-green-700 disabled:bg-gray-400 text-white text-sm font-semibold py-2 px-4 rounded-lg transition-all"
-              >
-                {isZipping ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                ) : (
-                  <Archive className="w-4 h-4" />
-                )}
-                <span>{isZipping ? "Zipping..." : "Download All (ZIP)"}</span>
-              </button>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
-            {images.map((img) => (
-              <div key={img.id} className="bg-white border rounded-lg p-2 shadow-sm hover:shadow-md transition-shadow flex flex-col">
-                <div className="aspect-[3/4] bg-gray-100 rounded overflow-hidden mb-2">
-                  <img src={img.dataUrl} alt={`Page ${img.id}`} className="w-full h-full object-contain" />
-                </div>
-                <p className="text-xs text-gray-500 text-center mb-2">{img.fileName}</p>
-                <button
-                  onClick={() => downloadSingle(img)}
-                  className="flex items-center justify-center space-x-1 w-full bg-blue-50 hover:bg-blue-100 text-blue-600 text-xs font-medium py-2 rounded transition-colors"
-                >
-                  <Download className="w-3 h-3" />
-                  <span>Download</span>
-                </button>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-    </div>
+      </section>
+    </WorkArea>
   );
 }

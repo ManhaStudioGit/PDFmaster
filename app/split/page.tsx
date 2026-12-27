@@ -77,7 +77,7 @@ export default function SplitPage() {
     return (
       <Workspace tool={TOOL}>
         <FinishedView
-          tool={TOOL} {...saved.finished} fileName={fileName} pageCount={kept.length}
+          tool={TOOL} {...saved.finished} fileName={fileName} contents={count(kept.length, "page")}
           pages={kept.slice(0, 3).map((page) => ({ preview: previews[page.id] }))}
           onBack={saved.clear} onNewFile={startOver}
         />

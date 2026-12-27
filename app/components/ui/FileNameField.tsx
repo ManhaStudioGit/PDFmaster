@@ -1,6 +1,10 @@
 import { useId } from "react";
 
-export default function FileNameField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+export default function FileNameField({ value, onChange, extension = ".pdf" }: {
+  value: string;
+  onChange: (value: string) => void;
+  extension?: string;
+}) {
   const id = useId();
   return (
     <div>
@@ -11,7 +15,7 @@ export default function FileNameField({ value, onChange }: { value: string; onCh
           autoComplete="off" spellCheck={false}
           className="min-w-0 flex-1 bg-transparent text-base font-medium outline-none! lg:text-[15px]"
         />
-        <span aria-hidden className="text-sm text-muted">.pdf</span>
+        <span aria-hidden className="text-sm text-muted">{extension}</span>
       </div>
     </div>
   );
