@@ -2,7 +2,7 @@
 
 import { useState, useCallback } from "react";
 import { useDropzone } from "react-dropzone";
-import { PDFDocument, PageSizes } from "pdf-lib";
+import { PDFDocument } from "pdf-lib";
 import JSZip from "jszip";
 import {
   DndContext, closestCenter, PointerSensor, useSensor, useSensors, DragEndEvent,
@@ -15,6 +15,13 @@ import {
   Upload, Download, Loader2, X, GripVertical, Image as ImageIcon,
   CheckCircle2, Layers, FileText,
 } from "lucide-react";
+import ErrorNotice from "../components/ErrorNotice";
+import { PICTURE_FAILED, pdfBlob } from "../lib/browser";
+import { describeError } from "../lib/pdfErrors";
+import { addImagePage } from "../lib/pdf/images.ts";
+import { useDownload } from "../lib/useDownload";
+
+const MARGIN = 36;
 
 type ImageItem = { id: string; file: File; preview: string };
 
@@ -42,11 +49,11 @@ export default function ImagesToPDF() {
   const [mode, setMode] = useState<"combined" | "separate">("combined");
   const [pageSize, setPageSize] = useState<"a4" | "letter" | "fit">("a4");
   const [orientation, setOrientation] = useState<"portrait" | "landscape">("portrait");
-  const [margin, setMargin] = useState(36);
   const [isProcessing, setIsProcessing] = useState(false);
   const [progress, setProgress] = useState(0);
   
-  const [downloadUrl, setDownloadUrl] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [downloadUrl, setDownload] = useDownload();
   const [isZip, setIsZip] = useState(false);
 
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }));
@@ -56,16 +63,18 @@ export default function ImagesToPDF() {
       id: `${file.name}-${Date.now()}-${Math.random()}`, file, preview: URL.createObjectURL(file),
     }));
     setImages((prev) => [...prev, ...newImages]);
-    setDownloadUrl(null);
-  }, []);
+    setError(null);
+    setDownload(null);
+  }, [setDownload]);
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     onDrop, accept: { "image/png": [".png"], "image/jpeg": [".jpg", ".jpeg"] },
+    onDropRejected: () => setError("Only PNG and JPG pictures can be added."),
   });
 
   const removeImage = (id: string) => { 
     setImages((p) => p.filter((i) => i.id !== id)); 
-    setDownloadUrl(null); 
+    setDownload(null);
   };
   
   const handleDragEnd = (e: DragEndEvent) => {
@@ -77,26 +86,18 @@ export default function ImagesToPDF() {
   };
 
   const buildPage = async (doc: PDFDocument, img: ImageItem) => {
-    const bytes = await img.file.arrayBuffer();
-    const image = img.file.type === "image/png" ? await doc.embedPng(bytes) : await doc.embedJpg(bytes);
-    const w = image.width, h = image.height;
-    let pw, ph;
-    if (pageSize === "fit") { pw = w; ph = h; }
-    else {
-      const base = pageSize === "a4" ? PageSizes.A4 : PageSizes.Letter;
-      [pw, ph] = orientation === "portrait" ? base : [base[1], base[0]];
+    try {
+      const bytes = new Uint8Array(await img.file.arrayBuffer());
+      await addImagePage(doc, bytes, { pageSize, orientation, margin: MARGIN });
+    } catch (err) {
+      throw new Error(`${img.file.name}: ${PICTURE_FAILED}`, { cause: err });
     }
-    const page = doc.addPage([pw, ph]);
-    const aw = pw - margin * 2, ah = ph - margin * 2;
-    const s = Math.min(aw / w, ah / h);
-    const sw = w * s, sh = h * s;
-    page.drawImage(image, { x: (pw - sw) / 2, y: (ph - sh) / 2, width: sw, height: sh });
   };
 
   const handleConvert = async () => {
     if (images.length === 0) return;
-    setIsProcessing(true); setProgress(0); setDownloadUrl(null);
-    
+    setIsProcessing(true); setProgress(0); setError(null); setDownload(null);
+
     try {
       if (mode === "combined") {
         const doc = await PDFDocument.create();
@@ -105,8 +106,7 @@ export default function ImagesToPDF() {
           setProgress(Math.round(((i + 1) / images.length) * 100)); 
         }
         const out = await doc.save();
-        // ✅ FIXED: wrapped `out` in `new Uint8Array(out)` to satisfy TypeScript
-        setDownloadUrl(URL.createObjectURL(new Blob([new Uint8Array(out)], { type: "application/pdf" })));
+        setDownload(pdfBlob(out));
         setIsZip(false);
       } else {
         const zip = new JSZip();
@@ -118,18 +118,17 @@ export default function ImagesToPDF() {
           setProgress(Math.round(((i + 1) / images.length) * 100));
         }
         const blob = await zip.generateAsync({ type: "blob" });
-        setDownloadUrl(URL.createObjectURL(blob));
+        setDownload(blob);
         setIsZip(true);
       }
     } catch (err) {
-      console.error("Conversion Error:", err); 
-      alert("Conversion failed. Check console for details."); 
+      setError(describeError(err, err instanceof Error ? err.message : PICTURE_FAILED));
     } finally {
       setIsProcessing(false);
     }
   };
 
-  const reset = () => { setImages([]); setDownloadUrl(null); setIsZip(false); setProgress(0); };
+  const reset = () => { setImages([]); setDownload(null); setIsZip(false); setProgress(0); };
 
   if (downloadUrl) {
     return (
@@ -160,6 +159,7 @@ export default function ImagesToPDF() {
     <div className="max-w-5xl mx-auto p-6 space-y-6">
       <h1 className="text-3xl font-bold text-center text-gray-800">Images to PDF</h1>
       <p className="text-center text-gray-500">Convert JPG and PNG images into PDF documents.</p>
+      <ErrorNotice message={error} />
 
       <div {...getRootProps()} className={`border-2 border-dashed rounded-xl p-10 text-center cursor-pointer transition-colors ${isDragActive ? "border-indigo-500 bg-indigo-50" : "border-gray-300 hover:border-indigo-400"}`}>
         <input {...getInputProps()} />
@@ -190,11 +190,11 @@ export default function ImagesToPDF() {
             </button>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <select value={pageSize} onChange={(e) => setPageSize(e.target.value as any)} className="w-full p-2 border border-gray-300 rounded-lg text-sm">
+            <select value={pageSize} onChange={(e) => setPageSize(e.target.value as typeof pageSize)} className="w-full p-2 border border-gray-300 rounded-lg text-sm">
               <option value="a4">A4</option><option value="letter">US Letter</option><option value="fit">Fit to Image</option>
             </select>
             {pageSize !== "fit" && (
-              <select value={orientation} onChange={(e) => setOrientation(e.target.value as any)} className="w-full p-2 border border-gray-300 rounded-lg text-sm">
+              <select value={orientation} onChange={(e) => setOrientation(e.target.value as typeof orientation)} className="w-full p-2 border border-gray-300 rounded-lg text-sm">
                 <option value="portrait">Portrait</option><option value="landscape">Landscape</option>
               </select>
             )}

@@ -6,6 +6,8 @@ import type { Accept } from "react-dropzone";
 import * as zip from "@zip.js/zip.js";
 import { Upload, Download, Loader2, CheckCircle2, Lock, Unlock, Shield, AlertCircle } from "lucide-react";
 import { useUsage } from "../components/UsageProvider";
+import ErrorNotice from "../components/ErrorNotice";
+import { useDownload } from "../lib/useDownload";
 
 type Mode = "protect" | "unlock";
 
@@ -17,17 +19,17 @@ export default function ProtectPDF() {
   const [file, setFile] = useState<File | null>(null);
   const [password, setPassword] = useState("");
   const [isProcessing, setIsProcessing] = useState(false);
-  const [downloadUrl, setDownloadUrl] = useState<string | null>(null);
+  const [downloadUrl, setDownload] = useDownload();
   const [error, setError] = useState<string | null>(null);
   const { enforce, consume } = useUsage();
 
   const onDrop = useCallback((acceptedFiles: File[]) => {
     if (acceptedFiles.length > 0) {
       setFile(acceptedFiles[0]);
-      setDownloadUrl(null);
+      setDownload(null);
       setError(null);
     }
-  }, []);
+  }, [setDownload]);
 
   // ✅ FIX: Use useMemo so the dropzone re-creates when mode changes
  const acceptedTypes = useMemo(
@@ -40,6 +42,9 @@ export default function ProtectPDF() {
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     onDrop,
+    onDropRejected: () => setError(mode === "protect"
+      ? "That file isn't a PDF."
+      : "Only ZIP files made with this tool can be opened here. It can't remove the password from a PDF."),
     maxFiles: 1,
     accept: acceptedTypes,
   });
@@ -60,11 +65,11 @@ export default function ProtectPDF() {
       await writer.add(file.name, new zip.BlobReader(file));
       const zipBlob = await writer.close();
 
-      setDownloadUrl(URL.createObjectURL(zipBlob));
+      setDownload(zipBlob);
       consume(1);
     } catch (err) {
       console.error(err);
-      setError("Failed to lock PDF.");
+      setError("The ZIP file couldn't be created. Your original is unchanged.");
     } finally {
       setIsProcessing(false);
     }
@@ -81,30 +86,26 @@ export default function ProtectPDF() {
       const reader = new zip.ZipReader(new zip.BlobReader(file));
       const entries = await reader.getEntries();
 
- const fileEntries = entries.filter((e) => !e.directory);
+      const fileEntries = entries.filter((e) => !e.directory);
 
-if (fileEntries.length === 0) {
-  throw new Error("No file inside the archive.");
-}
+      if (fileEntries.length === 0) throw new Error("No file inside the archive.");
 
-// ✅ Cast to any — zip.js's Entry type doesn't expose getData cleanly
-const entry = fileEntries[0] as any;
-const pdfBlob = await entry.getData(new zip.BlobWriter("application/pdf"), {
-  password,
-});
+      const entry = fileEntries[0];
+      if (entry.directory) throw new Error("No file inside the archive.");
+      const pdfBlob = await entry.getData(new zip.BlobWriter("application/pdf"), { password });
       await reader.close();
 
-      setDownloadUrl(URL.createObjectURL(pdfBlob));
+      setDownload(pdfBlob);
       consume(1);
-    } catch (err: any) {
+    } catch (err) {
       console.error(err);
-      setError("Wrong password or corrupt archive.");
+      setError("That password doesn't open this file, or the ZIP is damaged.");
     } finally {
       setIsProcessing(false);
     }
   };
 
-  const reset = () => { setFile(null); setDownloadUrl(null); setError(null); setPassword(""); };
+  const reset = () => { setFile(null); setDownload(null); setError(null); setPassword(""); };
 
   if (downloadUrl) {
     return (
@@ -113,11 +114,11 @@ const pdfBlob = await entry.getData(new zip.BlobWriter("application/pdf"), {
           <div className="mx-auto w-16 h-16 bg-green-100 rounded-full flex items-center justify-center">
             <CheckCircle2 className="w-8 h-8 text-green-600" />
           </div>
-          <h2 className="text-2xl font-bold text-gray-800">{mode === "protect" ? "PDF Locked 🔒" : "PDF Unlocked 🔓"}</h2>
+          <h2 className="text-2xl font-bold text-gray-800">{mode === "protect" ? "Your encrypted ZIP is ready" : "Your PDF is ready"}</h2>
           <p className="text-sm text-gray-500">
             {mode === "protect"
-              ? "Your PDF is inside a password-protected vault. Share the password separately."
-              : "The password was correct. Here is your original PDF."}
+              ? "Your PDF is inside a password-protected ZIP file. To open it, people need the password and an unzip app that supports AES encryption. Share the password separately."
+              : "The password was correct. This is the PDF from the ZIP file."}
           </p>
           <div className="flex flex-col space-y-3 pt-2">
             <a href={downloadUrl}
@@ -137,9 +138,9 @@ const pdfBlob = await entry.getData(new zip.BlobWriter("application/pdf"), {
   return (
     <div className="w-full p-6 space-y-6">
       <div className="text-center space-y-2">
-        <h1 className="text-3xl font-bold text-gray-800">Protect & Unlock PDF</h1>
+        <h1 className="text-3xl font-bold text-gray-800">Protect PDF in a ZIP</h1>
         <p className="text-gray-500 max-w-2xl mx-auto">
-          Lock your PDF into a password-protected vault (AES-256), or unlock it back. 100% private, in your browser.
+          Put your PDF inside an encrypted ZIP file (AES-256), or open one you made here. The PDF itself does not get a password, and its file name can still be seen in the ZIP.
         </p>
       </div>
 
@@ -151,7 +152,7 @@ const pdfBlob = await entry.getData(new zip.BlobWriter("application/pdf"), {
           </button>
           <button onClick={() => { setMode("unlock"); reset(); }}
             className={`flex items-center space-x-2 px-6 py-2 rounded-lg text-sm font-medium transition-all ${mode === "unlock" ? "bg-indigo-600 text-white shadow-md" : "text-gray-600 hover:bg-gray-50"}`}>
-            <Unlock className="w-4 h-4" /><span>Unlock</span>
+            <Unlock className="w-4 h-4" /><span>Open a locked ZIP</span>
           </button>
         </div>
       </div>
@@ -164,6 +165,8 @@ const pdfBlob = await entry.getData(new zip.BlobWriter("application/pdf"), {
         </p>
       </div>
 
+      {!file && <ErrorNotice message={error} />}
+
       {file && (
         <div className="max-w-2xl mx-auto space-y-6">
           <div className="bg-white p-6 rounded-xl border border-gray-200 shadow-sm space-y-4">
@@ -172,7 +175,7 @@ const pdfBlob = await entry.getData(new zip.BlobWriter("application/pdf"), {
                 <div className="bg-red-100 p-2 rounded-lg"><Shield className="w-5 h-5 text-red-600" /></div>
                 <span className="font-medium text-gray-700 truncate">{file.name}</span>
               </div>
-              <button onClick={reset} className="text-gray-400 hover:text-red-500">
+              <button onClick={reset} aria-label="Remove file" className="text-gray-400 hover:text-red-500">
                 <AlertCircle className="w-4 h-4" />
               </button>
             </div>
@@ -189,7 +192,7 @@ const pdfBlob = await entry.getData(new zip.BlobWriter("application/pdf"), {
             <button onClick={mode === "protect" ? handleProtect : handleUnlock} disabled={isProcessing}
               className="w-full flex items-center justify-center space-x-2 bg-indigo-600 hover:bg-indigo-700 disabled:bg-gray-300 text-white font-semibold py-3 rounded-lg">
               {isProcessing ? <Loader2 className="w-5 h-5 animate-spin" /> : (mode === "protect" ? <Lock className="w-5 h-5" /> : <Unlock className="w-5 h-5" />)}
-              <span>{isProcessing ? "Working..." : (mode === "protect" ? "Lock PDF" : "Unlock PDF")}</span>
+              <span>{isProcessing ? "Working..." : (mode === "protect" ? "Create encrypted ZIP" : "Open ZIP")}</span>
             </button>
           </div>
         </div>

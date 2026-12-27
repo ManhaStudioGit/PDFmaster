@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { FileText, Scissors, Image, RotateCw, Hash, Lock, ArrowRight, Droplets, Minimize, Pencil, FileType, AlertTriangle, PenLine, Unlock } from "lucide-react";
+import { FileText, Scissors, Image, RotateCw, Hash, Lock, ArrowRight, Droplets, Minimize, Pencil, FileType, AlertTriangle, PenLine } from "lucide-react";
 const tools = [
   {
     name: "Merge PDF",
@@ -11,7 +11,7 @@ const tools = [
   },
   {
     name: "Split PDF",
-    desc: "Extract pages or split into multiple files.",
+    desc: "Keep the pages you need, in the order you want.",
     href: "/split",
     icon: Scissors,
     color: "bg-green-50 text-green-600",
@@ -19,11 +19,11 @@ const tools = [
   },
   {
     name: "Compress PDF",
-    desc: "Reduce file size with 3 compression levels.",
+    desc: "Shrink scans and photo PDFs. Pages become pictures.",
     href: "/compress",
     icon: Minimize,
     color: "bg-purple-50 text-purple-600",
-    badge: "Popular",
+    badge: null,
   },
   {
     name: "PDF to JPG",
@@ -59,7 +59,7 @@ const tools = [
   },
   {
     name: "Watermark PDF",
-    desc: "Add text or image watermarks to your PDF.",
+    desc: "Add a text watermark to every page.",
     href: "/watermark",
     icon: Droplets,
     color: "bg-cyan-50 text-cyan-600",
@@ -67,46 +67,46 @@ const tools = [
   },
   {
     name: "Edit PDF",
-    desc: "Add text, images, shapes, draw, and whiteout.",
+    desc: "Add text, pictures, shapes and drawings. Manage pages.",
     href: "/edit-pdf",
     icon: Pencil,
     color: "bg-indigo-50 text-indigo-600",
-    badge: "New",
+    badge: null,
   },
   {
     name: "PDF to Word",
-    desc: "Convert PDF text into an editable Word document.",
+    desc: "Copy the text of a PDF into a Word document.",
     href: "/pdf-to-word",
     icon: FileText,
     color: "bg-blue-50 text-blue-600",
-    badge: "New",
+    badge: null,
   },
 
     {
     name: "Redact PDF",
-    desc: "Permanently destroy sensitive text and data. True sanitization.",
+    desc: "Permanently remove marked areas. Pages become pictures.",
     href: "/redact-pdf",
-    icon: AlertTriangle, // Make sure AlertTriangle is imported from lucide-react
+    icon: AlertTriangle,
     color: "bg-red-50 text-red-600",
-    badge: "Secure",
+    badge: null,
   },
 
   {
   name: "Sign PDF",
-  desc: "Draw, type, or upload a signature and stamp it on your PDF.",
+  desc: "Draw, type, or upload a signature and place it on your PDF.",
   href: "/sign-pdf",
   icon: PenLine,
   color: "bg-emerald-50 text-emerald-600",
-  badge: "Popular",
+  badge: null,
 },
 
    {
      name: "Protect PDF",
-     desc: "Password-protect your PDF or remove existing passwords.",
+     desc: "Lock a PDF inside an encrypted ZIP file, or open one.",
      href: "/protect-pdf",
      icon: Lock,
      color: "bg-rose-50 text-rose-600",
-     badge: "Secure",
+     badge: null,
    },
 
 ];
@@ -120,11 +120,11 @@ export default function Home() {
           <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight mb-6">
             Every PDF Tool You Need.
             <br />
-            <span className="text-indigo-200">100% Free & Private.</span>
+            <span className="text-indigo-200">Private by design.</span>
           </h1>
           <p className="text-lg sm:text-xl text-indigo-100 max-w-3xl mx-auto mb-8">
-            Merge, split, compress, convert, and edit PDFs directly in your browser. 
-            No uploads, no servers, completely secure.
+            Merge, split, compress, convert, and edit PDFs directly in your browser.
+            Your documents are not uploaded.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <Link href="/merge" className="bg-white text-indigo-600 hover:bg-indigo-50 font-semibold py-3 px-8 rounded-lg transition-all shadow-lg hover:shadow-xl">
@@ -182,22 +182,22 @@ export default function Home() {
               <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
                 <Lock className="w-8 h-8 text-green-600" />
               </div>
-              <h3 className="text-xl font-bold text-gray-800 mb-2">100% Private</h3>
-              <p className="text-gray-500">All processing happens in your browser. Files never leave your device.</p>
+              <h3 className="text-xl font-bold text-gray-800 mb-2">Private</h3>
+              <p className="text-gray-500">Your documents are processed in your browser. They are not uploaded to us or anyone else.</p>
             </div>
             <div>
               <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
                 <FileText className="w-8 h-8 text-blue-600" />
               </div>
-              <h3 className="text-xl font-bold text-gray-800 mb-2">Professional Quality</h3>
-              <p className="text-gray-500">Enterprise-grade PDF tools with precise control over every detail.</p>
+              <h3 className="text-xl font-bold text-gray-800 mb-2">Free to use</h3>
+              <p className="text-gray-500">Most tools have no limit. Edit, Sign, Redact, Protect and PDF to Word share 25 free files, or 50 with a free account.</p>
             </div>
             <div>
               <div className="w-16 h-16 bg-purple-100 rounded-full flex items-center justify-center mx-auto mb-4">
                 <ArrowRight className="w-8 h-8 text-purple-600" />
               </div>
-              <h3 className="text-xl font-bold text-gray-800 mb-2">Lightning Fast</h3>
-              <p className="text-gray-500">No uploads, no waiting. Process PDFs instantly with browser power.</p>
+              <h3 className="text-xl font-bold text-gray-800 mb-2">No waiting for uploads</h3>
+              <p className="text-gray-500">Work starts as soon as you choose a file. Speed depends on your device and the size of the file.</p>
             </div>
           </div>
         </div>

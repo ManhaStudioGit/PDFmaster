@@ -14,14 +14,14 @@ export const metadata: Metadata = {
     template: "%s | PDFMaster",
   },
   description:
-    "Merge, Split, Compress, and Convert PDFs 100% privately in your browser. No uploads, no servers, completely free.",
+    "Merge, split, compress, convert and edit PDFs in your browser. Your documents are not uploaded.",
   keywords: [
     "PDF", "Merge PDF", "Split PDF", "Compress PDF",
     "PDF to JPG", "Free PDF Tools", "Private PDF Editor",
   ],
   openGraph: {
     title: "PDFMaster - Free Online PDF Tools",
-    description: "The fastest, most private way to edit PDFs in your browser.",
+    description: "PDF tools that work in your browser. Your documents are not uploaded.",
     type: "website",
   },
 };

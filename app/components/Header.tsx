@@ -23,7 +23,7 @@ const navCategories: NavCategory[] = [
     icon: Layers,
     items: [
       { name: "Merge PDF", href: "/merge", desc: "Combine multiple PDFs", icon: Combine },
-      { name: "Split PDF", href: "/split", desc: "Extract or separate pages", icon: Scissors },
+      { name: "Split PDF", href: "/split", desc: "Keep the pages you need", icon: Scissors },
       { name: "Rotate PDF", href: "/rotate", desc: "Fix page orientation", icon: RotateCw },
       { name: "Page Numbers", href: "/page-numbers", desc: "Add page numbers", icon: Hash },
     ],
@@ -33,8 +33,8 @@ const navCategories: NavCategory[] = [
     icon: Zap,
     items: [
       { name: "Compress PDF", href: "/compress", desc: "Reduce file size", icon: Minimize },
-      { name: "Redact PDF", href: "/redact-pdf", desc: "Permanently erase content", icon: Shield },
-      { name: "Protect PDF", href: "/protect-pdf", desc: "Lock with password", icon: Lock },
+      { name: "Redact PDF", href: "/redact-pdf", desc: "Remove marked areas", icon: Shield },
+      { name: "Protect PDF", href: "/protect-pdf", desc: "Lock in an encrypted ZIP", icon: Lock },
     ],
   },
   {
@@ -43,7 +43,7 @@ const navCategories: NavCategory[] = [
     items: [
       { name: "PDF to JPG", href: "/pdf-to-jpg", desc: "Pages to images", icon: Image },
       { name: "Images to PDF", href: "/images-to-pdf", desc: "JPG/PNG to PDF", icon: FileType },
-      { name: "PDF to Word", href: "/pdf-to-word", desc: "Extract to .docx", icon: FileTextIcon },
+      { name: "PDF to Word", href: "/pdf-to-word", desc: "Copy text to .docx", icon: FileTextIcon },
     ],
   },
   {
@@ -52,7 +52,7 @@ const navCategories: NavCategory[] = [
     items: [
       { name: "Edit PDF", href: "/edit-pdf", desc: "Annotate & draw", icon: Pencil },
       { name: "Sign PDF", href: "/sign-pdf", desc: "Add signatures", icon: Signature },
-      { name: "Watermark", href: "/watermark", desc: "Add text/image marks", icon: Droplets },
+      { name: "Watermark", href: "/watermark", desc: "Add a text watermark", icon: Droplets },
     ],
   },
 ];

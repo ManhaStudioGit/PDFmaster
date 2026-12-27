@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ArrowLeft, Shield, Eye, Lock, Database, Cookie, Mail } from "lucide-react";
 
 export default function PrivacyPolicy() {
-  const lastUpdated = "December 15, 2026";
+  const lastUpdated = "December 27, 2026";
 
   return (
     <div className="w-full min-h-screen bg-gray-50">
@@ -18,7 +18,7 @@ export default function PrivacyPolicy() {
             <h1 className="text-4xl font-bold">Privacy Policy</h1>
           </div>
           <p className="text-indigo-100 text-lg">
-            Your privacy is our priority. Here's exactly how we handle your data.
+            Your privacy is our priority. Here&apos;s exactly how we handle your data.
           </p>
           <p className="text-indigo-200 text-sm mt-4">Last updated: {lastUpdated}</p>
         </div>
@@ -32,9 +32,9 @@ export default function PrivacyPolicy() {
             <div className="flex items-start space-x-3">
               <Lock className="w-6 h-6 text-green-600 flex-shrink-0 mt-1" />
               <div>
-                <h3 className="font-bold text-green-900 mb-2">🔒 Your Files Never Leave Your Device</h3>
+                <h3 className="font-bold text-green-900 mb-2">🔒 Your Documents Are Not Uploaded</h3>
                 <p className="text-green-800 text-sm">
-                  PDFMaster processes all PDF files <strong>100% in your browser</strong>. We never upload, store, or transmit your documents to any server. Your files remain completely private and under your control at all times.
+                  PDFMaster processes your documents <strong>in your browser</strong>. We do not upload, store, or transmit them to any server. The code that reads your PDFs is served by this website, not by a third party.
                 </p>
               </div>
             </div>
@@ -54,11 +54,11 @@ export default function PrivacyPolicy() {
               </li>
               <li className="flex items-start space-x-2">
                 <span className="text-indigo-600 font-bold">•</span>
-                <span><strong>Usage Data:</strong> We track the number of files you process to enforce our free tier limits (25 files for guests, 50 for signed-in users). This counter is stored locally in your browser and synced with your Clerk account.</span>
+                <span><strong>Usage Data:</strong> We count the files you finish in Edit, Sign, Redact, Protect and PDF to Word to apply our free limits (25 files for guests, 50 for signed-in users). This counter is stored only in your browser. It is not sent to us and is not shared between your devices.</span>
               </li>
               <li className="flex items-start space-x-2">
                 <span className="text-indigo-600 font-bold">•</span>
-                <span><strong>Technical Data:</strong> We may collect anonymous analytics such as browser type, device type, and page views to improve our service. This data cannot identify you personally.</span>
+                <span><strong>Technical Data:</strong> We do not run analytics in the app. Our hosting provider and Clerk may log technical details, such as IP address and browser type, when pages load or you sign in.</span>
               </li>
             </ul>
           </Section>
@@ -71,9 +71,7 @@ export default function PrivacyPolicy() {
             <ul className="list-disc list-inside space-y-2 text-gray-700 ml-4">
               <li>Provide and maintain our PDF tools</li>
               <li>Enforce usage limits and prevent abuse</li>
-              <li>Authenticate your account and sync your usage across devices</li>
-              <li>Improve our services based on anonymous usage patterns</li>
-              <li>Communicate with you about updates or new features (if you opt in)</li>
+              <li>Authenticate your account</li>
             </ul>
           </Section>
 
@@ -86,7 +84,7 @@ export default function PrivacyPolicy() {
             </p>
             <ul className="list-disc list-inside space-y-2 text-gray-700 ml-4">
               <li>Your PDF files are never uploaded to our servers</li>
-              <li>Passwords for protected PDFs are never transmitted</li>
+              <li>Passwords you type to lock or open files are never transmitted</li>
               <li>Signatures and annotations are embedded directly in your browser</li>
               <li>Authentication is handled securely by Clerk, a trusted third-party provider</li>
             </ul>
@@ -107,10 +105,6 @@ export default function PrivacyPolicy() {
               <li className="flex items-start space-x-2">
                 <span className="text-indigo-600 font-bold">•</span>
                 <span><strong>Clerk Cookies:</strong> Clerk uses secure cookies to maintain your authentication session. These are essential for the sign-in functionality.</span>
-              </li>
-              <li className="flex items-start space-x-2">
-                <span className="text-indigo-600 font-bold">•</span>
-                <span><strong>Analytics Cookies:</strong> We may use privacy-friendly analytics tools (like Plausible or Fathom) that do not use tracking cookies.</span>
               </li>
             </ul>
           </Section>
@@ -159,7 +153,7 @@ export default function PrivacyPolicy() {
 
           <Section title="8. Changes to This Policy">
             <p className="text-gray-700">
-              We may update this Privacy Policy from time to time. We will notify you of any changes by posting the new policy on this page and updating the "Last updated" date. Your continued use of PDFMaster after changes constitutes acceptance of the updated policy.
+              We may update this Privacy Policy from time to time. We will notify you of any changes by posting the new policy on this page and updating the &quot;Last updated&quot; date. Your continued use of PDFMaster after changes constitutes acceptance of the updated policy.
             </p>
           </Section>
 
@@ -169,7 +163,7 @@ export default function PrivacyPolicy() {
             </p>
             <div className="bg-gray-50 p-4 rounded-lg space-y-1">
               <p className="text-gray-700"><strong>Email:</strong> <a href="mailto:support@pdfmaster.app" className="text-indigo-600 hover:underline">support@pdfmaster.app</a></p>
-              <p className="text-gray-700"><strong>Website:</strong> <a href="/" className="text-indigo-600 hover:underline">pdfmaster.app</a></p>
+              <p className="text-gray-700"><strong>Website:</strong> <Link href="/" className="text-indigo-600 hover:underline">PDFMaster</Link></p>
             </div>
           </Section>
         </div>

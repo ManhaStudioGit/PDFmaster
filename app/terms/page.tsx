@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ArrowLeft, FileText, AlertCircle, Scale, Ban, CheckCircle2, Mail } from "lucide-react";
 
 export default function TermsOfService() {
-  const lastUpdated = "December 15, 2026";
+  const lastUpdated = "December 27, 2026";
 
   return (
     <div className="w-full min-h-screen bg-gray-50">
@@ -45,7 +45,7 @@ export default function TermsOfService() {
             title="1. Acceptance of Terms"
           >
             <p className="text-gray-700">
-              By accessing and using PDFMaster ("the Service"), you accept and agree to be bound by the terms and provisions of this agreement. These Terms apply to all visitors, users, and others who access or use the Service.
+              By accessing and using PDFMaster (&quot;the Service&quot;), you accept and agree to be bound by the terms and provisions of this agreement. These Terms apply to all visitors, users, and others who access or use the Service.
             </p>
           </Section>
 
@@ -58,11 +58,11 @@ export default function TermsOfService() {
             </p>
             <ul className="list-disc list-inside space-y-2 text-gray-700 ml-4">
               <li>Merging, splitting, and rotating PDF files</li>
-              <li>Compressing and optimizing PDFs</li>
+              <li>Compressing PDFs</li>
               <li>Converting between PDF and other formats (JPG, Word)</li>
               <li>Editing, annotating, and signing PDFs</li>
               <li>Redacting sensitive information</li>
-              <li>Password-protecting PDFs</li>
+              <li>Locking PDFs inside password-protected ZIP files</li>
             </ul>
             <p className="text-gray-700 mt-4">
               All processing is performed <strong>client-side</strong> in your browser. We do not store or transmit your files to our servers.
@@ -74,13 +74,13 @@ export default function TermsOfService() {
               <div className="bg-indigo-50 p-4 rounded-lg">
                 <h4 className="font-bold text-indigo-900 mb-2">Free Tier (No Account Required)</h4>
                 <p className="text-sm">
-                  You may process up to <strong>25 files</strong> without creating an account. This limit is tracked via your browser's local storage.
+                  You may process up to <strong>25 files</strong> in total with Edit, Sign, Redact, Protect and PDF to Word without creating an account. The other tools have no limit. The count is kept in your browser&apos;s local storage.
                 </p>
               </div>
               <div className="bg-indigo-50 p-4 rounded-lg">
                 <h4 className="font-bold text-indigo-900 mb-2">Signed-In Users</h4>
                 <p className="text-sm">
-                  By creating a free account via Clerk, your allowance increases to <strong>50 files</strong>. Your usage is synced across devices.
+                  By creating a free account via Clerk, your allowance for those tools increases to <strong>50 files</strong>. The count is kept separately in each browser you use.
                 </p>
               </div>
               <p>
@@ -118,7 +118,7 @@ export default function TermsOfService() {
           <Section title="6. Disclaimer of Warranties">
             <div className="bg-gray-50 p-4 rounded-lg text-gray-700 text-sm">
               <p className="mb-3">
-                THE SERVICE IS PROVIDED ON AN "AS IS" AND "AS AVAILABLE" BASIS. PDFMASTER MAKES NO REPRESENTATIONS OR WARRANTIES OF ANY KIND, EXPRESS OR IMPLIED, REGARDING:
+                THE SERVICE IS PROVIDED ON AN &quot;AS IS&quot; AND &quot;AS AVAILABLE&quot; BASIS. PDFMASTER MAKES NO REPRESENTATIONS OR WARRANTIES OF ANY KIND, EXPRESS OR IMPLIED, REGARDING:
               </p>
               <ul className="list-disc list-inside space-y-1 ml-4">
                 <li>The accuracy or reliability of the Service</li>
@@ -170,7 +170,7 @@ export default function TermsOfService() {
 
           <Section title="11. Changes to Terms">
             <p className="text-gray-700">
-              We reserve the right to modify or replace these Terms at any time at our sole discretion. If a revision is material, we will provide at least 30 days' notice prior to any new terms taking effect. Your continued use of the Service after changes constitutes acceptance.
+              We reserve the right to modify or replace these Terms at any time at our sole discretion. If a revision is material, we will provide at least 30 days&apos; notice prior to any new terms taking effect. Your continued use of the Service after changes constitutes acceptance.
             </p>
           </Section>
 
@@ -183,7 +183,7 @@ export default function TermsOfService() {
             </p>
             <div className="bg-gray-50 p-4 rounded-lg space-y-1">
               <p className="text-gray-700"><strong>Email:</strong> <a href="mailto:support@pdfmaster.app" className="text-indigo-600 hover:underline">support@pdfmaster.app</a></p>
-              <p className="text-gray-700"><strong>Website:</strong> <a href="/" className="text-indigo-600 hover:underline">pdfmaster.app</a></p>
+              <p className="text-gray-700"><strong>Website:</strong> <Link href="/" className="text-indigo-600 hover:underline">PDFMaster</Link></p>
             </div>
           </Section>
         </div>

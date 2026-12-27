@@ -1,34 +1,36 @@
 "use client";
 
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback } from "react";
 import { useDropzone } from "react-dropzone";
-import * as pdfjsLib from "pdfjs-dist";
 import { Document, Packer, Paragraph, TextRun, PageBreak } from "docx";
 import { Upload, Download, Loader2, FileText, CheckCircle2 } from "lucide-react";
 import { useUsage } from "../components/UsageProvider";
+import ErrorNotice from "../components/ErrorNotice";
+import { NOT_A_PDF, SAVE_FAILED, describeError } from "../lib/pdfErrors";
+import { openPdf } from "../lib/pdfjs";
+import { useDownload } from "../lib/useDownload";
 
 export default function PDFToWord() {
   const [file, setFile] = useState<File | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
   const [progress, setProgress] = useState(0);
-  const [downloadUrl, setDownloadUrl] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [pagesWithoutText, setPagesWithoutText] = useState<number[]>([]);
+  const [downloadUrl, setDownload] = useDownload();
   const { enforce, consume } = useUsage();
-
-  // Safely setup PDF.js worker on the client side only
-  useEffect(() => {
-    pdfjsLib.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@${pdfjsLib.version}/build/pdf.worker.min.mjs`;
-  }, []);
 
   const onDrop = useCallback((acceptedFiles: File[]) => {
     if (acceptedFiles.length > 0) {
       setFile(acceptedFiles[0]);
-      setDownloadUrl(null);
+      setError(null);
+      setDownload(null);
       setProgress(0);
     }
-  }, []);
+  }, [setDownload]);
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     onDrop,
+    onDropRejected: () => setError(NOT_A_PDF),
     accept: { "application/pdf": [".pdf"] },
     maxFiles: 1,
   });
@@ -39,12 +41,13 @@ export default function PDFToWord() {
 
     setIsProcessing(true);
     setProgress(0);
-    setDownloadUrl(null);
+    setError(null);
+    setDownload(null);
 
     try {
-      const fileBuffer = await file.arrayBuffer();
-      const pdf = await pdfjsLib.getDocument({ data: fileBuffer }).promise;
+      const pdf = await openPdf(file);
       const numPages = pdf.numPages;
+      const emptyPages: number[] = [];
       const paragraphs: Paragraph[] = [];
 
       for (let i = 1; i <= numPages; i++) {
@@ -52,15 +55,16 @@ export default function PDFToWord() {
         const textContent = await page.getTextContent();
         const items = textContent.items;
 
-        let lines: string[] = [];
+        const lines: string[] = [];
         let currentLineItems: string[] = [];
         let currentY: number | null = null;
 
-        for (const item of items as any[]) {
+        for (const item of items) {
+          if (!("str" in item)) continue;
           const itemY = item.transform[5];
           const text = item.str;
 
-          if (!currentY) {
+          if (currentY === null) {
             currentY = itemY;
             currentLineItems.push(text);
           } else if (Math.abs(itemY - currentY) < 5) {
@@ -74,6 +78,8 @@ export default function PDFToWord() {
         if (currentLineItems.length > 0) {
           lines.push(currentLineItems.join(" "));
         }
+
+        if (lines.every((line) => line.trim() === "")) emptyPages.push(i);
 
         for (const line of lines) {
           if (line.trim() !== "") {
@@ -93,16 +99,22 @@ export default function PDFToWord() {
         setProgress(Math.round((i / numPages) * 100));
       }
 
+      await pdf.loadingTask.destroy();
+      if (emptyPages.length === numPages) {
+        setError("No text was found. This PDF looks like a scan, and this tool can't read text from pictures. It did not count toward your free files.");
+        return;
+      }
+      setPagesWithoutText(emptyPages);
+
       const doc = new Document({
         sections: [{ children: paragraphs }],
       });
 
       const blob = await Packer.toBlob(doc);
-      setDownloadUrl(URL.createObjectURL(blob));
+      setDownload(blob);
       consume(1); 
-    } catch (error) {
-      console.error("Conversion error:", error);
-      alert("Failed to convert PDF. Please try a different file.");
+    } catch (err) {
+      setError(describeError(err, SAVE_FAILED));
     } finally {
       setIsProcessing(false);
     }
@@ -110,7 +122,8 @@ export default function PDFToWord() {
 
   const reset = () => {
     setFile(null);
-    setDownloadUrl(null);
+    setError(null);
+    setDownload(null);
     setProgress(0);
   };
 
@@ -122,7 +135,12 @@ export default function PDFToWord() {
             <CheckCircle2 className="w-8 h-8 text-green-600" />
           </div>
           <h2 className="text-2xl font-bold text-gray-800">Word Document Ready!</h2>
-          <p className="text-sm text-gray-500">Your text has been extracted and formatted into a .docx file.</p>
+          <p className="text-sm text-gray-500">The text was copied into a .docx file. Fonts, layout and pictures are not included.</p>
+          {pagesWithoutText.length > 0 && (
+            <p className="text-sm text-amber-900 bg-amber-50 border border-amber-200 rounded-lg p-3">
+              No text was found on {pagesWithoutText.length === 1 ? "page" : "pages"} {pagesWithoutText.join(", ")}. They may be scans.
+            </p>
+          )}
           <div className="flex flex-col space-y-3 pt-2">
             <a href={downloadUrl} download={`converted-${file?.name.replace('.pdf', '') || "document"}.docx`}
                className="flex items-center justify-center space-x-2 bg-green-600 hover:bg-green-700 text-white font-semibold py-3 px-6 rounded-lg transition-all shadow-md">
@@ -140,7 +158,8 @@ export default function PDFToWord() {
   return (
     <div className="max-w-3xl mx-auto p-6 space-y-6">
       <h1 className="text-3xl font-bold text-center text-gray-800">PDF to Word</h1>
-      <p className="text-center text-gray-500">Extract text from your PDF into an editable Word document.</p>
+      <p className="text-center text-gray-500">Copy the text from your PDF into an editable Word document. Layout and pictures are not kept.</p>
+      <ErrorNotice message={error} onReset={file ? reset : undefined} />
 
       {!file && (
         <div {...getRootProps()} className={`border-2 border-dashed rounded-xl p-10 text-center cursor-pointer transition-colors ${isDragActive ? "border-indigo-500 bg-indigo-50" : "border-gray-300 hover:border-indigo-400"}`}>

@@ -1,9 +1,7 @@
 "use client";
 
-import { useState, useCallback, useEffect, useRef } from "react";
+import { useState, useCallback } from "react";
 import { useDropzone } from "react-dropzone";
-import { PDFDocument } from "pdf-lib";
-import * as pdfjsLib from "pdfjs-dist";
 import {
   DndContext,
   closestCenter,
@@ -20,10 +18,12 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { Upload, Download, X, Loader2, GripVertical } from "lucide-react";
-
-// Configure PDF.js worker (use CDN for simplicity in Next.js)
-// ✅ NEW (correct filename + reliable CDN)
-   pdfjsLib.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@${pdfjsLib.version}/build/pdf.worker.min.mjs`;
+import ErrorNotice from "../components/ErrorNotice";
+import { loadForSaving, pdfBlob } from "../lib/browser";
+import { SAVE_FAILED, describeError } from "../lib/pdfErrors";
+import { openPdf, renderPage } from "../lib/pdfjs";
+import { mergePdfs } from "../lib/pdf/pages.ts";
+import { useDownload } from "../lib/useDownload";
 
 // Type for our file items
 type PDFItem = {
@@ -104,66 +104,62 @@ export default function MergePDF() {
   const [items, setItems] = useState<PDFItem[]>([]);
   const [isProcessing, setIsProcessing] = useState(false);
   const [progress, setProgress] = useState(0);
-  const [downloadUrl, setDownloadUrl] = useState<string | null>(null);
-  const [statusText, setStatusText] = useState("");
+  const [errors, setErrors] = useState<string[]>([]);
+  const [downloadUrl, setDownload] = useDownload();
 
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }));
 
   // Generate thumbnail + page count when a file is added
   const generateThumbnail = async (file: File): Promise<{ thumbnail: string; pageCount: number }> => {
-    const arrayBuffer = await file.arrayBuffer();
-    const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
-    const page = await pdf.getPage(1);
-
-    // Render at low scale for fast thumbnails
-    const viewport = page.getViewport({ scale: 0.4 });
-    const canvas = document.createElement("canvas");
-    const context = canvas.getContext("2d")!;
-    canvas.height = viewport.height;
-    canvas.width = viewport.width;
-
-    await page.render({ canvas, canvasContext: context, viewport }).promise;
-    const thumbnail = canvas.toDataURL("image/jpeg", 0.7);
-
-    return { thumbnail, pageCount: pdf.numPages };
+    const pdf = await openPdf(file, { forEditing: true });
+    try {
+      const { canvas } = await renderPage(pdf, 1, 0.4);
+      return { thumbnail: canvas.toDataURL("image/jpeg", 0.7), pageCount: pdf.numPages };
+    } finally {
+      await pdf.loadingTask.destroy();
+    }
   };
 
   // Handle drop
   const onDrop = useCallback(async (acceptedFiles: File[]) => {
-    const pdfFiles = acceptedFiles.filter((f) => f.type === "application/pdf");
+    setDownload(null);
+    setErrors([]);
 
-    for (const file of pdfFiles) {
+    for (const file of acceptedFiles) {
       const id = `${file.name}-${Date.now()}-${Math.random()}`;
       // Add placeholder first
       setItems((prev) => [...prev, { id, file, thumbnail: null, pageCount: 0 }]);
-
-      // Generate thumbnail in background
       try {
         const { thumbnail, pageCount } = await generateThumbnail(file);
         setItems((prev) =>
           prev.map((it) => (it.id === id ? { ...it, thumbnail, pageCount } : it))
         );
       } catch (err) {
-        console.error("Thumbnail error:", err);
+        // A file that can't be opened can't be merged, so it is taken out of the list
+        setItems((prev) => prev.filter((it) => it.id !== id));
+        const reason = describeError(err, "This PDF couldn't be opened.");
+        setErrors((prev) => [...prev, `${file.name} was not added. ${reason}`]);
       }
     }
-    setDownloadUrl(null);
-  }, []);
+  }, [setDownload]);
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     onDrop,
+    onDropRejected: (rejections) =>
+      setErrors(rejections.map(({ file }) => `${file.name} was not added because it isn't a PDF.`)),
     accept: { "application/pdf": [".pdf"] },
   });
 
   const removeItem = (id: string) => {
     setItems((prev) => prev.filter((it) => it.id !== id));
-    setDownloadUrl(null);
+    setDownload(null);
   };
 
   // Handle drag-end reorder
   const handleDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
     if (over && active.id !== over.id) {
+      setDownload(null);
       setItems((prev) => {
         const oldIndex = prev.findIndex((i) => i.id === active.id);
         const newIndex = prev.findIndex((i) => i.id === over.id);
@@ -174,54 +170,32 @@ export default function MergePDF() {
 
   // Merge with real progress
   const handleMerge = async () => {
-    if (items.length < 2) {
-      alert("Please upload at least 2 PDF files to merge.");
-      return;
-    }
+    if (items.length < 2) return;
 
     setIsProcessing(true);
     setProgress(0);
-    setStatusText("Starting merge...");
-    setDownloadUrl(null);
-
+    setErrors([]);
+    setDownload(null);
     try {
-      const mergedPdf = await PDFDocument.create();
-      const total = items.length;
-
-      for (let i = 0; i < items.length; i++) {
-        const item = items[i];
-        setStatusText(`Processing ${i + 1} of ${total}: ${item.file.name}`);
-
-        const fileBuffer = await item.file.arrayBuffer();
-        const pdf = await PDFDocument.load(fileBuffer);
-        const copiedPages = await mergedPdf.copyPages(pdf, pdf.getPageIndices());
-        copiedPages.forEach((page) => mergedPdf.addPage(page));
-
-        // Update progress after each file
-        setProgress(Math.round(((i + 1) / total) * 100));
-      }
-
-      setStatusText("Saving final PDF...");
-const mergedPdfBytes = await mergedPdf.save();
-const blob = new Blob([new Uint8Array(mergedPdfBytes)], { type: "application/pdf" });
-      const url = URL.createObjectURL(blob);
-      setDownloadUrl(url);
-      setStatusText("Done! ✅");
-    } catch (error) {
-      console.error("Error merging PDFs:", error);
-      alert("Failed to merge PDFs. Please try different files.");
-      setStatusText("");
+      const files = items.map((item) => () => loadForSaving(item.file));
+      const merged = await mergePdfs(files, (done) => setProgress(Math.round((done / items.length) * 100)));
+      setDownload(pdfBlob(merged));
+    } catch (err) {
+      setErrors([describeError(err, SAVE_FAILED)]);
     } finally {
       setIsProcessing(false);
     }
   };
 
+  const isLoading = items.some((item) => item.pageCount === 0);
+
   return (
     <div className="max-w-4xl mx-auto p-6 space-y-6">
       <h1 className="text-3xl font-bold text-center text-gray-800">Merge PDF Files</h1>
       <p className="text-center text-gray-500">
-        100% Private. Drag to reorder. Processed in your browser.
+        Drag to reorder. Your files are processed in your browser and are not uploaded.
       </p>
+      {errors.map((message) => <ErrorNotice key={message} message={message} />)}
 
       {/* Dropzone */}
       <div
@@ -259,7 +233,7 @@ const blob = new Blob([new Uint8Array(mergedPdfBytes)], { type: "application/pdf
       {isProcessing && (
         <div className="space-y-2">
           <div className="flex justify-between text-sm text-gray-600">
-            <span>{statusText}</span>
+            <span>Merging files...</span>
             <span>{progress}%</span>
           </div>
           <div className="w-full bg-gray-200 rounded-full h-3 overflow-hidden">
@@ -276,7 +250,7 @@ const blob = new Blob([new Uint8Array(mergedPdfBytes)], { type: "application/pdf
         {!downloadUrl ? (
           <button
             onClick={handleMerge}
-            disabled={items.length < 2 || isProcessing}
+            disabled={items.length < 2 || isLoading || isProcessing}
             className="flex items-center space-x-2 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-300 text-white font-semibold py-3 px-8 rounded-lg transition-all"
           >
             {isProcessing ? (
@@ -285,7 +259,7 @@ const blob = new Blob([new Uint8Array(mergedPdfBytes)], { type: "application/pdf
                 <span>Merging...</span>
               </>
             ) : (
-              <span>Merge {items.length} PDFs</span>
+              <span>{items.length < 2 ? "Add at least 2 PDFs" : `Merge ${items.length} PDFs`}</span>
             )}
           </button>
         ) : (

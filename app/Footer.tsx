@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { FileText, Mail, Globe, Code2 } from "lucide-react";
+import { FileText } from "lucide-react";
 const footerLinks = {
   Organize: [
     { name: "Merge PDF", href: "/merge" },
@@ -35,52 +35,13 @@ const footerLinks = {
 
 export default function Footer() {
   const [year, setYear] = useState("");
-  const [email, setEmail] = useState("");
-  const [subscribed, setSubscribed] = useState(false);
 
   useEffect(() => {
     setYear(new Date().getFullYear().toString());
   }, []);
 
-  const handleSubscribe = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (email) {
-      setSubscribed(true);
-      setEmail("");
-      setTimeout(() => setSubscribed(false), 3000);
-    }
-  };
-
   return (
     <footer className="w-full bg-slate-900 text-slate-300 mt-12">
-      {/* Newsletter Strip */}
-      <div className="w-full border-b border-slate-800 bg-slate-950">
-        <div className="w-full px-4 sm:px-6 lg:px-8 py-8">
-          <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
-            <div>
-              <h3 className="text-white font-bold text-lg">Stay updated with new PDF tools</h3>
-              <p className="text-sm text-slate-400">Get notified when we launch new features. No spam, ever.</p>
-            </div>
-            <form onSubmit={handleSubscribe} className="flex w-full md:w-auto gap-2">
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="your@email.com"
-                className="flex-1 md:w-72 px-4 py-2.5 bg-slate-800 border border-slate-700 rounded-lg text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                required
-              />
-              <button
-                type="submit"
-                className="px-6 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-lg transition-colors whitespace-nowrap"
-              >
-                {subscribed ? "✓ Subscribed!" : "Subscribe"}
-              </button>
-            </form>
-          </div>
-        </div>
-      </div>
-
       {/* Main Footer */}
       <div className="w-full px-4 sm:px-6 lg:px-8 py-12">
         <div className="max-w-7xl mx-auto">
@@ -96,19 +57,8 @@ export default function Footer() {
                 </span>
               </Link>
               <p className="text-sm text-slate-400 mb-4 max-w-xs">
-                The fastest, most private way to edit PDFs in your browser. No uploads, no servers.
+                PDF tools that work in your browser. Your documents are not uploaded.
               </p>
-              <div className="flex space-x-3">
-                <a href="#" className="w-9 h-9 bg-slate-800 hover:bg-slate-700 rounded-lg flex items-center justify-center transition-colors">
-                  <Globe className="w-4 h-4" />
-                </a>
-                <a href="#" className="w-9 h-9 bg-slate-800 hover:bg-slate-700 rounded-lg flex items-center justify-center transition-colors">
-                  <Code2 className="w-4 h-4" />
-                </a>
-                <a href="#" className="w-9 h-9 bg-slate-800 hover:bg-slate-700 rounded-lg flex items-center justify-center transition-colors">
-                  <Mail className="w-4 h-4" />
-                </a>
-              </div>
             </div>
 
             {/* Link Columns */}
@@ -133,12 +83,12 @@ export default function Footer() {
 
           {/* Bottom Bar */}
           <div className="border-t border-slate-800 mt-12 pt-8 flex flex-col md:flex-row items-center justify-between gap-4">
-            <p className="text-sm text-slate-500">
+            <p className="text-sm text-slate-400">
               © {year || "2026"} PDFMaster. All rights reserved.
             </p>
-            <p className="text-xs text-slate-600 flex items-center space-x-2">
+            <p className="text-xs text-slate-400 flex items-center space-x-2">
               <span>🔒</span>
-              <span>100% Private. Files are processed locally in your browser.</span>
+              <span>Your files are processed in your browser.</span>
             </p>
           </div>
         </div>

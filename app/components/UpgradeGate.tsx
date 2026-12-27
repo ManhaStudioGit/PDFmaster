@@ -23,9 +23,9 @@ export default function UpgradeGate() {
           <h2 className="text-2xl font-bold text-slate-900">{isSignedIn ? "Limit Reached" : "Free limit reached"}</h2>
           <p className="text-sm text-slate-500">
             {isSignedIn ? (
-              <>You've processed {used} of {limit} files. Contact us for a higher plan.</>
+              <>You&apos;ve processed {used} of {limit} files. Contact us for a higher plan.</>
             ) : (
-              <>You've used all {limit} free files. Sign in to get <strong>25 more</strong> (50 total).</>
+              <>You&apos;ve used all {limit} free files. Sign in to get <strong>25 more</strong> (50 total).</>
             )}
           </p>
         </div>

@@ -13,7 +13,7 @@ export default function Contact() {
         <h1 className="text-3xl font-bold text-gray-800">Get in Touch</h1>
         <p className="text-gray-500">
           Have a question, found a bug, or want to discuss a business partnership? 
-          I'd love to hear from you.
+          I&apos;d love to hear from you.
         </p>
       </div>
 
@@ -64,9 +64,9 @@ export default function Contact() {
           <h3 className="text-lg font-bold">Business & Sponsorships</h3>
         </div>
         <p className="text-sm text-slate-600">
-          PDFMaster is a free tool used by thousands. If you are interested in 
+          PDFMaster is a free tool. If you are interested in 
           sponsoring this project, placing ads, or partnering with us, please 
-          email us directly with the subject line <strong>"Partnership Inquiry"</strong>.
+          email us directly with the subject line <strong>&quot;Partnership Inquiry&quot;</strong>.
         </p>
       </div>
     </div>

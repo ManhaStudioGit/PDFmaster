@@ -1,198 +1,95 @@
 "use client";
 
-import { useState, useCallback, useRef, useEffect } from "react";
+import { useState, useCallback } from "react";
 import { useDropzone } from "react-dropzone";
-import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
-import * as pdfjsLib from "pdfjs-dist";
 import { Upload, Download, Loader2, Hash, Move, Type } from "lucide-react";
+import ErrorNotice from "../components/ErrorNotice";
+import LoadingPages from "../components/LoadingPages";
+import PageStage from "../components/PageStage";
+import { loadForSaving, pdfBlob } from "../lib/browser";
+import { NOT_A_PDF, SAVE_FAILED, describeError } from "../lib/pdfErrors";
+import { renderPreviews, type PagePreview, type Progress } from "../lib/pdfjs";
+import { WATERMARK_COLOR, addPageNumbers, formatPageNumber, type NumberFormat } from "../lib/pdf/stamps.ts";
+import { LINE_HEIGHT } from "../lib/pdf/text.ts";
+import { useDownload } from "../lib/useDownload";
+import { useStampPosition } from "../lib/useStampPosition";
 
-// Worker setup
-pdfjsLib.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@${pdfjsLib.version}/build/pdf.worker.min.mjs`;
+const BOTTOM_CENTER = { x: 0.5, y: 0.96 };
+
 
 export default function AddPageNumbers() {
   const [file, setFile] = useState<File | null>(null);
-  const [format, setFormat] = useState<"number" | "page_x" | "x_of_y">("number");
+  const [format, setFormat] = useState<NumberFormat>("number");
   const [fontSize, setFontSize] = useState(12);
   const [startPage, setStartPage] = useState(1);
   
   const [isProcessing, setIsProcessing] = useState(false);
-  const [isRendering, setIsRendering] = useState(false);
-  const [downloadUrl, setDownloadUrl] = useState<string | null>(null);
-  
-  // Preview State (Array for all pages)
-  const [previews, setPreviews] = useState<string[]>([]);
-  const [canvasSize, setCanvasSize] = useState({ width: 0, height: 0 });
-  const [numberPos, setNumberPos] = useState({ x: 0, y: 0 });
+  const [loading, setLoading] = useState<Progress | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [downloadUrl, setDownload] = useDownload();
+  const [previews, setPreviews] = useState<PagePreview[]>([]);
+  const { center, setCenter, handlers } = useStampPosition(BOTTOM_CENTER);
 
-  // Drag state
-  const [isDragging, setIsDragging] = useState(false);
-  const dragStart = useRef({ x: 0, y: 0 });
-  const posStart = useRef({ x: 0, y: 0 });
-  const containerRef = useRef<HTMLDivElement>(null);
-
-  // Render ALL pages to offscreen canvases
-  const renderAllPreviews = async (pdfFile: File) => {
-    setIsRendering(true);
-    const arrayBuffer = await pdfFile.arrayBuffer();
-    const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
-    const numPages = pdf.numPages;
-    const newPreviews: string[] = [];
-    let firstPageWidth = 0;
-    let firstPageHeight = 0;
-
-    for (let i = 1; i <= numPages; i++) {
-      const page = await pdf.getPage(i);
-      const viewport = page.getViewport({ scale: 1.0 }); // 1 CSS px = 1 PDF point
-      
-      if (i === 1) {
-        firstPageWidth = viewport.width;
-        firstPageHeight = viewport.height;
-      }
-
-      const canvas = document.createElement("canvas");
-      const ctx = canvas.getContext("2d")!;
-      canvas.width = viewport.width;
-      canvas.height = viewport.height;
-      await page.render({ canvas, canvasContext: ctx, viewport }).promise;
-      newPreviews.push(canvas.toDataURL("image/png"));
-    }
-
-    setCanvasSize({ width: firstPageWidth, height: firstPageHeight });
-    setPreviews(newPreviews);
-    setIsRendering(false);
-
-    // Default position: Bottom Center of the first page
-    setNumberPos({ x: firstPageWidth / 2 - 10, y: firstPageHeight - 40 });
-  };
+  const reset = useCallback(() => {
+    setFile(null);
+    setPreviews([]);
+    setDownload(null);
+  }, [setDownload]);
 
   const onDrop = useCallback(async (acceptedFiles: File[]) => {
-    if (acceptedFiles.length > 0) {
-      const pdfFile = acceptedFiles[0];
-      setFile(pdfFile);
-      setDownloadUrl(null);
-      setPreviews([]);
-      try {
-        await renderAllPreviews(pdfFile);
-      } catch (error) {
-        console.error("Preview error:", error);
-      }
+    if (acceptedFiles.length === 0) return;
+    const pdfFile = acceptedFiles[0];
+    reset();
+    setError(null);
+    setFile(pdfFile);
+    setCenter(BOTTOM_CENTER);
+    setLoading({ current: 0, total: 0 });
+    try {
+      setPreviews(await renderPreviews(pdfFile, { forEditing: true, onProgress: setLoading }));
+    } catch (err) {
+      reset();
+      setError(describeError(err, "This PDF couldn't be opened. Try another copy of the file."));
+    } finally {
+      setLoading(null);
     }
-  }, []);
+  }, [reset, setCenter]);
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     onDrop,
+    onDropRejected: () => setError(NOT_A_PDF),
     accept: { "application/pdf": [".pdf"] },
     maxFiles: 1,
   });
 
-  // --- Dragging Logic (Applies to Page 1, but saves to all) ---
-  const handleMouseDown = (e: React.MouseEvent) => {
-    e.preventDefault();
-    setIsDragging(true);
-    dragStart.current = { x: e.clientX, y: e.clientY };
-    posStart.current = { ...numberPos };
-  };
-
-  useEffect(() => {
-    const handleMouseMove = (e: MouseEvent) => {
-      if (!isDragging || !containerRef.current) return;
-      const dx = e.clientX - dragStart.current.x;
-      const dy = e.clientY - dragStart.current.y;
-      let newX = posStart.current.x + dx;
-      let newY = posStart.current.y + dy;
-      
-      const container = containerRef.current;
-      // Constrain within the first page bounds
-      newX = Math.max(0, Math.min(newX, container.offsetWidth - 20));
-      newY = Math.max(0, Math.min(newY, container.offsetHeight - 20));
-      
-      setNumberPos({ x: newX, y: newY });
-    };
-    const handleMouseUp = () => setIsDragging(false);
-    
-    if (isDragging) {
-      window.addEventListener("mousemove", handleMouseMove);
-      window.addEventListener("mouseup", handleMouseUp);
-      document.body.style.cursor = "grabbing";
-      document.body.style.userSelect = "none";
-    } else {
-      document.body.style.cursor = "";
-      document.body.style.userSelect = "";
-    }
-    return () => {
-      window.removeEventListener("mousemove", handleMouseMove);
-      window.removeEventListener("mouseup", handleMouseUp);
-    };
-  }, [isDragging]);
-
-  // --- Save Logic ---
   const handleAddNumbers = async () => {
     if (!file) return;
     setIsProcessing(true);
-    setDownloadUrl(null);
-
+    setError(null);
+    setDownload(null);
     try {
-      const fileBuffer = await file.arrayBuffer();
-      const pdfDoc = await PDFDocument.load(fileBuffer);
-      const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
-      const pages = pdfDoc.getPages();
-      const totalPages = pages.length;
-      const textColor = rgb(0.2, 0.2, 0.2); // Dark gray
-
-      for (let i = 0; i < totalPages; i++) {
-        const page = pages[i];
-        const pageNum = i + 1;
-        
-        if (pageNum < startPage) continue;
-
-        let text = "";
-        if (format === "number") text = `${pageNum}`;
-        else if (format === "page_x") text = `Page ${pageNum}`;
-        else if (format === "x_of_y") text = `${pageNum} of ${totalPages}`;
-
-        const textWidth = font.widthOfTextAtSize(text, fontSize);
-        const textHeight = font.heightAtSize(fontSize);
-
-        // Map DOM coordinates (top-left) to PDF coordinates (bottom-left)
-        const pdfX = numberPos.x;
-        const pdfY = page.getSize().height - numberPos.y - textHeight;
-
-        page.drawText(text, {
-          x: pdfX,
-          y: pdfY,
-          size: fontSize,
-          font,
-          color: textColor,
-        });
-      }
-
-      const pdfBytes = await pdfDoc.save();
-const blob = new Blob([new Uint8Array(pdfBytes)], { type: "application/pdf" });
-      setDownloadUrl(URL.createObjectURL(blob));
-    } catch (error) {
-      console.error("Error adding page numbers:", error);
-      alert("Failed to add page numbers.");
+      const source = await loadForSaving(file);
+      setDownload(pdfBlob(await addPageNumbers(source, { format, size: fontSize, startPage, center })));
+    } catch (err) {
+      setError(describeError(err, SAVE_FAILED));
     } finally {
       setIsProcessing(false);
     }
   };
 
-  const reset = () => {
-    setFile(null);
-    setDownloadUrl(null);
-    setPreviews([]);
-  };
-
-  const getSampleText = () => {
-    if (format === "number") return "1";
-    if (format === "page_x") return "Page 1";
-    return "1 of 10";
+  const numberStyle = {
+    left: `${center.x * 100}%`,
+    top: `${center.y * 100}%`,
+    transform: "translate(-50%, -50%)",
+    font: `${fontSize}px/${LINE_HEIGHT} Helvetica, Arial, sans-serif`,
+    color: WATERMARK_COLOR,
+    whiteSpace: "nowrap" as const,
   };
 
   return (
     <div className="max-w-5xl mx-auto p-6 space-y-6">
       <h1 className="text-3xl font-bold text-center text-gray-800">Add Page Numbers</h1>
-      <p className="text-center text-gray-500">Drag the number on Page 1. It will apply to all pages.</p>
+      <p className="text-center text-gray-500">Drag the number to where you want it. The same position is used on every page.</p>
+      <ErrorNotice message={error} />
 
       {!file && (
         <div
@@ -213,54 +110,29 @@ const blob = new Blob([new Uint8Array(pdfBytes)], { type: "application/pdf" });
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           
           {/* Left: Scrollable Preview of ALL Pages */}
-          <div className="lg:col-span-2 bg-gray-100 p-4 rounded-xl border border-gray-200 flex flex-col items-center space-y-6 max-h-[80vh] overflow-y-auto">
-            {isRendering && (
-              <div className="flex flex-col items-center justify-center py-20 text-gray-500">
-                <Loader2 className="w-8 h-8 animate-spin mb-2" />
-                <p>Rendering all pages...</p>
-              </div>
-            )}
+          <div className="lg:col-span-2 min-w-0 bg-gray-100 p-4 rounded-xl border border-gray-200 flex flex-col items-center space-y-6 max-h-[80vh] overflow-y-auto">
+            <LoadingPages progress={loading} />
 
-            {previews.map((src, index) => (
-              <div key={index} className="flex flex-col items-center space-y-2">
+            {previews.map((page, index) => (
+              <div key={index} className="flex flex-col items-center space-y-2 w-full">
                 <span className="text-xs font-bold text-gray-500 uppercase tracking-wider">
                   Page {index + 1}
                 </span>
-                
-                <div
-                  ref={index === 0 ? containerRef : null} // Only attach drag ref to Page 1
-                  className="relative bg-white shadow-lg"
-                  style={{ width: canvasSize.width, height: canvasSize.height }}
-                >
-                  <img
-                    src={src}
-                    alt={`Page ${index + 1}`}
-                    className="absolute top-0 left-0 w-full h-full object-contain pointer-events-none select-none"
-                    draggable={false}
-                  />
-
-                  {/* Draggable Overlay (Only on Page 1) */}
-                  {index === 0 && (
+                <PageStage width={page.width} height={page.height} src={page.url} label={`Page ${index + 1}`}>
+                  {index + 1 >= startPage && (
                     <div
-                      onMouseDown={handleMouseDown}
-                      className={`absolute cursor-grab active:cursor-grabbing flex items-center justify-center select-none bg-white/80 border border-dashed border-indigo-500 rounded px-2 py-1 ${
-                        isDragging ? "opacity-90 border-solid shadow-md" : ""
-                      }`}
-                      style={{
-                        left: numberPos.x,
-                        top: numberPos.y,
-                        fontSize: `${fontSize}px`,
-                        fontWeight: "normal",
-                        fontFamily: "Helvetica, Arial, sans-serif",
-                        color: "#111",
-                        whiteSpace: "nowrap",
-                      }}
+                      {...handlers}
+                      role="button"
+                      tabIndex={0}
+                      aria-label="Page number. Drag it, or use the arrow keys, to move it."
+                      className="absolute cursor-grab active:cursor-grabbing touch-none select-none outline-dashed outline-1 outline-offset-4 outline-indigo-500"
+                      style={numberStyle}
                     >
-                      {getSampleText()}
-                      <Move className="w-3 h-3 ml-1 opacity-50" />
+                      {formatPageNumber(format, index + 1, previews.length)}
+                      <Move className="w-3 h-3 absolute left-full top-1/2 -translate-y-1/2 ml-2 opacity-50" />
                     </div>
                   )}
-                </div>
+                </PageStage>
               </div>
             ))}
           </div>
@@ -278,7 +150,7 @@ const blob = new Blob([new Uint8Array(pdfBytes)], { type: "application/pdf" });
               </label>
               <select 
                 value={format} 
-                onChange={(e) => setFormat(e.target.value as any)}
+                onChange={(e) => setFormat(e.target.value as NumberFormat)}
                 className="w-full p-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500"
               >
                 <option value="number">1, 2, 3...</option>
@@ -293,7 +165,7 @@ const blob = new Blob([new Uint8Array(pdfBytes)], { type: "application/pdf" });
             </div>
 
             <div className="space-y-2">
-              <label className="text-sm font-medium text-gray-700">Start at Page</label>
+              <label className="text-sm font-medium text-gray-700">First page to number</label>
               <input 
                 type="number" 
                 min="1" 
@@ -305,12 +177,13 @@ const blob = new Blob([new Uint8Array(pdfBytes)], { type: "application/pdf" });
 
             <button
               onClick={handleAddNumbers}
-              disabled={isProcessing || isRendering}
+              disabled={isProcessing || previews.length === 0}
               className="w-full flex items-center justify-center space-x-2 bg-indigo-600 hover:bg-indigo-700 disabled:bg-gray-300 text-white font-semibold py-3 rounded-lg transition-all shadow-md mt-4"
             >
               {isProcessing ? <Loader2 className="w-5 h-5 animate-spin" /> : <Download className="w-5 h-5" />}
               <span>{isProcessing ? "Processing..." : "Add Page Numbers"}</span>
             </button>
+            <button onClick={reset} className="w-full text-sm text-indigo-600 hover:underline">Choose another file</button>
           </div>
         </div>
       )}

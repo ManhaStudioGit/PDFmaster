@@ -1,12 +1,18 @@
 "use client";
 
-import { useState, useCallback, useRef, useEffect } from "react";
+import { useState, useCallback } from "react";
 import { useDropzone } from "react-dropzone";
-import { PDFDocument, StandardFonts, rgb, degrees } from "pdf-lib";
-import * as pdfjsLib from "pdfjs-dist";
 import { Upload, Download, Loader2, Droplets, Type, Move } from "lucide-react";
+import ErrorNotice from "../components/ErrorNotice";
+import PageStage from "../components/PageStage";
+import { loadForSaving, pdfBlob, rasterizeText } from "../lib/browser";
+import { NOT_A_PDF, SAVE_FAILED, describeError } from "../lib/pdfErrors";
+import { openPdf, renderPage, type PagePreview } from "../lib/pdfjs";
+import { WATERMARK_COLOR, addWatermark } from "../lib/pdf/stamps.ts";
+import { LINE_HEIGHT } from "../lib/pdf/text.ts";
+import { useDownload } from "../lib/useDownload";
+import { useStampPosition } from "../lib/useStampPosition";
 
-pdfjsLib.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@${pdfjsLib.version}/build/pdf.worker.min.mjs`;
 
 export default function WatermarkPDF() {
   const [file, setFile] = useState<File | null>(null);
@@ -16,144 +22,71 @@ export default function WatermarkPDF() {
   const [rotation, setRotation] = useState(-45);
 
   const [isProcessing, setIsProcessing] = useState(false);
-  const [downloadUrl, setDownloadUrl] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [downloadUrl, setDownload] = useDownload();
+  const [preview, setPreview] = useState<PagePreview | null>(null);
+  const { center, setCenter, handlers } = useStampPosition({ x: 0.5, y: 0.5 });
 
-  // Preview state
-  const [previewImage, setPreviewImage] = useState<string | null>(null);
-  const [canvasSize, setCanvasSize] = useState({ width: 0, height: 0 });
-  const [watermarkPos, setWatermarkPos] = useState({ x: 0, y: 0 });
-
-  // Drag state
-  const [isDragging, setIsDragging] = useState(false);
-  const dragStart = useRef({ x: 0, y: 0 });
-  const posStart = useRef({ x: 0, y: 0 });
-  const containerRef = useRef<HTMLDivElement>(null);
-
-  // Render page 1 to an offscreen canvas -> data URL
-  const renderPreview = async (pdfFile: File) => {
-    const arrayBuffer = await pdfFile.arrayBuffer();
-    const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
-    const page = await pdf.getPage(1);
-    const viewport = page.getViewport({ scale: 1.0 }); // 1 CSS px = 1 PDF point
-    setCanvasSize({ width: viewport.width, height: viewport.height });
-
-    const canvas = document.createElement("canvas");
-    const ctx = canvas.getContext("2d")!;
-    canvas.width = viewport.width;
-    canvas.height = viewport.height;
-    await page.render({ canvas, canvasContext: ctx, viewport }).promise;
-    setPreviewImage(canvas.toDataURL("image/png"));
-
-    // Center the watermark initially
-    setWatermarkPos({ x: viewport.width / 2 - 100, y: viewport.height / 2 - 20 });
-  };
+  const reset = useCallback(() => {
+    setFile(null);
+    setPreview(null);
+    setDownload(null);
+  }, [setDownload]);
 
   const onDrop = useCallback(async (acceptedFiles: File[]) => {
-    if (acceptedFiles.length > 0) {
-      const pdfFile = acceptedFiles[0];
-      setFile(pdfFile);
-      setDownloadUrl(null);
-      setPreviewImage(null);
+    if (acceptedFiles.length === 0) return;
+    const pdfFile = acceptedFiles[0];
+    reset();
+    setError(null);
+    setFile(pdfFile);
+    setCenter({ x: 0.5, y: 0.5 });
+    try {
+      const pdf = await openPdf(pdfFile, { forEditing: true });
       try {
-        await renderPreview(pdfFile);
-      } catch (error) {
-        console.error("Preview error:", error);
+        const { width, height, canvas } = await renderPage(pdf, 1, 1);
+        setPreview({ width, height, url: canvas.toDataURL("image/png") });
+      } finally {
+        await pdf.loadingTask.destroy();
       }
+    } catch (err) {
+      reset();
+      setError(describeError(err, "This PDF couldn't be opened. Try another copy of the file."));
     }
-  }, []);
+  }, [reset, setCenter]);
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     onDrop,
+    onDropRejected: () => setError(NOT_A_PDF),
     accept: { "application/pdf": [".pdf"] },
     maxFiles: 1,
   });
 
-  // --- Dragging ---
-  const handleMouseDown = (e: React.MouseEvent) => {
-    e.preventDefault();
-    setIsDragging(true);
-    dragStart.current = { x: e.clientX, y: e.clientY };
-    posStart.current = { ...watermarkPos };
-  };
-
-  useEffect(() => {
-    const handleMouseMove = (e: MouseEvent) => {
-      if (!isDragging || !containerRef.current) return;
-      const dx = e.clientX - dragStart.current.x;
-      const dy = e.clientY - dragStart.current.y;
-      let newX = posStart.current.x + dx;
-      let newY = posStart.current.y + dy;
-      const container = containerRef.current;
-      const maxX = container.offsetWidth - 150;
-      const maxY = container.offsetHeight - 30;
-      newX = Math.max(0, Math.min(newX, maxX));
-      newY = Math.max(0, Math.min(newY, maxY));
-      setWatermarkPos({ x: newX, y: newY });
-    };
-    const handleMouseUp = () => setIsDragging(false);
-    if (isDragging) {
-      window.addEventListener("mousemove", handleMouseMove);
-      window.addEventListener("mouseup", handleMouseUp);
-      document.body.style.cursor = "grabbing";
-      document.body.style.userSelect = "none";
-    } else {
-      document.body.style.cursor = "";
-      document.body.style.userSelect = "";
-    }
-    return () => {
-      window.removeEventListener("mousemove", handleMouseMove);
-      window.removeEventListener("mouseup", handleMouseUp);
-    };
-  }, [isDragging]);
-
-  // --- Save ---
   const handleWatermark = async () => {
-    if (!file || !watermarkText) return;
+    if (!file || !watermarkText.trim()) return;
     setIsProcessing(true);
-    setDownloadUrl(null);
+    setError(null);
+    setDownload(null);
     try {
-      const fileBuffer = await file.arrayBuffer();
-      const pdfDoc = await PDFDocument.load(fileBuffer);
-      const font = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
-      const pages = pdfDoc.getPages();
-      const grayValue = 1 - opacity * 0.8;
-      const textColor = rgb(grayValue, grayValue, grayValue);
-      const textHeight = font.heightAtSize(fontSize);
-      const scale = 1.0;
-      for (const page of pages) {
-        const { height: pageHeight } = page.getSize();
-        const pdfX = watermarkPos.x / scale;
-        const pdfY = pageHeight - watermarkPos.y / scale - textHeight;
-        page.drawText(watermarkText, {
-          x: pdfX,
-          y: pdfY,
-          size: fontSize,
-          font,
-          color: textColor,
-          rotate: degrees(rotation),
-        });
-      }
-      const pdfBytes = await pdfDoc.save();
-      const blob = new Blob([new Uint8Array(pdfBytes)], { type: "application/pdf" });
-      setDownloadUrl(URL.createObjectURL(blob));
-    } catch (error) {
-      console.error("Error adding watermark:", error);
-      alert("Failed to add watermark.");
+      const source = await loadForSaving(file);
+      setDownload(pdfBlob(await addWatermark(source, {
+        text: watermarkText,
+        size: fontSize,
+        opacity,
+        radians: (rotation * Math.PI) / 180,
+        center,
+      }, rasterizeText)));
+    } catch (err) {
+      setError(describeError(err, SAVE_FAILED));
     } finally {
       setIsProcessing(false);
     }
   };
 
-  const reset = () => {
-    setFile(null);
-    setDownloadUrl(null);
-    setPreviewImage(null);
-  };
-
   return (
     <div className="max-w-5xl mx-auto p-6 space-y-6">
       <h1 className="text-3xl font-bold text-center text-gray-800">Watermark PDF</h1>
-      <p className="text-center text-gray-500">Drag the watermark to position it perfectly on your PDF.</p>
+      <p className="text-center text-gray-500">Drag the watermark to position it. It is added to every page.</p>
+      <ErrorNotice message={error} />
 
       {!file && (
         <div
@@ -173,45 +106,32 @@ export default function WatermarkPDF() {
       {file && !downloadUrl && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Preview */}
-          <div className="lg:col-span-2 bg-gray-100 p-4 rounded-xl border border-gray-200 flex justify-center overflow-auto min-h-[400px]">
-            <div
-              ref={containerRef}
-              className="relative bg-white shadow-lg"
-              style={{ width: canvasSize.width, height: canvasSize.height }}
-            >
-              {previewImage && (
-                <img
-                  src={previewImage}
-                  alt="PDF page preview"
-                  className="absolute top-0 left-0 w-full h-full object-contain pointer-events-none select-none"
-                  draggable={false}
-                />
-              )}
-
-              {/* Draggable watermark overlay */}
-              <div
-                onMouseDown={handleMouseDown}
-                className={`absolute cursor-grab active:cursor-grabbing flex items-center justify-center select-none ${
-                  isDragging ? "opacity-80" : ""
-                }`}
-                style={{
-                  left: watermarkPos.x,
-                  top: watermarkPos.y,
-                  transform: `rotate(${rotation}deg)`,
-                  opacity: opacity,
-                  color: "#333",
-                  fontSize: `${fontSize * 0.5}px`,
-                  fontWeight: "bold",
-                  fontFamily: "Helvetica, Arial, sans-serif",
-                  whiteSpace: "nowrap",
-                  border: isDragging ? "1px dashed #6366f1" : "1px dashed transparent",
-                  padding: "4px",
-                }}
-              >
-                {watermarkText || "Watermark"}
-                <Move className="w-3 h-3 ml-1 opacity-50" />
-              </div>
-            </div>
+          <div className="lg:col-span-2 min-w-0 bg-gray-100 p-4 rounded-xl border border-gray-200 flex justify-center overflow-auto min-h-[400px]">
+            {preview ? (
+              <PageStage width={preview.width} height={preview.height} src={preview.url} label="First page" style={{ overflow: "hidden" }}>
+                <div
+                  {...handlers}
+                  role="button"
+                  tabIndex={0}
+                  aria-label="Watermark. Drag it, or use the arrow keys, to move it."
+                  className="absolute cursor-grab active:cursor-grabbing touch-none select-none outline-dashed outline-1 outline-transparent hover:outline-indigo-500 focus:outline-indigo-500"
+                  style={{
+                    left: `${center.x * 100}%`,
+                    top: `${center.y * 100}%`,
+                    transform: `translate(-50%, -50%) rotate(${rotation}deg)`,
+                    opacity,
+                    color: WATERMARK_COLOR,
+                    font: `bold ${fontSize}px/${LINE_HEIGHT} Helvetica, Arial, sans-serif`,
+                    whiteSpace: "nowrap",
+                  }}
+                >
+                  {watermarkText || "Watermark"}
+                  <Move className="w-3 h-3 absolute left-full top-1/2" />
+                </div>
+              </PageStage>
+            ) : (
+              <Loader2 className="w-8 h-8 animate-spin text-gray-400 self-center" aria-label="Opening your PDF" />
+            )}
           </div>
 
           {/* Settings */}
@@ -248,12 +168,13 @@ export default function WatermarkPDF() {
 
             <button
               onClick={handleWatermark}
-              disabled={isProcessing || !watermarkText}
+              disabled={isProcessing || !preview || !watermarkText.trim()}
               className="w-full flex items-center justify-center space-x-2 bg-indigo-600 hover:bg-indigo-700 disabled:bg-gray-300 text-white font-semibold py-3 rounded-lg transition-all shadow-md mt-4"
             >
               {isProcessing ? <Loader2 className="w-5 h-5 animate-spin" /> : <Download className="w-5 h-5" />}
               <span>{isProcessing ? "Processing..." : "Apply Watermark"}</span>
             </button>
+            <button onClick={reset} className="w-full text-sm text-indigo-600 hover:underline">Choose another file</button>
           </div>
         </div>
       )}

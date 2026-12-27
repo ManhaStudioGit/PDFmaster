@@ -2,8 +2,6 @@
 
 import { useState, useCallback } from "react";
 import { useDropzone } from "react-dropzone";
-import { PDFDocument } from "pdf-lib";
-import * as pdfjsLib from "pdfjs-dist";
 import {
   DndContext,
   closestCenter,
@@ -19,10 +17,13 @@ import {
   arrayMove,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { Upload, Download, Loader2, Check, Square, CheckSquare, Trash2 } from "lucide-react";
-
-// Use the local worker we set up earlier
-   pdfjsLib.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@${pdfjsLib.version}/build/pdf.worker.min.mjs`;
+import { Upload, Download, Loader2, Check, Square, CheckSquare, Scissors } from "lucide-react";
+import ErrorNotice from "../components/ErrorNotice";
+import { loadForSaving, pdfBlob } from "../lib/browser";
+import { NOT_A_PDF, SAVE_FAILED, describeError } from "../lib/pdfErrors";
+import { renderPreviews } from "../lib/pdfjs";
+import { extractPages } from "../lib/pdf/pages.ts";
+import { useDownload } from "../lib/useDownload";
 
 type PageItem = {
   id: string;
@@ -110,72 +111,65 @@ export default function SplitPDF() {
   const [pages, setPages] = useState<PageItem[]>([]);
   const [thumbProgress, setThumbProgress] = useState({ current: 0, total: 0 });
   const [isProcessing, setIsProcessing] = useState(false);
-  const [mergeProgress, setMergeProgress] = useState(0);
-  const [downloadUrl, setDownloadUrl] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [downloadUrl, setDownload] = useDownload();
 
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }));
 
-  // Generate thumbnails for ALL pages
-  const generateThumbnails = async (file: File) => {
-    const arrayBuffer = await file.arrayBuffer();
-    const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
-    const totalPages = pdf.numPages;
-    
-    setThumbProgress({ current: 0, total: totalPages });
-    const newPages: PageItem[] = [];
-
-    for (let i = 1; i <= totalPages; i++) {
-      const page = await pdf.getPage(i);
-      // Use a smaller scale (0.3) to prevent browser freezing on large PDFs
-      const viewport = page.getViewport({ scale: 0.3 });
-      const canvas = document.createElement("canvas");
-      const context = canvas.getContext("2d")!;
-      canvas.height = viewport.height;
-      canvas.width = viewport.width;
-
-      await page.render({ canvas, canvasContext: context, viewport }).promise;
-      const thumbnail = canvas.toDataURL("image/jpeg", 0.6);
-
-      newPages.push({
-        id: `page-${i}`,
-        originalIndex: i - 1,
-        thumbnail,
-        isSelected: true, // All pages selected by default
-      });
-
-      setThumbProgress({ current: i, total: totalPages });
-    }
-
-    setPages(newPages);
-  };
+  const reset = useCallback(() => {
+    setFile(null);
+    setPages([]);
+    setThumbProgress({ current: 0, total: 0 });
+    setDownload(null);
+  }, [setDownload]);
 
   const onDrop = useCallback(async (acceptedFiles: File[]) => {
-    if (acceptedFiles.length > 0) {
-      const pdfFile = acceptedFiles[0];
-      setFile(pdfFile);
-      setDownloadUrl(null);
-      setPages([]); // Clear previous
-      await generateThumbnails(pdfFile);
+    if (acceptedFiles.length === 0) return;
+    const pdfFile = acceptedFiles[0];
+    reset();
+    setError(null);
+    setFile(pdfFile);
+    try {
+      // A small scale keeps large PDFs from freezing the browser
+      const previews = await renderPreviews(pdfFile, {
+        scale: 0.3, jpegQuality: 0.6, forEditing: true, onProgress: setThumbProgress,
+      });
+      setPages(previews.map((preview, index) => ({
+        id: `page-${index + 1}`,
+        originalIndex: index,
+        thumbnail: preview.url,
+        isSelected: true, // All pages selected by default
+      })));
+    } catch (err) {
+      reset();
+      setError(describeError(err, "This PDF couldn't be opened. Try another copy of the file."));
     }
-  }, []);
+  }, [reset]);
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     onDrop,
+    onDropRejected: () => setError(NOT_A_PDF),
     accept: { "application/pdf": [".pdf"] },
     maxFiles: 1, // Only allow 1 file for splitting
   });
 
-  const togglePage = (id: string) => {
-    setPages((prev) => prev.map((p) => (p.id === id ? { ...p, isSelected: !p.isSelected } : p)));
+  // Any change makes the finished file out of date, so it is cleared
+  const changePages = (update: (pages: PageItem[]) => PageItem[]) => {
+    setPages(update);
+    setDownload(null);
   };
 
-  const selectAll = () => setPages((prev) => prev.map((p) => ({ ...p, isSelected: true })));
-  const deselectAll = () => setPages((prev) => prev.map((p) => ({ ...p, isSelected: false })));
+  const togglePage = (id: string) => {
+    changePages((prev) => prev.map((p) => (p.id === id ? { ...p, isSelected: !p.isSelected } : p)));
+  };
+
+  const selectAll = () => changePages((prev) => prev.map((p) => ({ ...p, isSelected: true })));
+  const deselectAll = () => changePages((prev) => prev.map((p) => ({ ...p, isSelected: false })));
 
   const handleDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
     if (over && active.id !== over.id) {
-      setPages((prev) => {
+      changePages((prev) => {
         const oldIndex = prev.findIndex((p) => p.id === active.id);
         const newIndex = prev.findIndex((p) => p.id === over.id);
         return arrayMove(prev, oldIndex, newIndex);
@@ -185,35 +179,16 @@ export default function SplitPDF() {
 
   const handleSplit = async () => {
     const selectedPages = pages.filter((p) => p.isSelected);
-    if (selectedPages.length === 0) {
-      alert("Please select at least one page to extract.");
-      return;
-    }
+    if (!file || selectedPages.length === 0) return;
 
     setIsProcessing(true);
-    setMergeProgress(0);
-    setDownloadUrl(null);
-
+    setError(null);
+    setDownload(null);
     try {
-      const fileBuffer = await file!.arrayBuffer();
-      const srcDoc = await PDFDocument.load(fileBuffer);
-      const newDoc = await PDFDocument.create();
-
-      const total = selectedPages.length;
-      for (let i = 0; i < total; i++) {
-        const pageIndex = selectedPages[i].originalIndex;
-        const [copiedPage] = await newDoc.copyPages(srcDoc, [pageIndex]);
-        newDoc.addPage(copiedPage);
-        setMergeProgress(Math.round(((i + 1) / total) * 100));
-      }
-
-      const pdfBytes = await newDoc.save();
-const blob = new Blob([new Uint8Array(pdfBytes)], { type: "application/pdf" });
-      const url = URL.createObjectURL(blob);
-      setDownloadUrl(url);
-    } catch (error) {
-      console.error("Error splitting PDF:", error);
-      alert("Failed to split PDF.");
+      const source = await loadForSaving(file);
+      setDownload(pdfBlob(await extractPages(source, selectedPages.map((p) => p.originalIndex))));
+    } catch (err) {
+      setError(describeError(err, SAVE_FAILED));
     } finally {
       setIsProcessing(false);
     }
@@ -225,8 +200,9 @@ const blob = new Blob([new Uint8Array(pdfBytes)], { type: "application/pdf" });
     <div className="max-w-5xl mx-auto p-6 space-y-6">
       <h1 className="text-3xl font-bold text-center text-gray-800">Split PDF</h1>
       <p className="text-center text-gray-500">
-        Select the pages you want to keep, drag to reorder, and download.
+        Select the pages you want to keep, drag to reorder, and download them as one new PDF.
       </p>
+      <ErrorNotice message={error} />
 
       {/* Dropzone */}
       {!file && (
@@ -284,20 +260,8 @@ const blob = new Blob([new Uint8Array(pdfBytes)], { type: "application/pdf" });
         </div>
       )}
 
-      {/* Merge Progress Bar */}
-      {isProcessing && (
-        <div className="space-y-2">
-          <div className="flex justify-between text-sm text-gray-600">
-            <span>Extracting pages...</span>
-            <span>{mergeProgress}%</span>
-          </div>
-          <div className="w-full bg-gray-200 rounded-full h-3 overflow-hidden">
-            <div className="bg-blue-600 h-3 rounded-full transition-all duration-300" style={{ width: `${mergeProgress}%` }} />
-          </div>
-        </div>
-      )}
-
       {/* Action Buttons */}
+      {pages.length > 0 && (
       <div className="flex flex-col items-center space-y-4">
         {!downloadUrl ? (
           <button
@@ -312,8 +276,8 @@ const blob = new Blob([new Uint8Array(pdfBytes)], { type: "application/pdf" });
               </>
             ) : (
               <>
-                <Trash2 className="w-5 h-5" />
-                <span>Split PDF ({selectedCount} pages)</span>
+                <Scissors className="w-5 h-5" />
+                <span>Split PDF ({selectedCount} {selectedCount === 1 ? "page" : "pages"})</span>
               </>
             )}
           </button>
@@ -327,7 +291,9 @@ const blob = new Blob([new Uint8Array(pdfBytes)], { type: "application/pdf" });
             <span>Download Split PDF</span>
           </a>
         )}
+        <button onClick={reset} className="text-sm text-blue-600 hover:underline">Choose another file</button>
       </div>
+      )}
     </div>
   );
 }

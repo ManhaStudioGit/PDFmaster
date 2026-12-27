@@ -2,13 +2,13 @@
 
 import { useState, useCallback } from "react";
 import { useDropzone } from "react-dropzone";
-import * as pdfjsLib from "pdfjs-dist";
 import JSZip from "jszip";
 import { saveAs } from "file-saver";
 import { Upload, Download, Loader2, Image as ImageIcon, Archive } from "lucide-react";
+import ErrorNotice from "../components/ErrorNotice";
+import { NOT_A_PDF, describeError } from "../lib/pdfErrors";
+import { renderPreviews } from "../lib/pdfjs";
 
-// Use the same reliable CDN worker
-pdfjsLib.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@${pdfjsLib.version}/build/pdf.worker.min.mjs`;
 
 type ImagePage = {
   id: number;
@@ -23,58 +23,36 @@ export default function PdfToJpg() {
   const [isProcessing, setIsProcessing] = useState(false);
   const [isZipping, setIsZipping] = useState(false);
 
+  const [error, setError] = useState<string | null>(null);
+
   const onDrop = useCallback(async (acceptedFiles: File[]) => {
     if (acceptedFiles.length > 0) {
       const pdfFile = acceptedFiles[0];
       setFile(pdfFile);
       setImages([]);
+      setError(null);
       setIsProcessing(true);
-      setProgress({ current: 0, total: 0 });
-
       try {
-        const arrayBuffer = await pdfFile.arrayBuffer();
-        const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
-        const totalPages = pdf.numPages;
-        
-        setProgress({ current: 0, total: totalPages });
-        const newImages: ImagePage[] = [];
-
-        // Render each page to a high-quality JPG
-        for (let i = 1; i <= totalPages; i++) {
-          const page = await pdf.getPage(i);
-          // Scale 2.0 for high resolution (good quality for printing/screens)
-          const viewport = page.getViewport({ scale: 2.0 });
-          const canvas = document.createElement("canvas");
-          const context = canvas.getContext("2d")!;
-          canvas.height = viewport.height;
-          canvas.width = viewport.width;
-
-          await page.render({ canvas, canvasContext: context, viewport }).promise;
-          
-          // Convert to high-quality JPEG
-          const dataUrl = canvas.toDataURL("image/jpeg", 0.9);
-          
-          newImages.push({
-            id: i,
-            dataUrl,
-            fileName: `page-${i}.jpg`,
-          });
-
-          setProgress({ current: i, total: totalPages });
-        }
-
-        setImages(newImages);
-      } catch (error) {
-        console.error("Error converting PDF:", error);
-        alert("Failed to convert PDF. Please try another file.");
+        // Scale 2.0 for high resolution (good quality for printing/screens)
+        const previews = await renderPreviews(pdfFile, { scale: 2, jpegQuality: 0.9, onProgress: setProgress });
+        setImages(previews.map((preview, index) => ({
+          id: index + 1,
+          dataUrl: preview.url,
+          fileName: `page-${index + 1}.jpg`,
+        })));
+      } catch (err) {
+        setFile(null);
+        setError(describeError(err, "The images couldn't be made. The PDF may be too large for this device."));
       } finally {
         setIsProcessing(false);
+        setProgress({ current: 0, total: 0 });
       }
     }
   }, []);
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     onDrop,
+    onDropRejected: () => setError(NOT_A_PDF),
     accept: { "application/pdf": [".pdf"] },
     maxFiles: 1,
   });
@@ -116,6 +94,7 @@ export default function PdfToJpg() {
       <p className="text-center text-gray-500">
         Convert each page of your PDF into a high-quality JPG image.
       </p>
+      <ErrorNotice message={error} />
 
       {/* Dropzone */}
       {!file && (
@@ -138,7 +117,7 @@ export default function PdfToJpg() {
         <div className="text-center space-y-2">
           <p className="text-sm text-gray-600">Converting pages... {progress.current} / {progress.total}</p>
           <div className="w-full bg-gray-200 rounded-full h-2 overflow-hidden max-w-md mx-auto">
-            <div className="bg-blue-500 h-2 rounded-full transition-all" style={{ width: `${(progress.current / progress.total) * 100}%` }} />
+            <div className="bg-blue-500 h-2 rounded-full transition-all" style={{ width: `${progress.total ? (progress.current / progress.total) * 100 : 0}%` }} />
           </div>
         </div>
       )}

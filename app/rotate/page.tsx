@@ -2,17 +2,18 @@
 
 import { useState, useCallback } from "react";
 import { useDropzone } from "react-dropzone";
-import { PDFDocument, degrees } from "pdf-lib";
-import * as pdfjsLib from "pdfjs-dist";
 import { Upload, Download, Loader2, RotateCw, RotateCcw, RefreshCw } from "lucide-react";
-
-// Use the same reliable CDN worker
-pdfjsLib.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@${pdfjsLib.version}/build/pdf.worker.min.mjs`;
+import ErrorNotice from "../components/ErrorNotice";
+import { loadForSaving, pdfBlob } from "../lib/browser";
+import { NOT_A_PDF, SAVE_FAILED, describeError } from "../lib/pdfErrors";
+import { renderPreviews } from "../lib/pdfjs";
+import { rotatePages } from "../lib/pdf/pages.ts";
+import { useDownload } from "../lib/useDownload";
 
 type PageItem = {
   id: number;
   thumbnail: string | null;
-  rotation: number; // 0, 90, 180, or 270
+  rotation: number; // Added to the rotation the page already has: 0, 90, 180, or 270
 };
 
 export default function RotatePDF() {
@@ -20,59 +21,49 @@ export default function RotatePDF() {
   const [pages, setPages] = useState<PageItem[]>([]);
   const [thumbProgress, setThumbProgress] = useState({ current: 0, total: 0 });
   const [isProcessing, setIsProcessing] = useState(false);
-  const [downloadUrl, setDownloadUrl] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [downloadUrl, setDownload] = useDownload();
 
-  // Generate thumbnails on upload
-  const generateThumbnails = async (file: File) => {
-    const arrayBuffer = await file.arrayBuffer();
-    const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
-    const totalPages = pdf.numPages;
-    
-    setThumbProgress({ current: 0, total: totalPages });
-    const newPages: PageItem[] = [];
-
-    for (let i = 1; i <= totalPages; i++) {
-      const page = await pdf.getPage(i);
-      const viewport = page.getViewport({ scale: 0.3 });
-      const canvas = document.createElement("canvas");
-      const context = canvas.getContext("2d")!;
-      canvas.height = viewport.height;
-      canvas.width = viewport.width;
-
-      await page.render({ canvas, canvasContext: context, viewport }).promise;
-      const thumbnail = canvas.toDataURL("image/jpeg", 0.6);
-
-      newPages.push({
-        id: i,
-        thumbnail,
-        rotation: 0,
-      });
-
-      setThumbProgress({ current: i, total: totalPages });
-    }
-
-    setPages(newPages);
-  };
+  const reset = useCallback(() => {
+    setFile(null);
+    setPages([]);
+    setThumbProgress({ current: 0, total: 0 });
+    setDownload(null);
+  }, [setDownload]);
 
   const onDrop = useCallback(async (acceptedFiles: File[]) => {
-    if (acceptedFiles.length > 0) {
-      const pdfFile = acceptedFiles[0];
-      setFile(pdfFile);
-      setDownloadUrl(null);
-      setPages([]);
-      await generateThumbnails(pdfFile);
+    if (acceptedFiles.length === 0) return;
+    const pdfFile = acceptedFiles[0];
+    reset();
+    setError(null);
+    setFile(pdfFile);
+    try {
+      const previews = await renderPreviews(pdfFile, {
+        scale: 0.3, jpegQuality: 0.6, forEditing: true, onProgress: setThumbProgress,
+      });
+      setPages(previews.map((preview, index) => ({ id: index + 1, thumbnail: preview.url, rotation: 0 })));
+    } catch (err) {
+      reset();
+      setError(describeError(err, "This PDF couldn't be opened. Try another copy of the file."));
     }
-  }, []);
+  }, [reset]);
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     onDrop,
+    onDropRejected: () => setError(NOT_A_PDF),
     accept: { "application/pdf": [".pdf"] },
     maxFiles: 1,
   });
 
+  // Any change makes the finished file out of date, so it is cleared
+  const changePages = (update: (pages: PageItem[]) => PageItem[]) => {
+    setPages(update);
+    setDownload(null);
+  };
+
   // Rotate a single page
   const rotatePage = (id: number, direction: "left" | "right") => {
-    setPages((prev) =>
+    changePages((prev) =>
       prev.map((p) => {
         if (p.id !== id) return p;
         const change = direction === "right" ? 90 : -90;
@@ -87,7 +78,7 @@ export default function RotatePDF() {
 
   // Global controls
   const rotateAll = (direction: "left" | "right") => {
-    setPages((prev) =>
+    changePages((prev) =>
       prev.map((p) => {
         const change = direction === "right" ? 90 : -90;
         let newRotation = p.rotation + change;
@@ -99,34 +90,20 @@ export default function RotatePDF() {
   };
 
   const resetAll = () => {
-    setPages((prev) => prev.map((p) => ({ ...p, rotation: 0 })));
+    changePages((prev) => prev.map((p) => ({ ...p, rotation: 0 })));
   };
 
   // Save the rotated PDF
   const handleSave = async () => {
     if (!file) return;
     setIsProcessing(true);
-    setDownloadUrl(null);
-
+    setError(null);
+    setDownload(null);
     try {
-      const fileBuffer = await file.arrayBuffer();
-      const pdfDoc = await PDFDocument.load(fileBuffer);
-      const pdfPages = pdfDoc.getPages();
-
-      // Apply rotations
-      pages.forEach((pageItem, index) => {
-        if (pageItem.rotation !== 0) {
-          pdfPages[index].setRotation(degrees(pageItem.rotation));
-        }
-      });
-
-      const pdfBytes = await pdfDoc.save();
-const blob = new Blob([new Uint8Array(pdfBytes)], { type: "application/pdf" });
-      const url = URL.createObjectURL(blob);
-      setDownloadUrl(url);
-    } catch (error) {
-      console.error("Error rotating PDF:", error);
-      alert("Failed to rotate PDF.");
+      const source = await loadForSaving(file);
+      setDownload(pdfBlob(await rotatePages(source, pages.map((p) => p.rotation))));
+    } catch (err) {
+      setError(describeError(err, SAVE_FAILED));
     } finally {
       setIsProcessing(false);
     }
@@ -140,6 +117,7 @@ const blob = new Blob([new Uint8Array(pdfBytes)], { type: "application/pdf" });
       <p className="text-center text-gray-500">
         Rotate specific pages or your entire PDF permanently.
       </p>
+      <ErrorNotice message={error} />
 
       {/* Dropzone */}
       {!file && (
@@ -242,6 +220,7 @@ const blob = new Blob([new Uint8Array(pdfBytes)], { type: "application/pdf" });
       )}
 
       {/* Action Buttons */}
+      {pages.length > 0 && (
       <div className="flex flex-col items-center space-y-4 pt-4">
         {!downloadUrl ? (
           <button
@@ -271,7 +250,9 @@ const blob = new Blob([new Uint8Array(pdfBytes)], { type: "application/pdf" });
             <span>Download Rotated PDF</span>
           </a>
         )}
+        <button onClick={reset} className="text-sm text-blue-600 hover:underline">Choose another file</button>
       </div>
+      )}
     </div>
   );
 }
