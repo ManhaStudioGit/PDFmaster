@@ -8,7 +8,7 @@ import FileNameField from "../components/ui/FileNameField";
 import DocumentPane from "../components/workspace/DocumentPane";
 import FinishedView from "../components/workspace/FinishedView";
 import PdfUpload from "../components/workspace/PdfUpload";
-import { ActionBar, PanelTitle, SaveButton, WorkArea, Workspace, secondAction } from "../components/workspace/Workspace";
+import { ActionBar, PanelTitle, SaveButton, WorkArea, secondAction } from "../components/workspace/Workspace";
 import { compressPdf } from "../lib/pagePictures";
 import { count, formatSize, pdfFileName } from "../lib/pageOrder";
 import { findTool } from "../lib/tools";
@@ -51,24 +51,22 @@ export default function CompressPage() {
     const after = saved.finished.blob.size;
     const reduction = Math.round((1 - after / before) * 100);
     return (
-      <Workspace tool={TOOL}>
-        <FinishedView
-          tool={TOOL} {...saved.finished} fileName={fileName} contents={count(pages.length, "page")}
-          pages={pages.slice(0, 3).map((page) => ({ preview: previews[page.id] }))} onBack={saved.clear} onNewFile={pdf.close}
-        >
-          <dl className="flex gap-8 rounded-xl border border-line bg-surface px-5 py-4">
-            {[["Before", formatSize(before)], ["Now", formatSize(after)], ["Saved", reduction < 1 ? "Under 1%" : reduction > 99 ? "Over 99%" : `${reduction}%`]].map(([label, value]) => (
-              <div key={label}>
-                <dt className="text-sm text-muted">{label}</dt>
-                <dd className="font-heading text-xl font-bold tracking-tight">{value}</dd>
-              </div>
-            ))}
-          </dl>
-          <p className="rounded-xl bg-warning-tint px-4 py-3.5 text-sm text-warning">
-            Pages are now pictures, so their text can&apos;t be selected or searched. Keep your original too.
-          </p>
-        </FinishedView>
-      </Workspace>
+      <FinishedView
+        tool={TOOL} {...saved.finished} fileName={fileName} contents={count(pages.length, "page")}
+        pages={pages.slice(0, 3).map((page) => ({ preview: previews[page.id] }))} onBack={saved.clear} onNewFile={pdf.close}
+      >
+        <dl className="flex gap-8 rounded-xl border border-line bg-surface px-5 py-4">
+          {[["Before", formatSize(before)], ["Now", formatSize(after)], ["Saved", reduction < 1 ? "Under 1%" : reduction > 99 ? "Over 99%" : `${reduction}%`]].map(([label, value]) => (
+            <div key={label}>
+              <dt className="text-sm text-muted">{label}</dt>
+              <dd className="font-heading text-xl font-bold tracking-tight">{value}</dd>
+            </div>
+          ))}
+        </dl>
+        <p className="rounded-xl bg-warning-tint px-4 py-3.5 text-sm text-warning">
+          Pages are now pictures, so their text can&apos;t be selected or searched. Keep your original too.
+        </p>
+      </FinishedView>
     );
   }
 
@@ -96,7 +94,7 @@ export default function CompressPage() {
         Text in the new file can&apos;t be selected or searched, and links stop working. Your original does not change.
       </p>
       <FileNameField value={pdf.name} onChange={pdf.setName} />
-      <Button onClick={pdf.close} className="self-start lg:hidden">Use another file</Button>
+      <Button onClick={pdf.close} className="self-start md:hidden">Use another file</Button>
     </>
   );
 

@@ -1,3 +1,4 @@
+import { Check } from "lucide-react";
 import type { PagePreview } from "../../lib/pdfjs";
 
 const A4 = 1 / Math.SQRT2;
@@ -39,7 +40,7 @@ export function PagePicture({ preview, size = preview, ...props }: { preview?: P
       {preview?.url
         // eslint-disable-next-line @next/next/no-img-element
         ? <img src={preview.url} alt="" draggable={false} />
-        : <span className="animate-pulse bg-[#dfe6e5]" />}
+        : <span className="animate-pulse bg-[#eadfdc]" />}
     </PageFrame>
   );
 }
@@ -63,12 +64,11 @@ export function PageSlot({ preview, rotation = 0, children, className = "" }: {
   );
 }
 
-/** The turned corner that marks a chosen page. */
-export function SelectedCorner({ className = "size-[34%] max-h-12 max-w-12" }: { className?: string }) {
+/** The corner that marks a chosen page. It sits in the corner of the card around the page. */
+export function SelectedCorner() {
   return (
-    <svg aria-hidden="true" viewBox="0 0 34 34" className={`absolute right-0 top-0 ${className}`}>
-      <path d="M0 0H34V34Z" fill="var(--ui-brand)" />
-      <path d="M17.5 10.5l4 4 7.5-8" fill="none" stroke="var(--ui-on-brand)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
+    <span aria-hidden className="absolute right-0 top-0 grid size-9 place-items-center rounded-bl-[14px] rounded-tr-[9px] bg-brand text-on-brand lg:size-11">
+      <Check strokeWidth={3} className="size-[18px] lg:size-[22px]" />
+    </span>
   );
 }

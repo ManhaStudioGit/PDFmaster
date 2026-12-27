@@ -8,76 +8,82 @@ html {
    Use these names, never raw colors. */
 :root {
   color-scheme: light;
-  --ui-page: #f6f8f7;
-  --ui-canvas: #e6ebea;
+  --ui-page: #fbf7f5;
+  --ui-canvas: #f1e8e6;
   --ui-surface: #ffffff;
-  --ui-ink: #0c2023;
-  --ui-muted: #4d6064;
-  --ui-line: #d3dcda;
-  --ui-control: #74868a;
-  --ui-brand: #0c6266;
-  --ui-brand-strong: #084a4d;
-  --ui-on-brand: #ffffff;
-  --ui-tint: #d8eeeb;
-  --ui-mark: #b8400f;
+  --ui-ink: #3b0f33;
+  --ui-muted: #6e5466;
+  --ui-line: #e8dcda;
+  --ui-control: #937f8c;
+  --ui-brand: #ff4609;
+  --ui-brand-strong: #ff6a38;
+  --ui-on-brand: #3b0f33;
+  --ui-accent: #b93200;
+  --ui-tint: #ffe8df;
   --ui-success: #17693b;
   --ui-success-tint: #ddf3e5;
-  --ui-warning: #875200;
-  --ui-warning-tint: #fcefd3;
-  --ui-danger: #b3261e;
-  --ui-danger-tint: #fbe5e3;
-  --ui-bar: #0c2023;
-  --ui-shadow: rgba(12,32,35,.16);
+  --ui-warning: #7a5200;
+  --ui-warning-tint: #fbf0cc;
+  --ui-danger: #a3172f;
+  --ui-danger-tint: #fbe3e6;
+  --ui-bar: #3b0f33;
+  --ui-shadow: rgb(59 15 51 / 0.12);
+  --ui-tip: #3b0f33;
+  --ui-on-tip: #ffffff;
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --ui-page: #0c1a1d;
-  --ui-canvas: #071214;
-  --ui-surface: #122427;
-  --ui-ink: #e7efee;
-  --ui-muted: #a0b2b4;
-  --ui-line: #26393d;
-  --ui-control: #71878b;
-  --ui-brand: #62d2c8;
-  --ui-brand-strong: #8be0d8;
-  --ui-on-brand: #06201f;
-  --ui-tint: #143a3c;
-  --ui-mark: #ff9b73;
+  --ui-page: #210a1d;
+  --ui-canvas: #17060f;
+  --ui-surface: #30132a;
+  --ui-ink: #fbf1ee;
+  --ui-muted: #cbb3c2;
+  --ui-line: #4c2843;
+  --ui-control: #9a7d90;
+  --ui-brand: #ff4609;
+  --ui-brand-strong: #ff6a38;
+  --ui-on-brand: #2a0a24;
+  --ui-accent: #ff8a5e;
+  --ui-tint: #5a1f33;
   --ui-success: #7fd6a0;
-  --ui-success-tint: #133222;
-  --ui-warning: #f2c06b;
-  --ui-warning-tint: #36270c;
-  --ui-danger: #ff9f97;
-  --ui-danger-tint: #3e1a17;
-  --ui-bar: #1c3338;
-  --ui-shadow: rgba(0,0,0,.5);
+  --ui-success-tint: #17392a;
+  --ui-warning: #ebcb6b;
+  --ui-warning-tint: #40300f;
+  --ui-danger: #ff9fa8;
+  --ui-danger-tint: #4f1524;
+  --ui-bar: #431a3a;
+  --ui-shadow: rgb(0 0 0 / 0.4);
+  --ui-tip: #fbf1ee;
+  --ui-on-tip: #3b0f33;
 }
 
 /* The same dark values, for people whose device is dark and who didn't choose. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) {
     color-scheme: dark;
-    --ui-page: #0c1a1d;
-    --ui-canvas: #071214;
-    --ui-surface: #122427;
-    --ui-ink: #e7efee;
-    --ui-muted: #a0b2b4;
-    --ui-line: #26393d;
-    --ui-control: #71878b;
-    --ui-brand: #62d2c8;
-    --ui-brand-strong: #8be0d8;
-    --ui-on-brand: #06201f;
-    --ui-tint: #143a3c;
-    --ui-mark: #ff9b73;
+    --ui-page: #210a1d;
+    --ui-canvas: #17060f;
+    --ui-surface: #30132a;
+    --ui-ink: #fbf1ee;
+    --ui-muted: #cbb3c2;
+    --ui-line: #4c2843;
+    --ui-control: #9a7d90;
+    --ui-brand: #ff4609;
+    --ui-brand-strong: #ff6a38;
+    --ui-on-brand: #2a0a24;
+    --ui-accent: #ff8a5e;
+    --ui-tint: #5a1f33;
     --ui-success: #7fd6a0;
-    --ui-success-tint: #133222;
-    --ui-warning: #f2c06b;
-    --ui-warning-tint: #36270c;
-    --ui-danger: #ff9f97;
-    --ui-danger-tint: #3e1a17;
-    --ui-bar: #1c3338;
-    --ui-shadow: rgba(0,0,0,.5);
+    --ui-success-tint: #17392a;
+    --ui-warning: #ebcb6b;
+    --ui-warning-tint: #40300f;
+    --ui-danger: #ff9fa8;
+    --ui-danger-tint: #4f1524;
+    --ui-bar: #431a3a;
+    --ui-shadow: rgb(0 0 0 / 0.4);
+    --ui-tip: #fbf1ee;
+    --ui-on-tip: #3b0f33;
   }
 }
 
@@ -92,8 +98,8 @@ html {
   --color-brand: var(--ui-brand);
   --color-brand-strong: var(--ui-brand-strong);
   --color-on-brand: var(--ui-on-brand);
+  --color-accent: var(--ui-accent);
   --color-tint: var(--ui-tint);
-  --color-mark: var(--ui-mark);
   --color-success: var(--ui-success);
   --color-success-tint: var(--ui-success-tint);
   --color-warning: var(--ui-warning);
@@ -101,21 +107,72 @@ html {
   --color-danger: var(--ui-danger);
   --color-danger-tint: var(--ui-danger-tint);
   --color-bar: var(--ui-bar);
-  /* Always dark, in both themes. */
-  --color-bar-ink: #0c2023;
-  --color-bar-soft: #c4d2d3;
-  --color-bar-muted: #a9bcbe;
-  --color-bar-line: #6f878a;
-  --color-bar-brand: #62d2c8;
-  --color-on-bar-brand: #06201f;
-  --font-heading: var(--font-schibsted), var(--font-inter), sans-serif;
-  --shadow-card: 0 1px 3px var(--ui-shadow), 0 6px 16px var(--ui-shadow);
-  --shadow-float: 0 12px 30px var(--ui-shadow);
+  /* The tips of the magnet when it stands on the page. */
+  --color-tip: var(--ui-tip);
+  --color-on-tip: var(--ui-on-tip);
+  /* The same in both themes, on the plum panels and the footer. */
+  --color-bar-ink: #3b0f33;
+  --color-bar-soft: #ddc8d4;
+  --color-bar-line: #a58a9c;
+  --color-bar-chip: #5e2a53;
+  --color-bar-brand: #ff4609;
+  --color-on-bar-brand: #3b0f33;
+  /* Large headings, from 28 px. Smaller ones use the text font, where a G is easier to read. */
+  --font-display: var(--font-museo), var(--font-outfit), sans-serif;
+  --font-heading: var(--font-outfit), sans-serif;
+  --shadow-card: 0 3px 10px var(--ui-shadow);
+  --shadow-float: 0 10px 26px var(--ui-shadow);
+}
+
+/* The edges of every page of the site line up. */
+@utility page-width {
+  margin-inline: auto;
+  width: 100%;
+  max-width: 1440px;
+  padding-inline: 1rem;
+
+  @variant md {
+    padding-inline: 2rem;
+  }
+
+  @variant lg {
+    padding-inline: 4.5rem;
+  }
+}
+
+@utility page-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 2.5rem;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+
+  @variant md {
+    font-size: 3rem;
+  }
+
+  @variant lg {
+    font-size: 3.75rem;
+  }
+}
+
+@utility section-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.75rem;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+
+  @variant lg {
+    font-size: 2.25rem;
+  }
 }
 
 /* Only inside the pages: the sign-in window marks focus itself. */
 main :focus-visible {
-  outline: 3px solid var(--ui-brand);
+  outline: 3px solid var(--ui-ink);
   outline-offset: 2px;
 }
 
@@ -124,7 +181,7 @@ main .on-bar :focus-visible {
 }
 
 dialog::backdrop {
-  background: rgb(6 20 22 / 0.55);
+  background: rgb(33 10 29 / 0.62);
 }
 
 @media (prefers-reduced-motion: reduce) {

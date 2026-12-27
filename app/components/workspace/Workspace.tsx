@@ -1,13 +1,14 @@
 "use client";
 
-import { Ellipsis, FileText, LoaderCircle, Moon, Redo2, Sun, Undo2, type LucideIcon } from "lucide-react";
-import { useState } from "react";
+import { HardDrive, LoaderCircle, Redo2, SlidersHorizontal, Undo2, type LucideIcon } from "lucide-react";
+import { createContext, use, useState } from "react";
 import Button, { IconButton } from "../ui/Button";
+import Chip from "../ui/Chip";
 import Dialog from "../ui/Dialog";
+import ThemeButton from "../ui/ThemeButton";
 import WorkspaceBar from "./WorkspaceBar";
 import { useUndoKeys } from "../../lib/keyboard";
 import type { Tool } from "../../lib/tools";
-import { useTheme } from "../../lib/useTheme";
 
 export type History = { canUndo: boolean; canRedo: boolean; undo: () => void; redo: () => void };
 
@@ -45,62 +46,62 @@ type WorkAreaProps = {
   saving: boolean;
   /** The few most used settings, kept in view on small screens. */
   quick?: React.ReactNode;
+  /** On small screens the settings follow below the work, and all of it scrolls together. */
+  settingsBelow?: boolean;
   children: React.ReactNode;
 };
+
+/** Opens the settings on small screens, where they are not in view. */
+const OpenOptions = createContext<(() => void) | null>(null);
 
 const nothing = () => {};
 const NO_HISTORY: History = { canUndo: false, canRedo: false, undo: nothing, redo: nothing };
 
 /** The frame while pages are being arranged: panes, settings and the action bar. */
-export function WorkArea({ tool, history, settings, actions, saving, quick, children }: WorkAreaProps) {
+export function WorkArea({ tool, history, settings, actions, saving, quick, settingsBelow = false, children }: WorkAreaProps) {
   const [optionsOpen, setOptionsOpen] = useState(false);
-  const { theme, toggle } = useTheme();
   useUndoKeys(history ?? NO_HISTORY, history !== undefined && !saving);
 
   return (
-    <Workspace
-      tool={tool}
-      barButtons={(
-        <div className="flex lg:hidden" inert={saving}>
-          {history && <IconButton label="Undo" icon={Undo2} disabled={!history.canUndo} onClick={history.undo} />}
-          <IconButton label="Options" icon={Ellipsis} aria-haspopup="dialog" onClick={() => setOptionsOpen(true)} />
-        </div>
+    <Workspace tool={tool} barButtons={history && <div inert={saving} className="flex"><HistoryButtons history={history} /></div>}>
+      {settingsBelow && (
+        <div className="flex-none border-b border-line bg-surface px-4 py-2.5 md:hidden"><Chip kind="success" icon={HardDrive}>On your device</Chip></div>
       )}
-    >
-      <div inert={saving} className="relative flex min-h-0 flex-1">
+      <div inert={saving} className={`relative flex min-h-0 flex-1 ${settingsBelow ? "max-md:flex-col max-md:overflow-y-auto" : ""}`}>
         {children}
-        <aside aria-label="Settings" className="hidden w-[308px] flex-none flex-col gap-6 overflow-y-auto border-l border-line bg-surface p-6 lg:flex">
+        <aside
+          aria-label="Settings"
+          className={`w-[292px] flex-none flex-col gap-6 overflow-y-auto border-l border-line bg-surface p-6 md:flex lg:w-[324px] ${settingsBelow ? "flex max-md:w-full max-md:overflow-visible max-md:border-0 max-md:px-4" : "hidden"}`}
+        >
           {settings}
         </aside>
       </div>
-      {quick && <section aria-label="Quick settings" inert={saving} className="flex flex-none flex-col gap-3 border-t border-line bg-surface px-4 py-3 lg:hidden">{quick}</section>}
-      {actions}
+      {quick && <section aria-label="Quick settings" inert={saving} className="flex flex-none flex-col gap-3 border-t border-line bg-surface px-4 py-3 md:hidden">{quick}</section>}
+      <OpenOptions value={settingsBelow || saving ? null : () => setOptionsOpen(true)}>{actions}</OpenOptions>
       <Dialog title="Options" shape="sheet" open={optionsOpen} onClose={() => setOptionsOpen(false)}>
         <div className="flex flex-col gap-6">
           {settings}
-          <div className="flex flex-wrap gap-2 border-t border-line pt-5">
-            {history && <Button icon={Redo2} disabled={!history.canRedo} onClick={history.redo}>Redo</Button>}
-            <Button icon={theme === "dark" ? Sun : Moon} onClick={toggle}>{theme === "dark" ? "Light colors" : "Dark colors"}</Button>
-          </div>
+          <div className="border-t border-line pt-5"><ThemeButton /></div>
         </div>
       </Dialog>
     </Workspace>
   );
 }
 
-/** Always visible: which file, what will happen, and one main action. */
-export function ActionBar({ name, detail, children }: { name: string; detail: string; children: React.ReactNode }) {
+/** Always visible: what will happen, and one main action. */
+export function ActionBar({ name, detail, children }: { name: string; detail: React.ReactNode; children: React.ReactNode }) {
+  const openOptions = use(OpenOptions);
   return (
     <section
       aria-label="Actions"
-      className="on-bar flex flex-none flex-col gap-3 bg-bar px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3.5 text-white lg:h-[76px] lg:flex-row lg:items-center lg:gap-5 lg:py-0 lg:pl-6 lg:pr-5"
+      className="on-bar flex flex-none flex-col gap-2 bg-bar px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3 text-white md:h-20 md:flex-row md:items-center md:gap-3.5 md:px-6 md:py-0"
     >
-      <div className="flex min-w-0 items-center gap-3 lg:flex-1">
-        <FileText aria-hidden className="hidden size-6 flex-none text-bar-brand lg:block" />
-        <div className="flex min-w-0 flex-1 items-baseline justify-between gap-4 lg:block">
-          <p className="truncate text-sm text-bar-muted lg:text-[15px] lg:font-semibold lg:text-white">{name}</p>
-          <p role="status" className="flex-none text-sm font-semibold lg:font-normal lg:text-bar-muted">{detail}</p>
+      <div className="flex min-h-8 min-w-0 items-center gap-2 md:flex-1">
+        <div className="flex min-w-0 flex-1 items-baseline justify-between gap-4 md:block">
+          <p className="truncate font-semibold">{name}</p>
+          <p role="status" className="flex-none text-sm text-bar-soft">{detail}</p>
         </div>
+        {openOptions && <IconButton label="Options" icon={SlidersHorizontal} aria-haspopup="dialog" onClick={openOptions} className="-mr-2 hover:bg-white/10 md:hidden" />}
       </div>
       <div className="flex gap-3">{children}</div>
     </section>
@@ -127,12 +128,12 @@ export function SaveButton({ icon, saving, progress, disabled = false, onClick, 
   );
 }
 
-export const mainAction = "min-h-[54px] flex-1 px-3 lg:px-6 text-[17px] lg:min-h-12 lg:flex-none lg:text-base";
+export const mainAction = "min-h-[54px] flex-1 px-3 text-[17px] md:min-h-[52px] md:flex-none md:px-6";
 /** A second action, which small screens keep in the options sheet. */
-export const secondAction = "max-lg:hidden lg:min-h-12";
+export const secondAction = "max-md:hidden";
 
 export function PanelTitle({ children }: { children: React.ReactNode }) {
-  return <h2 className="font-heading text-[17px] font-bold tracking-tight">{children}</h2>;
+  return <h2 className="font-heading text-lg font-bold leading-tight tracking-tight">{children}</h2>;
 }
 
 /** The row of controls above the document. */
@@ -145,6 +146,40 @@ export function FloatingTools({ label, children }: { label: string; children: Re
   return (
     <div role="toolbar" aria-label={label} className="pointer-events-auto flex max-w-full gap-0.5 overflow-x-auto rounded-[14px] border border-line bg-surface p-1.5 shadow-float">
       {children}
+    </div>
+  );
+}
+
+/** What will be done to which pages, above the grid. */
+export function PageTools({ label, title, children }: { label: string; title: string; children: React.ReactNode }) {
+  return (
+    <div className="flex flex-none justify-center px-4 pb-1 pt-4 lg:px-7 lg:pt-6">
+      <div role="toolbar" aria-label={label} className="flex min-w-0 max-w-full items-center gap-0.5 rounded-[14px] border border-line bg-surface p-1.5 pl-3 max-md:w-full lg:pl-[18px]">
+        <p role="status" className="mr-1 min-w-0 flex-1 truncate font-semibold lg:mr-3">{title}</p>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/** A button in `PageTools`. Its words show where there is room. */
+export function PageToolButton({ icon: Icon, label, ...props }: { icon: LucideIcon; label: string } & Omit<React.ComponentProps<"button">, "children">) {
+  return (
+    <button
+      type="button" aria-label={label} title={label} {...props}
+      className="flex min-h-11 min-w-11 flex-none items-center justify-center gap-2 rounded-[10px] font-semibold hover:bg-tint disabled:pointer-events-none disabled:opacity-40 lg:px-3"
+    >
+      <Icon aria-hidden className="size-5 flex-none lg:size-[18px]" /><span className="max-lg:hidden">{label}</span>
+    </button>
+  );
+}
+
+/** One line of "Your new PDF". */
+export function Fact({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="flex justify-between gap-3 border-b border-line py-3">
+      <dt className="text-muted">{label}</dt>
+      <dd className="text-right font-semibold">{children}</dd>
     </div>
   );
 }

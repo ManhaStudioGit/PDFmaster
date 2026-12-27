@@ -14,7 +14,7 @@ import DocumentPane from "../components/workspace/DocumentPane";
 import FinishedView from "../components/workspace/FinishedView";
 import LimitDialog, { FreeFilesNote } from "../components/workspace/LimitDialog";
 import PdfUpload from "../components/workspace/PdfUpload";
-import { ActionBar, PanelTitle, SaveButton, WorkArea, Workspace, secondAction } from "../components/workspace/Workspace";
+import { ActionBar, PanelTitle, SaveButton, WorkArea, secondAction } from "../components/workspace/Workspace";
 import { loadForSaving } from "../lib/browser";
 import { count, pdfFileName } from "../lib/pageOrder";
 import { dataUrlToBytes } from "../lib/pdf/edit.ts";
@@ -89,15 +89,13 @@ export default function SignPage() {
     // Signed pages first, because those are what the person wants to see.
     const shown = [...pages].sort((a, b) => Number(itemsOn(b).length > 0) - Number(itemsOn(a).length > 0));
     return (
-      <Workspace tool={TOOL}>
-        <FinishedView
-          tool={TOOL} {...saved.finished} fileName={fileName} contents={count(pages.length, "page")}
-          pages={shown.slice(0, 3).map((page) => ({ preview: previews[page.id], overlay: thumbnail(page) }))}
-          onBack={saved.clear} onNewFile={pdf.close}
-        >
-          <p className="text-muted">Your signature was added as a picture. It is not a certificate-based digital signature.</p>
-        </FinishedView>
-      </Workspace>
+      <FinishedView
+        tool={TOOL} {...saved.finished} fileName={fileName} contents={count(pages.length, "page")}
+        pages={shown.slice(0, 3).map((page) => ({ preview: previews[page.id], overlay: thumbnail(page) }))}
+        onBack={saved.clear} onNewFile={pdf.close}
+      >
+        <p className="text-muted">Your signature was added as a picture. It is not a certificate-based digital signature.</p>
+      </FinishedView>
     );
   }
 
@@ -169,7 +167,7 @@ export default function SignPage() {
       </p>
       <FileNameField value={pdf.name} onChange={pdf.setName} />
       <FreeFilesNote />
-      <Button onClick={pdf.close} className="self-start lg:hidden">Use another file</Button>
+      <Button onClick={pdf.close} className="self-start md:hidden">Use another file</Button>
     </>
   );
 
@@ -198,7 +196,7 @@ export default function SignPage() {
       )}
     >
       <DocumentPane
-        pdf={pdf} history={markup.history} onKeyDown={markup.onKeyDown} onPressBeside={clearSelection} thumbnail={thumbnail}
+        pdf={pdf} onKeyDown={markup.onKeyDown} onPressBeside={clearSelection} thumbnail={thumbnail}
         note={(page) => (itemsOn(page).length ? "signed" : "")}
         renderPage={(page, scale) => (
           <PageCanvas

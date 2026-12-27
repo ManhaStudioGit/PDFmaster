@@ -79,18 +79,16 @@ export default function ProtectPage() {
   const baseName = file.name.replace(/\.(pdf|zip)$/i, "");
   if (saved.finished) {
     return (
-      <Workspace tool={TOOL}>
-        <FinishedView
-          tool={TOOL} {...saved.finished} kind={locking ? "locked ZIP" : "PDF"} fileName={`${baseName}${locking ? ".zip" : ".pdf"}`}
-          contents={locking ? "encrypted" : "unlocked"} pages={[]} backLabel="Back" onBack={saved.clear} onNewFile={close}
-        >
-          <p className="text-muted">
-            {locking
-              ? "To open it, people need the password and an unzip app that supports AES encryption. Share the password separately. The name of the PDF can still be seen in the ZIP."
-              : "The password was correct. This is the PDF from the ZIP file."}
-          </p>
-        </FinishedView>
-      </Workspace>
+      <FinishedView
+        tool={TOOL} {...saved.finished} kind={locking ? "locked ZIP" : "PDF"} fileName={`${baseName}${locking ? ".zip" : ".pdf"}`}
+        contents={locking ? "encrypted" : "unlocked"} pages={[]} backLabel="Back" onBack={saved.clear} onNewFile={close}
+      >
+        <p className="text-muted">
+          {locking
+            ? "To open it, people need the password and an unzip app that supports AES encryption. Share the password separately. The name of the PDF can still be seen in the ZIP."
+            : "The password was correct. This is the PDF from the ZIP file."}
+        </p>
+      </FinishedView>
     );
   }
 
@@ -112,14 +110,14 @@ export default function ProtectPage() {
         >
           <h2 className="font-heading text-[26px] font-bold leading-tight tracking-tight">{locking ? "Choose a password" : "Type the password"}</h2>
           <div className="flex items-center gap-3 rounded-xl bg-tint px-4 py-3">
-            <FileText aria-hidden className="size-6 flex-none text-brand" />
+            <FileText aria-hidden className="size-6 flex-none text-accent" />
             <span className="min-w-0 flex-1 truncate font-semibold">{file.name}</span>
             <span className="text-sm text-muted">{formatSize(file.size)}</span>
           </div>
           <Notice messages={errors} />
           <div>
             <label htmlFor={passwordId} className="mb-1.5 block text-sm font-semibold">Password</label>
-            <div className="flex h-12 items-center rounded-[10px] border border-control pl-3.5 pr-0.5 focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-brand">
+            <div className="flex h-12 items-center rounded-[10px] border border-control pl-3.5 pr-0.5 focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-ink">
               <input
                 id={passwordId} type={visible ? "text" : "password"} value={password} onChange={(event) => setPassword(event.target.value)}
                 autoComplete={locking ? "new-password" : "off"} autoCapitalize="none" spellCheck={false}

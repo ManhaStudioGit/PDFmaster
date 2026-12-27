@@ -17,11 +17,11 @@ export const SIGN_IN_STYLE: ComponentProps<typeof ClerkProvider>["appearance"] =
     colorInput: "var(--ui-surface)",
     colorInputForeground: "var(--ui-ink)",
     colorBorder: "var(--ui-control)",
-    colorRing: "var(--ui-brand)",
+    colorRing: "var(--ui-ink)",
     colorDanger: "var(--ui-danger)",
     colorSuccess: "var(--ui-success)",
     colorWarning: "var(--ui-warning)",
-    colorModalBackdrop: "rgb(6 20 22 / 0.55)",
+    colorModalBackdrop: "rgb(33 10 29 / 0.62)",
     borderRadius: "10px",
   },
   elements: {

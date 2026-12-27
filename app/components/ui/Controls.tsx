@@ -23,7 +23,7 @@ export function Colors({ label, value, onChange, none = false, hideLabel = false
   const name = useId();
   const choices = none ? [{ name: "None", value: "transparent" }, { name: "White", value: "#ffffff" }, ...COLORS.slice(1, 4)] : COLORS;
   const custom = !choices.some((color) => color.value === value.toLowerCase());
-  const swatch = "relative grid size-8 cursor-pointer place-items-center rounded-[10px] border-3 border-surface outline-2 outline-control lg:size-9 has-checked:outline-brand has-checked:outline-3 has-focus-visible:outline-offset-2";
+  const swatch = "relative grid size-8 cursor-pointer place-items-center rounded-[10px] border-3 border-surface outline-2 outline-control lg:size-9 has-checked:outline-ink has-checked:outline-3 has-focus-visible:outline-offset-2";
   return (
     <fieldset>
       <legend className={hideLabel ? "sr-only" : "mb-2.5 text-sm font-semibold"}>{label}</legend>
@@ -40,7 +40,7 @@ export function Colors({ label, value, onChange, none = false, hideLabel = false
         ))}
         <label
           title="Another color"
-          className={`relative grid size-8 cursor-pointer place-items-center rounded-[10px] border-3 border-surface outline-2 lg:size-9 has-focus-visible:outline-offset-2 ${custom ? "outline-3 outline-brand" : "outline-control"}`}
+          className={`relative grid size-8 cursor-pointer place-items-center rounded-[10px] border-3 border-surface outline-2 lg:size-9 has-focus-visible:outline-offset-2 ${custom ? "outline-3 outline-ink" : "outline-control"}`}
           style={{ background: custom ? value : "conic-gradient(#e5484d, #f5d90a, #30a46c, #0091ff, #8e4ec6, #e5484d)" }}
         >
           <input
@@ -66,7 +66,7 @@ const keepInside = (value: number, min: number, max: number) => Math.min(max, Ma
 
 export function NumberField({ label, value, min, max, onChange, suffix = "", small = false }: NumberProps & { small?: boolean }) {
   return (
-    <span className={`flex items-center rounded-lg border border-control bg-surface px-2.5 focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-brand ${small ? "h-9 w-[74px]" : "h-11"}`}>
+    <span className={`flex items-center rounded-lg border border-control bg-surface px-2.5 focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-ink ${small ? "h-9 w-[74px]" : "h-11"}`}>
       <input
         // A new key shows the new value when it changes from outside, without fighting the typing.
         key={value} type="number" inputMode="decimal" aria-label={label} min={min} max={max} defaultValue={value}
@@ -93,7 +93,7 @@ export function Slider(props: NumberProps) {
       </div>
       <input
         type="range" aria-label={label} min={min} max={max} value={value} onChange={(event) => onChange(event.target.valueAsNumber)}
-        className="mt-1.5 h-7 w-full cursor-pointer accent-brand"
+        className="mt-1.5 h-7 w-full cursor-pointer accent-accent"
       />
     </div>
   );
@@ -124,7 +124,7 @@ export function Choices<T extends string>({ label, value, options, onChange, col
   const name = useId();
   const layout = columns === 3 ? "grid-cols-3 gap-1.5" : columns === 2 ? "grid-cols-2 gap-1.5" : "gap-2";
   const card = columns
-    ? "min-h-11 items-center justify-center rounded-[10px] px-1.5 text-center text-sm has-checked:bg-brand has-checked:text-on-brand"
+    ? "min-h-11 items-center justify-center rounded-[10px] px-1.5 text-center text-sm has-checked:border-ink! has-checked:bg-ink! has-checked:text-surface"
     : "items-start gap-3 rounded-xl px-3.5 py-3 has-checked:bg-tint";
   return (
     <fieldset>
@@ -133,11 +133,11 @@ export function Choices<T extends string>({ label, value, options, onChange, col
         {options.map((option) => (
           <label
             key={option.value}
-            className={`relative flex cursor-pointer border border-control font-semibold hover:bg-tint has-checked:border-brand has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand ${card}`}
+            className={`relative flex cursor-pointer border border-control font-semibold hover:bg-tint has-checked:border-brand has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink ${card}`}
           >
             <input
               type="radio" name={name} checked={value === option.value} onChange={() => onChange(option.value)}
-              className={columns ? "absolute inset-0 cursor-pointer opacity-0" : "mt-1 size-4 flex-none accent-brand"}
+              className={columns ? "absolute inset-0 cursor-pointer opacity-0" : "mt-1 size-4 flex-none accent-accent"}
             />
             <span>
               {option.label}
@@ -147,6 +147,23 @@ export function Choices<T extends string>({ label, value, options, onChange, col
         ))}
       </div>
     </fieldset>
+  );
+}
+
+/** Turns one thing on or off. */
+export function Switch({ label, hint, checked, onChange }: { label: string; hint?: string; checked: boolean; onChange: (checked: boolean) => void }) {
+  return (
+    <label className="flex min-h-12 cursor-pointer items-center gap-3.5">
+      <span className="flex-1">
+        <span className="block font-semibold">{label}</span>
+        {hint && <span className="block text-sm text-muted">{hint}</span>}
+      </span>
+      <input type="checkbox" role="switch" checked={checked} onChange={(event) => onChange(event.target.checked)} className="peer sr-only" />
+      <span
+        aria-hidden
+        className="flex h-7 w-[52px] flex-none items-center rounded-full border border-control bg-surface px-1 outline-ink before:size-[18px] before:rounded-full before:bg-control before:transition-transform peer-checked:border-accent peer-checked:bg-brand peer-checked:before:translate-x-6 peer-checked:before:bg-on-brand peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2"
+      />
+    </label>
   );
 }
 

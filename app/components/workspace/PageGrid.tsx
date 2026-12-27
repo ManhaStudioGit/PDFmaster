@@ -2,6 +2,7 @@ import {
   DndContext, DragOverlay, MouseSensor, TouchSensor, closestCenter, pointerWithin,
   useDraggable, useDroppable, useSensor, useSensors, type CollisionDetection,
 } from "@dnd-kit/core";
+import { Maximize2 } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import { PagePicture, PageSlot, SelectedCorner } from "./PageFrame";
 import { count, landsAfter, type Step } from "../../lib/pageOrder";
@@ -11,10 +12,12 @@ export type GridPage = {
   id: string;
   preview?: PagePreview;
   rotation?: number;
-  /** Read aloud, for example "Page 3, turned 90° right". */
+  /** Read aloud before the status. It has the words of the caption in it. */
   label: string;
   caption: React.ReactNode;
-  /** Leave out when the grid shows pages instead of choosing them. */
+  /** At the end of the caption, such as "Turned". */
+  status?: string;
+  /** Leave out when the grid shows pages instead of choosing them. Pages to choose sit on cards. */
   selected?: boolean;
   /** Drawn on top of the page. */
   overlay?: React.ReactNode;
@@ -28,9 +31,9 @@ type PageGridProps = {
   label: string;
   pages: GridPage[];
   className: string;
-  /** Put each page on a card on small screens, for grids with few columns. */
-  cards?: boolean;
   onToggle: (id: string, range: boolean) => void;
+  /** Adds a button to each page that shows it large. */
+  onLook?: (id: string) => void;
   move?: {
     /** The pages that travel along when this one is dragged. */
     group: (id: string) => string[];
@@ -41,9 +44,9 @@ type PageGridProps = {
 
 type Line = "before" | "after" | null;
 
-function Tile({ page, cards, movable, line, moving, ...button }: {
+function Tile({ page, movable, line, moving, onLook, ...button }: {
   page: GridPage;
-  cards: boolean;
+  onLook?: () => void;
   movable: boolean;
   line: Line;
   moving: boolean;
@@ -51,33 +54,49 @@ function Tile({ page, cards, movable, line, moving, ...button }: {
   const draggable = useDraggable({ id: page.id, disabled: !movable });
   const droppable = useDroppable({ id: page.id, disabled: !movable });
   const { onMouseDown, onTouchStart } = draggable.listeners ?? {};
-  const card = `max-lg:rounded-2xl max-lg:p-3 ${page.selected ? "max-lg:border-brand max-lg:bg-tint" : "max-lg:border-line max-lg:bg-surface"}`;
+  const card = page.selected !== undefined;
+  const look = card
+    ? `gap-0 rounded-xl p-2 pb-0 shadow-card lg:p-2.5 lg:pb-0 ${page.selected ? "border-brand bg-tint" : "border-transparent bg-surface hover:border-line"}`
+    : `gap-1.5 rounded-lg p-1 ${page.current ? "border-ink" : "border-transparent"}`;
 
   return (
-    <button
-      {...button}
-      ref={(element) => { draggable.setNodeRef(element); droppable.setNodeRef(element); }}
-      type="button" data-page-id={page.id} aria-label={page.label} aria-pressed={page.selected} aria-current={page.selected === undefined && page.current ? "page" : undefined}
-      onMouseDown={onMouseDown as React.MouseEventHandler} onTouchStart={onTouchStart as React.TouchEventHandler}
-      className={`relative flex min-w-0 touch-manipulation select-none flex-col items-center gap-1.5 border-2 rounded-lg p-1 [-webkit-touch-callout:none] ${page.current ? "border-ink" : "border-transparent"} ${cards ? card : ""}`}
-    >
+    <div className="group relative min-w-0">
+      <button
+        {...button}
+        ref={(element) => { draggable.setNodeRef(element); droppable.setNodeRef(element); }}
+        type="button" data-page-id={page.id} aria-label={page.status ? `${page.label}, ${page.status}` : page.label} aria-pressed={page.selected} aria-current={!card && page.current ? "page" : undefined}
+        onMouseDown={onMouseDown as React.MouseEventHandler} onTouchStart={onTouchStart as React.TouchEventHandler}
+        className={`relative flex w-full touch-manipulation select-none flex-col items-center border-2 [-webkit-touch-callout:none] ${look}`}
+      >
+        {moving
+          ? <span className="block aspect-[1/1.414] w-full rounded border-2 border-dashed border-control" />
+          : (
+            <PageSlot preview={page.preview} rotation={page.rotation} className={`${card ? "outline-1 -outline-offset-1 outline-line" : "shadow-card"} ${page.faint ? "opacity-40" : ""}`}>
+              {page.overlay}
+            </PageSlot>
+          )}
+        {page.selected && !moving && <SelectedCorner />}
+        <span className={`flex max-w-full items-center gap-x-1.5 text-sm font-semibold ${card ? "min-h-9 w-full justify-between lg:min-h-[38px]" : "min-h-6 flex-wrap justify-center"}`}>
+          {moving ? <span className="font-normal text-muted">Moving</span> : page.caption}{" "}
+          {!moving && page.status && <span className="truncate font-normal text-muted">{page.status}</span>}
+        </span>
+      </button>
       {line && (
-        <span aria-hidden className={`absolute bottom-6 top-0 w-1 rounded-full bg-mark ${line === "before" ? "-left-2.5" : "-right-2.5"}`} />
+        <span aria-hidden className={`absolute inset-y-0 w-1 rounded-full bg-brand ${line === "before" ? "-left-3" : "-right-3"}`} />
       )}
-      {moving
-        ? <span className="block aspect-[1/1.414] w-full rounded border-2 border-dashed border-control" />
-        : (
-          <PageSlot preview={page.preview} rotation={page.rotation} className={`shadow-card ${page.faint ? "opacity-40" : ""}`}>
-            {page.overlay}
-            {page.selected && <SelectedCorner />}
-          </PageSlot>
-        )}
-      <span className="flex min-h-6 max-w-full flex-wrap items-center justify-center gap-x-1.5 text-sm font-semibold">
-        {moving ? <span className="font-normal text-muted">Moving</span> : page.caption}
-      </span>
-    </button>
+      {onLook && !moving && (
+        <button
+          type="button" tabIndex={button.tabIndex} onClick={onLook} aria-label={`Look closer: ${page.label}`} title="Look closer"
+          className="absolute bottom-11 right-3.5 grid size-9 place-items-center rounded-[9px] border border-line bg-surface text-ink shadow-card hover:bg-tint lg:bottom-[50px] [@media(hover:hover)]:not-group-hover:not-group-focus-within:opacity-0"
+        >
+          <Maximize2 aria-hidden className="size-4" />
+        </button>
+      )}
+    </div>
   );
 }
+
+const topOf = (element: HTMLElement) => element.getBoundingClientRect().top;
 
 // The page under the pointer wins. Between pages, the nearest one does.
 const underPointer: CollisionDetection = (args) => {
@@ -89,7 +108,7 @@ const underPointer: CollisionDetection = (args) => {
  * Pages to choose from, and to move when `move` is given.
  * Arrow keys walk through the pages, Space toggles one, and Alt with an arrow key moves it.
  */
-export default function PageGrid({ label, pages, className, cards = false, onToggle, move }: PageGridProps) {
+export default function PageGrid({ label, pages, className, onToggle, onLook, move }: PageGridProps) {
   const grid = useRef<HTMLDivElement>(null);
   const contextId = useId();
   const [focused, setFocused] = useState<string | null>(null);
@@ -112,7 +131,7 @@ export default function PageGrid({ label, pages, className, cards = false, onTog
       move.onStep(pages[index].id, step);
       return;
     }
-    const rowLength = buttons.filter((button) => button.offsetTop === buttons[0].offsetTop).length;
+    const rowLength = buttons.filter((button) => Math.abs(topOf(button) - topOf(buttons[0])) < 2).length;
     const target = {
       ArrowLeft: index - 1, ArrowRight: index + 1, ArrowUp: index - rowLength, ArrowDown: index + rowLength,
       Home: 0, End: buttons.length - 1,
@@ -141,7 +160,7 @@ export default function PageGrid({ label, pages, className, cards = false, onTog
       <div ref={grid} role="group" aria-label={label} onKeyDown={onKeyDown} className={`grid content-start ${className}`}>
         {pages.map((page) => (
           <Tile
-            key={page.id} page={page} cards={cards} movable={Boolean(move)}
+            key={page.id} page={page} onLook={onLook && (() => onLook(page.id))} movable={Boolean(move)}
             moving={Boolean(drag?.group.includes(page.id))}
             line={showsLine && drag.over === page.id ? lineSide : null}
             tabIndex={page.id === tabStop ? 0 : -1}

@@ -10,7 +10,7 @@ import Notice from "../components/ui/Notice";
 import FinishedView from "../components/workspace/FinishedView";
 import PageGrid from "../components/workspace/PageGrid";
 import UploadArea from "../components/workspace/UploadArea";
-import { ActionBar, CanvasBar, FloatingTools, HistoryButtons, PanelTitle, SaveButton, WorkArea, Workspace, secondAction } from "../components/workspace/Workspace";
+import { ActionBar, CanvasBar, FloatingTools, PanelTitle, SaveButton, WorkArea, Workspace, secondAction } from "../components/workspace/Workspace";
 import { PICTURE_FAILED, previewPicture } from "../lib/browser";
 import { isPicture, useHandedFiles } from "../lib/handedFiles";
 import { count, moveItems, safeFileName, stepItems, type Step } from "../lib/pageOrder";
@@ -122,15 +122,13 @@ export default function ImagesToPdfPage() {
 
   if (saved.finished) {
     return (
-      <Workspace tool={TOOL}>
-        <FinishedView
-          tool={TOOL} {...saved.finished} kind={zipped ? "ZIP file" : "PDF"} fileName={fileName}
-          contents={zipped ? count(pictures.length, "PDF") : count(pictures.length, "page")}
-          pages={pictures.slice(0, 3).map(pageOf)} backLabel="Back to pictures" onBack={saved.clear} onNewFile={startOver}
-        >
-          {zipped && <p className="text-muted">Open the ZIP file to get your PDFs.</p>}
-        </FinishedView>
-      </Workspace>
+      <FinishedView
+        tool={TOOL} {...saved.finished} kind={zipped ? "ZIP file" : "PDF"} fileName={fileName}
+        contents={zipped ? count(pictures.length, "PDF") : count(pictures.length, "page")}
+        pages={pictures.slice(0, 3).map(pageOf)} backLabel="Back to pictures" onBack={saved.clear} onNewFile={startOver}
+      >
+        {zipped && <p className="text-muted">Open the ZIP file to get your PDFs.</p>}
+      </FinishedView>
     );
   }
 
@@ -180,7 +178,7 @@ export default function ImagesToPdfPage() {
         />
       )}
       <FileNameField value={name} onChange={setName} extension={extension} />
-      <Button onClick={startOver} className="self-start lg:hidden">Start over</Button>
+      <Button onClick={startOver} className="self-start md:hidden">Start over</Button>
     </>
   );
 
@@ -207,7 +205,6 @@ export default function ImagesToPdfPage() {
                 {allSelected ? "Select none" : "Select all"}
               </Button>
             )}
-            <HistoryButtons history={history} className="max-lg:hidden" />
             <Button icon={opening ? LoaderCircle : FilePlus2} disabled={opening !== null} onClick={chooseFiles} className="max-lg:px-3">{opening ? "Opening" : "Add pictures"}</Button>
           </CanvasBar>
           {errors.length > 0 && <div className="px-4 pb-3 lg:px-6"><Notice messages={errors} onClose={() => setErrors([])} /></div>}
@@ -239,7 +236,7 @@ export default function ImagesToPdfPage() {
             </div>
           )}
           {isDragActive && (
-            <div className="absolute inset-3 z-30 grid place-items-center rounded-2xl border-2 border-brand bg-tint font-heading text-3xl font-bold">
+            <div className="absolute inset-3 z-30 grid place-items-center rounded-2xl border-2 border-brand bg-tint font-display text-3xl font-bold">
               Let go to add these pictures
             </div>
           )}

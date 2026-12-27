@@ -15,7 +15,7 @@ export function LegalSection({ number, title, children }: SectionProps) {
 }
 
 // The sections hold plain paragraphs and lists. This is how they look.
-const TEXT = "text-base leading-relaxed [&_a]:font-medium [&_a]:text-brand [&_a]:underline [&_a]:underline-offset-2 [&_h3]:mt-5 [&_h3]:font-semibold [&_li]:mt-2 [&_li]:pl-1 [&_p]:mt-3 [&_ul]:mt-3 [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:marker:text-brand";
+const TEXT = "text-base leading-relaxed [&_a]:font-medium [&_a]:text-accent [&_a]:underline [&_a]:underline-offset-2 [&_h3]:mt-5 [&_h3]:font-semibold [&_li]:mt-2 [&_li]:pl-1 [&_p]:mt-3 [&_ul]:mt-3 [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:marker:text-accent";
 
 /** The children are `LegalSection`s, which also make up the list of contents. */
 export default function LegalPage({ title, intro, updated, summary, children }: {

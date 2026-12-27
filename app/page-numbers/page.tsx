@@ -9,7 +9,7 @@ import DocumentPane, { DocumentPage } from "../components/workspace/DocumentPane
 import FinishedView from "../components/workspace/FinishedView";
 import PdfUpload from "../components/workspace/PdfUpload";
 import Stamp from "../components/workspace/Stamp";
-import { ActionBar, PanelTitle, SaveButton, WorkArea, Workspace, secondAction } from "../components/workspace/Workspace";
+import { ActionBar, PanelTitle, SaveButton, WorkArea, secondAction } from "../components/workspace/Workspace";
 import { loadForSaving, measureText } from "../lib/browser";
 import { count, pdfFileName } from "../lib/pageOrder";
 import type { Point } from "../lib/pdf/geometry.ts";
@@ -67,13 +67,11 @@ export default function PageNumbersPage() {
 
   if (saved.finished) {
     return (
-      <Workspace tool={TOOL}>
-        <FinishedView
-          tool={TOOL} {...saved.finished} fileName={fileName} contents={count(total, "page")}
-          pages={pages.slice(0, 3).map((page) => ({ preview: previews[page.id], overlay: numberOn(page, 0.4, false) }))}
-          onBack={saved.clear} onNewFile={pdf.close}
-        />
-      </Workspace>
+      <FinishedView
+        tool={TOOL} {...saved.finished} fileName={fileName} contents={count(total, "page")}
+        pages={pages.slice(0, 3).map((page) => ({ preview: previews[page.id], overlay: numberOn(page, 0.4, false) }))}
+        onBack={saved.clear} onNewFile={pdf.close}
+      />
     );
   }
 
@@ -97,7 +95,7 @@ export default function PageNumbersPage() {
         <NumberField label="First page to number" min={1} max={total} value={startPage} onChange={(value) => setStartPage(Math.round(value))} />
       </div>
       <FileNameField value={pdf.name} onChange={pdf.setName} />
-      <Button onClick={pdf.close} className="self-start lg:hidden">Use another file</Button>
+      <Button onClick={pdf.close} className="self-start md:hidden">Use another file</Button>
     </>
   );
 

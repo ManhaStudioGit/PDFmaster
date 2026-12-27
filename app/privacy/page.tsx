@@ -12,7 +12,7 @@ export default function PrivacyPolicy() {
       summary={(
         <>
           <h2>Your Documents Are Not Uploaded</h2>
-          <p>PDFMaster processes your documents <strong>in your browser</strong>. We do not upload, store, or transmit them to any server. The code that reads your PDFs is served by this website, not by a third party.</p>
+          <p>ManhaTools processes your documents <strong>in your browser</strong>. We do not upload, store, or transmit them to any server. The code that reads your PDFs is served by this website, not by a third party.</p>
         </>
       )}
     >
@@ -68,15 +68,15 @@ export default function PrivacyPolicy() {
         <p>To exercise these rights, please contact us at <a href="mailto:support@pdfmaster.app">support@pdfmaster.app</a>.</p>
       </LegalSection>
       <LegalSection number={7} title="Children's Privacy">
-        <p>PDFMaster is not intended for children under the age of 13. We do not knowingly collect personal information from children. If you believe we have collected information from a child, please contact us immediately.</p>
+        <p>ManhaTools is not intended for children under the age of 13. We do not knowingly collect personal information from children. If you believe we have collected information from a child, please contact us immediately.</p>
       </LegalSection>
       <LegalSection number={8} title="Changes to This Policy">
-        <p>We may update this Privacy Policy from time to time. We will notify you of any changes by posting the new policy on this page and updating the &quot;Last updated&quot; date. Your continued use of PDFMaster after changes constitutes acceptance of the updated policy.</p>
+        <p>We may update this Privacy Policy from time to time. We will notify you of any changes by posting the new policy on this page and updating the &quot;Last updated&quot; date. Your continued use of ManhaTools after changes constitutes acceptance of the updated policy.</p>
       </LegalSection>
       <LegalSection number={9} title="Contact Us">
         <p>If you have any questions about this Privacy Policy, please contact us:</p>
         <p><strong>Email:</strong> <a href="mailto:support@pdfmaster.app">support@pdfmaster.app</a></p>
-        <p><strong>Website:</strong> <Link href="/">PDFMaster</Link></p>
+        <p><strong>Website:</strong> <Link href="/">ManhaTools</Link></p>
       </LegalSection>
     </LegalPage>
   );

@@ -1,76 +1,125 @@
-import { Download, FilePenLine, FolderOpen } from "lucide-react";
-import Image, { type StaticImageData } from "next/image";
+import { Check, Download, FolderOpen, HardDrive, MessageCircleQuestionMark, Scissors } from "lucide-react";
+import Image from "next/image";
+import Link from "next/link";
+import Magnet from "./components/site/Magnet";
 import SiteFooter from "./components/site/SiteFooter";
 import SiteHeader from "./components/site/SiteHeader";
+import { buttonClass } from "./components/ui/Button";
+import Chip from "./components/ui/Chip";
+import ToolCard from "./components/ui/ToolCard";
 import OpenFiles from "./home/OpenFiles";
-import ToolList from "./home/ToolList";
-import costs from "./home/costs.webp";
-import cover from "./home/cover.webp";
-import notes from "./home/notes.webp";
-import plan from "./home/plan.webp";
+import { ALL_TOOLS, findTool } from "./lib/tools";
+import cover from "./samples/cover.webp";
+import plan from "./samples/plan.webp";
+import schedule from "./samples/schedule.webp";
+import studio from "./samples/studio.webp";
 
-// Invented sample pages, spread out like a hand of cards.
-const FAN: { src: StaticImageData; className: string }[] = [
-  { src: notes, className: "max-lg:hidden -rotate-9 translate-y-10" },
-  { src: costs, className: "-rotate-7 translate-y-3.5 lg:-rotate-4 lg:translate-y-3" },
-  { src: cover, className: "-rotate-1 lg:rotate-2" },
-  { src: plan, className: "rotate-6 translate-y-4 lg:rotate-7" },
-];
+const POPULAR = ["/merge", "/compress", "/sign-pdf", "/pdf-to-word", "/split", "/rotate", "/edit-pdf", "/pdf-to-jpg"].map(findTool);
 
-const STEPS = [
-  { icon: FolderOpen, title: "Opened here", text: "Your browser reads the file from your device." },
-  { icon: FilePenLine, title: "Changed here", text: "The tool runs on the page, not on our server." },
-  { icon: Download, title: "Saved here", text: "The new file goes to your downloads." },
-];
+// Invented sample pages.
+const SAMPLE = [{ src: cover }, { src: plan, chosen: true }, { src: studio, chosen: true }, { src: schedule }];
+
+const WAYS = [
+  {
+    icon: HardDrive, title: "Stays on your device", kind: "success", label: "Every tool today",
+    text: "The tool runs in your browser. The file is not uploaded.",
+  },
+  {
+    icon: MessageCircleQuestionMark, title: "Asks you first", kind: "warning", label: "AI tools, coming soon",
+    text: "Some AI tools will need a server. You will see what is sent, and you decide.",
+  },
+] as const;
+
+const TINTS = { success: "bg-success-tint text-success", warning: "bg-warning-tint text-warning" };
+const large = "min-h-[54px] px-6 text-lg";
 
 export default function Home() {
   return (
     <>
-      <div className="on-bar overflow-x-clip bg-bar-ink text-white">
-        <div className="mx-auto max-w-[1296px] px-4 lg:px-6">
-          <SiteHeader />
-          <div className="relative h-[500px] pt-6 lg:h-[484px] lg:pt-12">
-            <h1 className="max-w-[640px] text-balance font-heading text-[38px] font-extrabold leading-[1.03] tracking-[-0.035em] lg:text-[60px]">
-              Work on your PDF without uploading it
-            </h1>
-            <p className="mt-3.5 max-w-[46ch] text-[17px] text-bar-soft lg:mt-5 lg:text-[19px]">
-              Thirteen tools that open, change and save your files inside this browser.
-            </p>
-            <div className="mt-8 flex justify-center lg:absolute lg:right-2 lg:top-9 lg:mt-0">
-              {FAN.map(({ src, className }, index) => (
-                <Image
-                  key={src.src} src={src} alt="" unoptimized priority
-                  className={`h-auto w-[138px] rounded-[3px] shadow-[0_10px_30px_rgb(0_0_0/0.35)] lg:w-[190px] xl:w-[204px] ${index > 0 ? "-ml-7 lg:-ml-24 xl:-ml-[72px]" : ""} ${className}`}
-                />
-              ))}
-            </div>
+      <SiteHeader />
+      <div className="page-width flex flex-col items-start gap-6 pb-8 pt-5 md:gap-8 md:pb-12 md:pt-9 lg:flex-row lg:items-center lg:justify-between lg:gap-10 lg:pb-[72px] lg:pt-5">
+        <div className="flex-1">
+          <h1 className="font-display text-[43px] font-bold leading-[1.08] tracking-[-0.03em] md:text-[64px] lg:text-[60px] xl:text-[74px]">All your tools.<br />One platform.</h1>
+          <p className="mt-3.5 max-w-[40ch] text-balance text-lg text-muted md:mt-5 md:text-xl">
+            {ALL_TOOLS.length} PDF tools are ready. They run inside your browser, so your files stay with you. Tools for pictures, video and sound are coming.
+          </p>
+          <div className="mt-7 flex flex-wrap gap-2.5">
+            <a href="#open" className={buttonClass("primary", large)}><FolderOpen aria-hidden className="size-[18px]" />Open a file</a>
+            <Link href="/tools" className={buttonClass("secondary", large)}>See all tools</Link>
           </div>
         </div>
+        <div className="flex w-full justify-center lg:w-[42%] lg:flex-none lg:justify-end"><Magnet /></div>
       </div>
-      <div className="relative z-10 mx-auto -mt-[110px] max-w-[1296px] px-4 lg:-mt-[150px] lg:px-6">
-        <OpenFiles />
-      </div>
-      <ToolList />
-      <section aria-labelledby="where" className="bg-tint">
-        <div className="mx-auto max-w-[1296px] px-4 py-10 lg:px-6 lg:py-[52px]">
-          <div className="grid gap-7 lg:grid-cols-[330px_minmax(0,1fr)] lg:items-center lg:gap-14">
-            <h2 id="where" className="font-heading text-[28px] font-bold leading-tight tracking-tight lg:text-[32px]">Where your file goes</h2>
-            <ul className="grid gap-6 lg:grid-cols-3 lg:gap-8">
-              {STEPS.map(({ icon: Icon, title, text }) => (
-                <li key={title} className="flex gap-4">
-                  <span className="grid size-[52px] flex-none place-items-center rounded-[14px] bg-surface text-brand"><Icon aria-hidden className="size-[26px]" /></span>
-                  <div>
-                    <h3 className="font-heading text-[19px] font-bold">{title}</h3>
-                    <p className="mt-1 text-muted">{text}</p>
-                  </div>
-                </li>
-              ))}
-            </ul>
+
+      <OpenFiles />
+
+      <section aria-labelledby="popular" className="page-width pt-[52px] lg:pt-[72px]">
+        <div className="mb-5 flex items-end justify-between gap-4">
+          <h2 id="popular" className="section-title">Popular tools</h2>
+          <Link href="/tools" className="flex min-h-11 items-center font-semibold text-accent underline underline-offset-2">See all tools</Link>
+        </div>
+        <ul className="grid gap-2.5 md:grid-cols-2 md:gap-3.5 xl:grid-cols-4">
+          {POPULAR.map((tool) => <li key={tool.href}><ToolCard tool={tool} /></li>)}
+        </ul>
+      </section>
+
+      <section aria-labelledby="result" className="page-width flex flex-col gap-6 pt-[52px] lg:flex-row lg:items-center lg:gap-14 lg:pt-[72px]">
+        <div className="flex-1">
+          <h2 id="result" className="section-title">See the result before you save</h2>
+          <p className="mb-4 mt-3 max-w-[44ch] text-lg text-muted">Real pages, not a list of file names. Move them, turn them, leave some out. Your original file does not change.</p>
+          <Link href="/split" className={buttonClass("secondary", "min-h-[50px] px-6 text-base")}><Scissors aria-hidden className="size-[18px]" />Try Split PDF</Link>
+        </div>
+        <div aria-hidden className="overflow-hidden rounded-[18px] bg-canvas lg:flex-none">
+          <div className="flex justify-center gap-3 p-[18px] md:gap-3.5 md:p-[26px]">
+            {SAMPLE.map(({ src, chosen }, index) => (
+              <span
+                key={src.src}
+                className={`relative rounded-[10px] border-2 p-2 shadow-card ${index > 1 ? "max-md:hidden" : ""} ${chosen ? "border-brand bg-tint" : "border-transparent bg-surface"}`}
+              >
+                <Image src={src} alt="" unoptimized className="h-auto w-[126px] rounded-[3px] md:w-[134px] lg:w-[108px] xl:w-[122px]" />
+                {chosen && <span className="absolute right-0 top-0 grid size-9 place-items-center rounded-bl-xl rounded-tr-[7px] bg-brand text-on-brand"><Check className="size-[18px]" strokeWidth={3} /></span>}
+              </span>
+            ))}
           </div>
-          <p className="mt-8 border-t border-control/40 pt-6 text-muted">
-            <strong className="font-semibold text-ink">Free to use.</strong> Most tools have no limit. Edit, Sign, Redact, Protect and PDF to Word share 25 free files, or 50 with a free account.
+          <div className="flex items-center gap-3 bg-bar px-3.5 py-3.5 text-white md:px-5">
+            <span className="flex-1">
+              <span className="block font-semibold">2 pages selected</span>
+              <span className="block text-sm text-bar-soft">From an 8-page PDF</span>
+            </span>
+            <span className="flex h-11 items-center gap-2 rounded-[10px] bg-bar-brand px-4 font-semibold text-on-bar-brand"><Download className="size-[18px]" />Save PDF</span>
+          </div>
+        </div>
+      </section>
+
+      <section aria-labelledby="where" className="mt-[52px] bg-canvas lg:mt-[72px]">
+        <div className="page-width flex flex-col gap-6 py-10 lg:flex-row lg:items-center lg:gap-14 lg:py-14">
+          <div className="lg:w-[330px] lg:flex-none">
+            <h2 id="where" className="section-title">You always know where your file goes</h2>
+            <p className="mt-3 text-muted">Every tool says it before you choose a file.</p>
+          </div>
+          <ul className="grid flex-1 gap-4 md:grid-cols-2">
+            {WAYS.map(({ icon: Icon, title, text, kind, label }) => (
+              <li key={title} className="flex items-start gap-4 rounded-[14px] bg-surface p-5 md:p-6">
+                <span className={`grid size-12 flex-none place-items-center rounded-xl ${TINTS[kind]}`}><Icon aria-hidden className="size-6" /></span>
+                <div>
+                  <h3 className="font-heading text-xl font-bold leading-tight tracking-tight">{title}</h3>
+                  <p className="mb-3 mt-1.5 text-muted">{text}</p>
+                  <Chip kind={kind}>{label}</Chip>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      <section aria-labelledby="start" className="page-width flex flex-col items-start gap-6 py-12 md:flex-row md:items-center lg:py-16">
+        <div className="flex-1">
+          <h2 id="start" className="section-title">Start without an account</h2>
+          <p className="mt-2.5 max-w-[60ch] text-[17px] text-muted">
+            Most tools have no limit. Edit, Sign, Redact, Protect and PDF to Word share 25 free files, or 50 with a free account.
           </p>
         </div>
+        <Link href="/tools" className={buttonClass("primary", "min-h-[52px] px-6 text-[17px]")}>Choose a tool</Link>
       </section>
       <SiteFooter />
     </>

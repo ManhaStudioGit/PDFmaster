@@ -5,7 +5,7 @@ type Kind = "primary" | "secondary" | "quiet" | "danger" | "bar" | "bar-quiet";
 const KINDS: Record<Kind, string> = {
   primary: "border-brand bg-brand text-on-brand hover:border-brand-strong hover:bg-brand-strong",
   secondary: "border-control bg-surface text-ink hover:bg-tint",
-  quiet: "border-transparent text-brand hover:bg-tint",
+  quiet: "border-transparent text-ink hover:bg-tint",
   danger: "border-danger bg-surface text-danger hover:bg-danger-tint",
   bar: "border-bar-brand bg-bar-brand text-on-bar-brand hover:bg-white hover:border-white",
   "bar-quiet": "border-bar-line text-white hover:bg-white/10",

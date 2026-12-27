@@ -103,14 +103,14 @@ function Maker({ onClose, onMake }: SignatureMakerProps) {
             onPointerMove={(event) => drawing.current && penTo(event, false)}
             onPointerUp={() => { drawing.current = false; }} onPointerCancel={() => { drawing.current = false; }}
           />
-          {!hasInk && <p aria-hidden className="pointer-events-none absolute inset-0 grid place-items-center text-lg text-[#4d6064]">Sign here</p>}
+          {!hasInk && <p aria-hidden className="pointer-events-none absolute inset-0 grid place-items-center text-lg text-[#6e5466]">Sign here</p>}
         </div>
       )}
       {way === "type" && (
         <>
           <TextField label="Your name" value={name} onChange={setName} maxLength={60} />
           <p aria-hidden className="grid aspect-[8/2] place-items-center overflow-hidden whitespace-nowrap rounded-xl border border-line bg-white px-4 text-5xl" style={{ fontFamily: SIGNATURE_FONT, color }}>
-            {name || <span className="text-[#4d6064]">Your name</span>}
+            {name || <span className="text-[#6e5466]">Your name</span>}
           </p>
         </>
       )}

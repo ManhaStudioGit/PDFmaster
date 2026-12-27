@@ -7,7 +7,7 @@ import Notice from "../components/ui/Notice";
 import FinishedView from "../components/workspace/FinishedView";
 import PageGrid from "../components/workspace/PageGrid";
 import PdfUpload from "../components/workspace/PdfUpload";
-import { ActionBar, CanvasBar, PanelTitle, SaveButton, WorkArea, Workspace, secondAction } from "../components/workspace/Workspace";
+import { ActionBar, CanvasBar, PanelTitle, SaveButton, WorkArea, secondAction } from "../components/workspace/Workspace";
 import { pagesToJpg } from "../lib/pagePictures";
 import { count, pageRanges, safeFileName } from "../lib/pageOrder";
 import { findTool } from "../lib/tools";
@@ -34,14 +34,12 @@ export default function PdfToJpgPage() {
 
   if (saved.finished) {
     return (
-      <Workspace tool={TOOL}>
-        <FinishedView
-          tool={TOOL} {...saved.finished} kind={single ? "JPG" : "ZIP file"} fileName={fileName} contents={count(chosen.length, "picture")}
-          pages={chosen.slice(0, 3).map((page) => ({ preview: previews[page.id] }))} onBack={saved.clear} onNewFile={pdf.close}
-        >
-          {!single && <p className="text-muted">Open the ZIP file to get your pictures. To download just one, go back and choose only that page.</p>}
-        </FinishedView>
-      </Workspace>
+      <FinishedView
+        tool={TOOL} {...saved.finished} kind={single ? "JPG" : "ZIP file"} fileName={fileName} contents={count(chosen.length, "picture")}
+        pages={chosen.slice(0, 3).map((page) => ({ preview: previews[page.id] }))} onBack={saved.clear} onNewFile={pdf.close}
+      >
+        {!single && <p className="text-muted">Open the ZIP file to get your pictures. To download just one, go back and choose only that page.</p>}
+      </FinishedView>
     );
   }
 
@@ -50,7 +48,7 @@ export default function PdfToJpgPage() {
     <>
       <div>
         <PanelTitle>Pages to save</PanelTitle>
-        <p className="mt-3 max-h-40 overflow-y-auto break-words font-heading text-[28px] font-bold leading-tight tracking-tight">
+        <p className="mt-3 max-h-40 overflow-y-auto break-words font-display text-[28px] font-bold leading-tight tracking-tight">
           {pageRanges(chosen.map((page) => page.index + 1)) || "None"}
         </p>
         <p className="mt-1 text-sm text-muted">
@@ -64,7 +62,7 @@ export default function PdfToJpgPage() {
       </div>
       <FileNameField value={pdf.name} onChange={pdf.setName} extension={single ? `-page-${chosen[0].index + 1}.jpg` : ".zip"} />
       <p className="text-sm text-muted">Pictures are sharp enough for screens and everyday printing (144 pixels per inch).</p>
-      <Button onClick={pdf.close} className="self-start lg:hidden">Use another file</Button>
+      <Button onClick={pdf.close} className="self-start md:hidden">Use another file</Button>
     </>
   );
 

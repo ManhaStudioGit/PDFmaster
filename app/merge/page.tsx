@@ -1,31 +1,42 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, Combine, FilePlus2, LoaderCircle, Trash2, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Download, Files, LayoutGrid, ListChecks, LoaderCircle, Move, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useDropzone } from "react-dropzone";
-import Button, { IconButton } from "../components/ui/Button";
+import Button from "../components/ui/Button";
+import { Switch } from "../components/ui/Controls";
 import FileNameField from "../components/ui/FileNameField";
 import Notice from "../components/ui/Notice";
 import FinishedView from "../components/workspace/FinishedView";
 import PageGrid from "../components/workspace/PageGrid";
-import UploadArea, { PDF_ONLY } from "../components/workspace/UploadArea";
-import {
-  ActionBar, CanvasBar, FloatingTools, HistoryButtons, PanelTitle, WorkArea, Workspace, mainAction, secondAction,
-} from "../components/workspace/Workspace";
+import PageViewer from "../components/workspace/PageViewer";
+import ToolStart from "../components/workspace/ToolStart";
+import { PDF_ONLY } from "../components/workspace/UploadArea";
+import { ActionBar, Fact, PageToolButton, PageTools, PanelTitle, WorkArea, mainAction, secondAction } from "../components/workspace/Workspace";
 import { loadForSaving } from "../lib/browser";
-import { count, fileLetter, fileOrder, formatSize, moveFile, moveItems, pdfFileName, stepItems, type Step } from "../lib/pageOrder";
-import { combinePages } from "../lib/pdf/pages.ts";
 import { useHandedFiles } from "../lib/handedFiles";
+import { blanksBefore, count, fileOrder, formatSize, moveFile, moveItems, pdfFileName, returnPage, stepItems, withoutExtension, type Step } from "../lib/pageOrder";
+import { combinePages } from "../lib/pdf/pages.ts";
 import { findTool } from "../lib/tools";
 import { useHistory } from "../lib/useHistory";
 import { pageId, usePdfSources, type PdfSource } from "../lib/usePdfSources";
 import { useSavedFile } from "../lib/useSavedFile";
 import { useSelection } from "../lib/useSelection";
+import ChoosePages from "./ChoosePages";
 import FileList from "./FileList";
-import FileTag, { fileColor } from "./FileTag";
+import FileTag from "./FileTag";
 
 const TOOL = findTool("/merge");
-const toolButton = "px-3 max-sm:[&>svg]:hidden";
+const STEPS = [
+  { title: "Choose files", text: "Pick them, or drop them on the page." },
+  { title: "Put them in order", text: "Move files or single pages. Leave pages out." },
+  { title: "Save", text: "You get one new PDF. Your files do not change." },
+];
+const QUESTIONS = [
+  { title: "Is my file uploaded?", text: "No. The tool runs in your browser, so the file stays on your device." },
+  { title: "Does it keep bookmarks?", text: "Yes. Bookmarks from each file are joined in one list. You can also turn this off." },
+  { title: "What about locked files?", text: "Files with a password can't be merged. Save an unlocked copy first, then choose that one." },
+];
 
 /** A page of the new file, and which page of which chosen file it is. */
 type MergePage = { id: string; fileId: string; index: number };
@@ -41,8 +52,11 @@ export default function MergePage() {
   const saved = useSavedFile(setErrors);
   const [name, setName] = useState("merged-document");
   const [progress, setProgress] = useState(0);
-  // Small screens show either the files or the pages.
-  const [tab, setTab] = useState<"files" | "pages">("files");
+  const [sorting, setSorting] = useState(false);
+  const [keepBookmarks, setKeepBookmarks] = useState(true);
+  const [newSheets, setNewSheets] = useState(false);
+  const [choosingFor, setChoosingFor] = useState<string | null>(null);
+  const [viewed, setViewed] = useState<string | null>(null);
 
   // Undoing everything still leaves files to work with, so this is only true at the very start.
   const starting = pages.length === 0 && !history.canUndo;
@@ -68,7 +82,9 @@ export default function MergePage() {
     select([]);
     saved.clear();
     setName("merged-document");
-    setTab("files");
+    setSorting(false);
+    setChoosingFor(null);
+    setViewed(null);
   };
 
   useHandedFiles((files) => {
@@ -78,194 +94,200 @@ export default function MergePage() {
 
   if (starting) {
     return (
-      <Workspace tool={TOOL}>
-        <UploadArea
-          title="Drop PDFs to combine" description="Choose two or more files. You can change the order next."
-          multiple opening={opening} errors={errors} onFiles={addFiles} onCancel={startOver}
-        />
-      </Workspace>
+      <ToolStart
+        tool={TOOL} intro="Put several PDFs into one, in the order you want." steps={STEPS} questions={QUESTIONS}
+        next={["/split", "/compress", "/page-numbers", "/protect-pdf"]}
+        upload={{
+          title: "Drop your PDFs here", description: "Choose two or more files. You can change the order next.",
+          multiple: true, opening, errors, onFiles: addFiles, onCancel: startOver,
+        }}
+      />
     );
   }
 
   const fileName = pdfFileName(name, "merged-document");
+  const blanks = newSheets ? blanksBefore(pages.map((page) => page.fileId)).filter(Boolean).length : 0;
   if (saved.finished) {
     return (
-      <Workspace tool={TOOL}>
-        <FinishedView
-          tool={TOOL} {...saved.finished} fileName={fileName} contents={count(pages.length, "page")}
-          pages={pages.slice(0, 3).map((page) => ({ preview: previews[page.id] }))}
-          onBack={saved.clear} onNewFile={startOver}
-        />
-      </Workspace>
+      <FinishedView
+        tool={TOOL} {...saved.finished} fileName={fileName} contents={count(pages.length + blanks, "page")}
+        pages={pages.slice(0, 1).map((page) => ({ preview: previews[page.id] }))}
+        onBack={saved.clear} onNewFile={startOver}
+      />
     );
   }
 
-  const numberOf = (fileId: string) => sources.findIndex((source) => source.id === fileId);
-  const files = fileOrder(pages).map((id) => {
-    const number = numberOf(id);
-    const { file, pageCount } = sources[number];
-    const used = pages.filter((page) => page.fileId === id).length;
+  const sourceOf = (fileId: string) => sources.find((source) => source.id === fileId)!;
+  const order = fileOrder(pages);
+  const numberOf = (fileId: string) => order.indexOf(fileId) + 1;
+  const files = order.map((id) => {
+    const { file, pageCount } = sourceOf(id);
+    const used = pages.filter((page) => page.fileId === id);
     return {
-      id, number, used, name: file.name,
-      cover: previews[pageId(id, 0)],
-      detail: `${used === pageCount ? count(used, "page") : `${used} of ${count(pageCount, "page")}`}, ${formatSize(file.size)}`,
+      id, name: withoutExtension(file.name), size: (file.size * used.length) / pageCount,
+      pages: used.map((page) => ({ id: page.id, preview: previews[page.id] })),
+      detail: `${used.length === pageCount ? count(pageCount, "page") : `${used.length} of ${count(pageCount, "page")}`}, ${formatSize(file.size)}`,
     };
   });
   const ready = files.length > 1;
-  const allSelected = selected.length === pages.length && pages.length > 0;
+  const size = `About ${formatSize(files.reduce((sum, file) => sum + file.size, 0))}`;
+  const allSelected = selected.length === pages.length;
 
   const remove = (gone: (page: MergePage) => boolean) => history.change((prev) => prev.filter((page) => !gone(page)));
   const step = (ids: string[], where: Step) => history.change((prev) => stepItems(prev, ids, where));
 
+  const choosing = sources.find((source) => source.id === choosingFor);
+  const choosePages = (chosen: number[]) => {
+    if (!choosing) return;
+    const wanted = new Set(chosen);
+    history.change((prev) => {
+      const there = new Set(prev.map((page) => page.id));
+      const kept = prev.filter((page) => page.fileId !== choosing.id || wanted.has(page.index));
+      const back = pagesOf(choosing).filter((page) => wanted.has(page.index) && !there.has(page.id));
+      return kept.length === prev.length && back.length === 0 ? prev : back.reduce(returnPage, kept);
+    });
+  };
+
   const merge = () => saved.save(() => {
     setProgress(0);
-    const used = files.map((file) => sources[file.number]);
+    const used = order.map(sourceOf);
     return combinePages(
       used.map((source) => () => loadForSaving(source.file)),
-      pages.map((page) => ({ file: used.findIndex((source) => source.id === page.fileId), index: page.index })),
-      (done) => setProgress(Math.round((done / used.length) * 100)),
+      pages.map((page) => ({ file: order.indexOf(page.fileId), index: page.index })),
+      { bookmarks: keepBookmarks, newSheets, onProgress: (done) => setProgress(Math.round((done / used.length) * 100)) },
     );
   });
 
+  const switchView = () => {
+    select([]);
+    setSorting(!sorting);
+  };
+  const viewButton = sorting ? { icon: Files, children: "Back to files" } : { icon: LayoutGrid, children: "Sort single pages" };
+
   const settings = (
     <>
-      <PanelTitle>New file</PanelTitle>
-      <FileNameField value={name} onChange={setName} />
-      {files.length > 0 && (
+      <div>
+        <PanelTitle>Your new PDF</PanelTitle>
+        <div className="mt-3"><FileNameField value={name} onChange={setName} /></div>
+        <dl className="mt-3">
+          <Fact label="Files">{files.length}</Fact>
+          <Fact label="Pages">{blanks ? `${pages.length}, and ${count(blanks, "blank page")}` : pages.length}</Fact>
+          <Fact label="Size">{size}</Fact>
+        </dl>
+      </div>
+      <div className="flex flex-col gap-4">
+        <Switch label="Keep bookmarks" checked={keepBookmarks} onChange={setKeepBookmarks} />
+        <Switch label="Start each file on a new sheet" hint="Adds a blank page for printing" checked={newSheets} onChange={setNewSheets} />
+      </div>
+      {sorting && (
         <div>
-          <h3 className="text-sm font-semibold">What goes in</h3>
-          <div aria-hidden className="my-3 flex h-3.5 gap-[3px]">
-            {files.map((file) => <span key={file.id} className="rounded" style={{ flex: file.used, background: fileColor(file.number) }} />)}
-          </div>
-          <ul className="text-sm">
-            {files.map((file) => (
+          <PanelTitle>Files</PanelTitle>
+          <ul className="mt-2">
+            {files.map((file, index) => (
               <li key={file.id} className="flex items-center gap-2.5 py-1">
-                <FileTag number={file.number} />
-                <span className="min-w-0 flex-1 truncate">{file.name}</span>
-                <span className="text-muted">{count(file.used, "page")}</span>
+                <FileTag number={index + 1} />
+                <span className="min-w-0 flex-1 truncate" title={file.name}>{file.name}</span>
+                <span className="text-sm text-muted">{count(file.pages.length, "page")}</span>
               </li>
             ))}
           </ul>
         </div>
       )}
-      <div className="border-t border-line pt-5 text-sm text-muted max-lg:hidden">
-        <h3 className="mb-1.5 font-heading text-[17px] font-bold text-ink">Working by keyboard</h3>
-        <p>Arrow keys go from page to page.</p>
-        <p>Space selects a page.</p>
-        <p>Alt and an arrow key moves it.</p>
-      </div>
-      <Button onClick={startOver} className="self-start lg:hidden">Start over</Button>
+      <p className="flex gap-2.5 text-sm text-muted">
+        <Move aria-hidden className="size-[18px] flex-none text-accent" />
+        {sorting ? "Drag a page to move it, or use the arrow keys with Alt." : "Drag a file to move it, or use the arrow keys."}
+      </p>
+      <Button onClick={startOver} className="self-start">Start over</Button>
     </>
   );
 
   return (
     <WorkArea
-      tool={TOOL} history={history} settings={settings} saving={saved.saving}
+      tool={TOOL} history={history} settings={settings} saving={saved.saving} settingsBelow={!sorting}
       actions={(
         <ActionBar
-          name={fileName}
-          detail={saved.saving ? `${progress}% done` : ready ? `${count(files.length, "file")}, ${count(pages.length, "page")}` : "Add at least two files"}
+          name={`${count(pages.length, "page")} from ${count(files.length, "file")}`}
+          detail={saved.saving ? `${progress}% done` : !ready ? "Add at least two files" : (
+            <><span className="max-md:hidden">Your original files do not change</span><span className="md:hidden">{size}</span></>
+          )}
         >
-          <Button kind="bar-quiet" onClick={startOver} disabled={saved.saving} className={secondAction}>Start over</Button>
-          <Button kind="bar" icon={saved.saving ? undefined : Combine} onClick={merge} disabled={!ready || saved.saving || opening !== null} className={mainAction}>
-            {saved.saving ? <><LoaderCircle aria-hidden className="size-5 animate-spin" />Merging</> : `Merge ${count(pages.length, "page")}`}
+          <Button kind="bar-quiet" {...viewButton} onClick={switchView} disabled={saved.saving} className={secondAction} />
+          <Button kind="bar" icon={saved.saving ? undefined : Download} onClick={merge} disabled={!ready || saved.saving || opening !== null} className={mainAction}>
+            {saved.saving ? <><LoaderCircle aria-hidden className="size-5 animate-spin" />Merging</> : "Merge and save"}
           </Button>
         </ActionBar>
       )}
     >
-      <div {...getRootProps()} className="relative flex min-w-0 flex-1 flex-col lg:flex-row">
+      <section
+        {...getRootProps({ role: "region" })} aria-label={sorting ? "Pages" : "Files"}
+        className={`relative flex min-w-0 flex-1 flex-col bg-canvas ${sorting ? "" : "max-md:flex-none"}`}
+      >
         <input {...getInputProps({ "aria-label": "Add PDF files" })} />
-
-        <div role="group" aria-label="View" className="m-4 mb-0 flex flex-none rounded-xl border border-line bg-canvas p-1 lg:hidden">
-          {(["files", "pages"] as const).map((value) => (
-            <button
-              key={value} type="button" aria-pressed={tab === value} onClick={() => setTab(value)}
-              className="min-h-11 flex-1 rounded-lg font-semibold aria-pressed:bg-surface aria-pressed:shadow-card"
-            >
-              {value === "files" ? "Files" : "Pages"}
-            </button>
-          ))}
-        </div>
-
-        <section
-          aria-label="Files"
-          className={`min-h-0 flex-col gap-3.5 overflow-y-auto p-4 max-lg:flex-1 lg:flex lg:w-[332px] lg:flex-none lg:border-r lg:border-line lg:bg-surface lg:py-5 ${tab === "files" ? "flex" : "hidden"}`}
-        >
-          <div className="max-lg:hidden"><PanelTitle>Files, in order</PanelTitle></div>
-          <Notice messages={errors} onClose={() => setErrors([])} />
-          <FileList
-            files={files}
-            onMove={(id, overId) => history.change((prev) => moveFile(prev, id, overId))}
-            onSelectPages={(id) => { select(pages.filter((page) => page.fileId === id).map((page) => page.id)); setTab("pages"); }}
-            onRemove={(id) => remove((page) => page.fileId === id)}
-          />
-          <button
-            type="button" onClick={chooseFiles} disabled={opening !== null}
-            className="flex min-h-[88px] flex-none items-center justify-center gap-2.5 rounded-xl border-2 border-dashed border-control bg-page px-3 font-semibold hover:bg-tint"
-          >
-            {opening
-              ? <><LoaderCircle aria-hidden className="size-5 flex-none animate-spin text-brand" /><span role="status" className="truncate">Opening {opening}</span></>
-              : <><FilePlus2 aria-hidden className="size-5 text-brand" /><span>Add files<span className="max-lg:hidden">, or drop them here</span></span></>}
-          </button>
-          <p className="mt-auto text-sm text-muted">Drag a file to move all of its pages together. Drag pages to mix files.</p>
-        </section>
-
-        <section
-          aria-label="Pages"
-          className={`relative min-h-0 min-w-0 flex-1 flex-col bg-canvas max-lg:mt-4 lg:flex ${tab === "pages" ? "flex" : "hidden"}`}
-        >
-          <CanvasBar>
-            <PanelTitle>{selected.length ? `${count(selected.length, "page")} selected` : "Pages in the new file"}</PanelTitle>
-            <span className="flex-1" />
-            {pages.length > 0 && (
-              <Button kind="quiet" className="px-3" onClick={() => select(allSelected ? [] : pages.map((page) => page.id))}>
-                {allSelected ? "Select none" : "Select all"}
-              </Button>
-            )}
-            <HistoryButtons history={history} className="max-lg:hidden" />
-          </CanvasBar>
-          {errors.length > 0 && <div className="px-4 pb-3 lg:hidden"><Notice messages={errors} onClose={() => setErrors([])} /></div>}
-          <div className={`min-h-0 flex-1 overflow-y-auto px-4 pt-2 lg:px-7 ${selected.length ? "pb-28" : "pb-8"}`}>
-            {pages.length === 0 && <p className="pt-16 text-center text-muted">No pages left. Add files, or undo your last change.</p>}
-            <PageGrid
-              label="Pages in the new file"
-              className="grid-cols-[repeat(auto-fill,minmax(104px,1fr))] gap-x-4 gap-y-4 lg:grid-cols-[repeat(auto-fill,minmax(128px,1fr))] lg:gap-x-6"
-              pages={pages.map((page, index) => {
-                const number = numberOf(page.fileId);
-                return {
+        {errors.length > 0 && <div className="flex-none px-4 pt-4 lg:px-7"><Notice messages={errors} onClose={() => setErrors([])} /></div>}
+        {sorting ? (
+          <>
+            <PageTools label="Selected pages" title={selected.length ? `${selected.length} selected` : "Select pages"}>
+              <PageToolButton icon={ArrowLeft} label="Earlier" disabled={!selected.length} onClick={() => step(selected, "earlier")} />
+              <PageToolButton icon={ArrowRight} label="Later" disabled={!selected.length} onClick={() => step(selected, "later")} />
+              <PageToolButton icon={Trash2} label="Remove" disabled={!selected.length} onClick={() => remove((page) => selected.includes(page.id))} />
+              <PageToolButton icon={ListChecks} label={allSelected ? "Select none" : "Select all"} disabled={!pages.length} onClick={() => select(allSelected ? [] : pages.map((page) => page.id))} />
+            </PageTools>
+            <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-8 pt-3 lg:px-7">
+              <Button {...viewButton} onClick={switchView} className="mb-4 w-full md:hidden" />
+              {pages.length === 0 && <p className="pt-16 text-center text-muted">No pages left. Go back to add files, or undo your last change.</p>}
+              <PageGrid
+                label="Pages in the new PDF"
+                className="grid-cols-2 gap-[18px] md:grid-cols-3 lg:grid-cols-[repeat(auto-fill,minmax(160px,1fr))] lg:gap-6"
+                pages={pages.map((page, index) => ({
                   id: page.id,
                   preview: previews[page.id],
                   selected: selected.includes(page.id),
-                  label: `${fileLetter(number)}${page.index + 1}, ${sources[number].file.name}, place ${index + 1}`,
-                  caption: <><FileTag number={number} />{page.index + 1}</>,
-                };
-              })}
-              onToggle={toggle}
-              move={{
-                group: (id) => (selected.includes(id) ? selected : [id]),
-                onDrop: (id, overId) => history.change((prev) => moveItems(prev, selected.includes(id) ? selected : [id], id, overId)),
-                onStep: (id, where) => step(selected.includes(id) ? selected : [id], where),
-              }}
-            />
-          </div>
-          {selected.length > 0 && (
-            <div className="pointer-events-none absolute inset-x-3 bottom-4 flex justify-center">
-              <FloatingTools label="Selected pages">
-                <Button kind="quiet" icon={ArrowLeft} className={toolButton} onClick={() => step(selected, "earlier")}>Earlier</Button>
-                <Button kind="quiet" icon={ArrowRight} className={toolButton} onClick={() => step(selected, "later")}>Later</Button>
-                <Button kind="quiet" icon={Trash2} className={toolButton} onClick={() => remove((page) => selected.includes(page.id))}>Remove</Button>
-                <IconButton label="Clear selection" icon={X} onClick={() => select([])} />
-              </FloatingTools>
+                  label: `File ${numberOf(page.fileId)}, Page ${page.index + 1}, ${sourceOf(page.fileId).file.name}, place ${index + 1}`,
+                  caption: <><FileTag number={numberOf(page.fileId)} />{" "}<span className="mr-auto">Page {page.index + 1}</span></>,
+                }))}
+                onToggle={toggle} onLook={setViewed}
+                move={{
+                  group: (id) => (selected.includes(id) ? selected : [id]),
+                  onDrop: (id, overId) => history.change((prev) => moveItems(prev, selected.includes(id) ? selected : [id], id, overId)),
+                  onStep: (id, where) => step(selected.includes(id) ? selected : [id], where),
+                }}
+              />
             </div>
-          )}
-        </section>
-
+          </>
+        ) : (
+          <div className="min-h-0 flex-1 px-4 py-5 md:overflow-y-auto lg:px-7 lg:py-7">
+            <div className="mx-auto flex max-w-[760px] flex-col gap-4">
+              {files.length === 0 && <p className="py-8 text-center text-muted">No files left. Add files, or undo your last change.</p>}
+              <FileList
+                files={files}
+                onMove={(id, overId) => history.change((prev) => moveFile(prev, id, overId))}
+                onChoosePages={setChoosingFor}
+                onRemove={(id) => remove((page) => page.fileId === id)}
+              />
+              <Button icon={opening ? undefined : Plus} onClick={chooseFiles} disabled={opening !== null} className="min-h-[52px] w-full min-w-0">
+                {opening
+                  ? <><LoaderCircle aria-hidden className="size-5 flex-none animate-spin text-accent" /><span role="status" className="truncate">Opening {opening}</span></>
+                  : "Add files"}
+              </Button>
+              <Button {...viewButton} onClick={switchView} className="min-h-[52px] w-full md:hidden" />
+            </div>
+          </div>
+        )}
         {isDragActive && (
-          <div className="absolute inset-3 z-30 grid place-items-center rounded-2xl border-2 border-brand bg-tint font-heading text-3xl font-bold">
+          <div className="absolute inset-3 z-30 grid place-items-center rounded-2xl border-2 border-dashed border-brand bg-tint font-display text-3xl font-bold">
             Let go to add these files
           </div>
         )}
-      </div>
+      </section>
+
+      <ChoosePages
+        source={choosing} previews={previews} onClose={() => setChoosingFor(null)} onChange={choosePages}
+        chosen={pages.filter((page) => page.fileId === choosingFor).map((page) => page.index).sort((a, b) => a - b)}
+      />
+      <PageViewer
+        pages={pages.map((page) => ({ id: page.id, pdf: sourceOf(page.fileId).pdf, pageNumber: page.index + 1, preview: previews[page.id] }))}
+        viewedId={viewed} onView={setViewed}
+      />
     </WorkArea>
   );
 }

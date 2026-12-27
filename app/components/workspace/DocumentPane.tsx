@@ -6,7 +6,7 @@ import Dialog from "../ui/Dialog";
 import Notice from "../ui/Notice";
 import PageGrid from "./PageGrid";
 import PageView from "./PageView";
-import { CanvasBar, HistoryButtons, type History } from "./Workspace";
+import { CanvasBar } from "./Workspace";
 import Zoom, { FULL_SIZE } from "./Zoom";
 import type { PagePreview } from "../../lib/pdfjs";
 import type { OnePdf, PdfPage } from "../../lib/useOnePdf";
@@ -19,7 +19,6 @@ type DocumentPaneProps = {
   thumbnail?: (page: PdfPage) => React.ReactNode;
   /** Added to the number of a small page, such as "2 areas". */
   note?: (page: PdfPage) => string;
-  history?: History;
   /** Controls above the document on large screens. */
   bar?: React.ReactNode;
   onKeyDown?: (event: React.KeyboardEvent) => void;
@@ -28,7 +27,7 @@ type DocumentPaneProps = {
 };
 
 /** All pages below each other, with small pages on the left to jump to one. */
-export default function DocumentPane({ pdf, renderPage, thumbnail, note, history, bar, onKeyDown, onPressBeside }: DocumentPaneProps) {
+export default function DocumentPane({ pdf, renderPage, thumbnail, note, bar, onKeyDown, onPressBeside }: DocumentPaneProps) {
   const { pages, previews, view, errors, setErrors } = pdf;
   const [listOpen, setListOpen] = useState(false);
   const { attach, followScroll, showPage, zoom, setZoom, fitOf, scaleOf, ready, position, currentPage: current } = view;
@@ -67,7 +66,6 @@ export default function DocumentPane({ pdf, renderPage, thumbnail, note, history
           <CanvasBar>
             {bar ?? <span className="font-semibold">Page {position + 1} of {pages.length}</span>}
             <span className="flex-1" />
-            {history && <HistoryButtons history={history} />}
             {zoomButtons(false)}
           </CanvasBar>
         </div>

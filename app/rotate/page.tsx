@@ -1,32 +1,39 @@
 "use client";
 
-import { LoaderCircle, RefreshCw, RotateCcw, RotateCw, Undo2 } from "lucide-react";
+import { Download, ListChecks, LoaderCircle, RefreshCw, RotateCcw, RotateCw, Undo2 } from "lucide-react";
 import { useState } from "react";
 import Button, { IconButton } from "../components/ui/Button";
 import FileNameField from "../components/ui/FileNameField";
 import Notice from "../components/ui/Notice";
+import PageNumbersField from "../components/ui/PageNumbersField";
 import FinishedView from "../components/workspace/FinishedView";
 import { PagePicture } from "../components/workspace/PageFrame";
 import PageGrid from "../components/workspace/PageGrid";
-import PageView from "../components/workspace/PageView";
-import UploadArea from "../components/workspace/UploadArea";
-import {
-  ActionBar, CanvasBar, FloatingTools, HistoryButtons, PanelTitle, WorkArea, Workspace, mainAction, secondAction,
-} from "../components/workspace/Workspace";
-import Zoom, { FULL_SIZE } from "../components/workspace/Zoom";
+import PageViewer from "../components/workspace/PageViewer";
+import ToolStart from "../components/workspace/ToolStart";
+import { ActionBar, PageToolButton, PageTools, PanelTitle, WorkArea, mainAction, secondAction } from "../components/workspace/Workspace";
 import { loadForSaving } from "../lib/browser";
+import { useHandedFiles } from "../lib/handedFiles";
 import { count, pdfFileName, withoutExtension } from "../lib/pageOrder";
 import { rotatePages } from "../lib/pdf/pages.ts";
 import type { PagePreview } from "../lib/pdfjs";
-import { useHandedFiles } from "../lib/handedFiles";
 import { findTool } from "../lib/tools";
 import { useHistory } from "../lib/useHistory";
 import { pageId, usePdfSources } from "../lib/usePdfSources";
 import { useSavedFile } from "../lib/useSavedFile";
 import { useSelection } from "../lib/useSelection";
-import { useSize } from "../lib/useSize";
 
 const TOOL = findTool("/rotate");
+const STEPS = [
+  { title: "Choose a file", text: "Pick it, or drop it on the page." },
+  { title: "Turn the pages", text: "Turn all of them, or select a few first." },
+  { title: "Save", text: "You get a new PDF. Your original does not change." },
+];
+const QUESTIONS = [
+  { title: "Is my file uploaded?", text: "No. The tool runs in your browser, so the file stays on your device." },
+  { title: "Does turning lower the quality?", text: "No. Only the direction of the page changes. Text and pictures stay as they are." },
+  { title: "What about locked files?", text: "Files with a password can't be turned. Save an unlocked copy first, then choose that one." },
+];
 const TURN_NAMES: Record<number, string> = { 90: "90° right", 180: "Half turn", 270: "90° left" };
 const TURNS = [
   { label: "Left", degrees: 270, icon: RotateCcw },
@@ -41,8 +48,7 @@ export default function RotatePage() {
   const turns = history.value;
   const saved = useSavedFile(setErrors);
   const [name, setName] = useState("");
-  const [zoom, setZoom] = useState<number | null>(null);
-  const [stageRef, stage] = useSize<HTMLDivElement>();
+  const [viewed, setViewed] = useState<string | null>(null);
   const source = sources[0];
   const pages = source ? turns.map((turn, index) => ({ id: pageId(source.id, index), index, turn })) : [];
   const { selected, toggle, select } = useSelection(pages.map((page) => page.id));
@@ -53,13 +59,13 @@ export default function RotatePage() {
     if (!added) return;
     history.reset(new Array(added.pageCount).fill(0));
     setName(`${withoutExtension(added.file.name)}-rotated`);
-    setZoom(null);
   };
 
   const startOver = () => {
     reset();
     history.reset([]);
     select([]);
+    setViewed(null);
     saved.clear();
   };
 
@@ -71,25 +77,25 @@ export default function RotatePage() {
   // The pages are set just after the file is opened.
   if (!source || pages.length === 0) {
     return (
-      <Workspace tool={TOOL}>
-        <UploadArea
-          title="Drop a PDF to rotate" description="Turn one page, a few, or the whole file."
-          opening={opening} errors={errors} onFiles={openFile} onCancel={startOver}
-        />
-      </Workspace>
+      <ToolStart
+        tool={TOOL} intro="Turn one page, a few, or the whole file." steps={STEPS} questions={QUESTIONS}
+        next={["/merge", "/split", "/page-numbers", "/compress"]}
+        upload={{
+          title: "Drop your PDF here", description: "Choose one file. You turn the pages next.",
+          opening, errors, onFiles: openFile, onCancel: startOver,
+        }}
+      />
     );
   }
 
   const fileName = pdfFileName(name, "rotated-document");
   if (saved.finished) {
     return (
-      <Workspace tool={TOOL}>
-        <FinishedView
-          tool={TOOL} {...saved.finished} fileName={fileName} contents={count(pages.length, "page")}
-          pages={pages.slice(0, 3).map((page) => ({ preview: previews[page.id], rotation: page.turn }))}
-          onBack={saved.clear} onNewFile={startOver}
-        />
-      </Workspace>
+      <FinishedView
+        tool={TOOL} {...saved.finished} fileName={fileName} contents={count(pages.length, "page")}
+        pages={pages.slice(0, 1).map((page) => ({ preview: previews[page.id], rotation: page.turn }))}
+        onBack={saved.clear} onNewFile={startOver}
+      />
     );
   }
 
@@ -106,47 +112,41 @@ export default function RotatePage() {
       return after.some((turn, index) => turn !== prev[index]) ? after : prev;
     });
   };
-  const turnBy = (degrees: number) => change(chosen, (turn) => (turn + degrees) % 360);
-  const target = selected.length ? count(selected.length, "page") : "all pages";
   const allSelected = selected.length === pages.length;
-
-  // One page fills the view. Several sit two in a row.
-  const columns = chosen.length === 1 ? 1 : 2;
-  const fitBox = { width: (stage.width - 64 - (columns - 1) * 48) / columns, height: stage.height - (columns === 1 ? 160 : 200) };
-  const fitScale = (page: (typeof pages)[number]) => {
-    const preview = previews[page.id];
-    if (!preview || !stage.width) return 0;
-    const [width, height] = page.turn % 180 ? [preview.height, preview.width] : [preview.width, preview.height];
-    return Math.max(0.1, Math.min(fitBox.width / width, fitBox.height / height));
-  };
+  const viewedPage = pages.find((page) => page.id === viewed);
 
   const settings = (
     <>
       <div>
         <PanelTitle>Select pages</PanelTitle>
-        <div className="mt-4 flex flex-wrap gap-2">
-          <Button className="px-3.5" onClick={() => selectWhere(() => true)}>All</Button>
-          <Button className="px-3.5" onClick={() => selectWhere((page) => page.index % 2 === 0)}>Odd</Button>
-          <Button className="px-3.5" onClick={() => selectWhere((page) => page.index % 2 === 1)}>Even</Button>
+        <div className="mt-3">
+          <PageNumbersField
+            label="Page numbers" value={pages.filter((page) => selected.includes(page.id)).map((page) => page.index + 1)} last={pages.length}
+            onChange={(numbers) => selectWhere((page) => numbers.includes(page.index + 1))}
+          />
+        </div>
+        <div className="mt-2.5 grid grid-cols-2 gap-2">
+          <Button onClick={() => selectWhere((page) => page.index % 2 === 0)}>Odd pages</Button>
+          <Button onClick={() => selectWhere((page) => page.index % 2 === 1)}>Even pages</Button>
           <Button
-            className="px-3.5" disabled={!pages.some((page) => isSideways(previews[page.id], page.turn))}
+            className="col-span-2" disabled={!pages.some((page) => isSideways(previews[page.id], page.turn))}
             onClick={() => selectWhere((page) => isSideways(previews[page.id], page.turn))}
           >
-            Sideways
+            Sideways pages
           </Button>
         </div>
       </div>
-      <div className="border-t border-line pt-5">
+      <div>
         <div className="flex min-h-11 items-center justify-between gap-2">
           <PanelTitle>Turned so far</PanelTitle>
-          {turned.length > 1 && <Button kind="quiet" className="px-3" onClick={() => change(pages, () => 0)}>Put all back</Button>}
+          {turned.length > 1 && <Button kind="quiet" className="-mr-3 px-3" onClick={() => change(pages, () => 0)}>Put all back</Button>}
         </div>
         {turned.length === 0
-          ? <p className="text-sm text-muted">Nothing yet.</p>
+          ? <p className="text-muted">Nothing yet.</p>
           : (
-            <ul className="mt-2 max-h-72 divide-y divide-line overflow-y-auto border-y border-line">
+            <ul className="max-h-72 overflow-y-auto">
               {turned.map((page) => (
-                <li key={page.id} className="flex items-center gap-2.5 py-0.5 pl-3">
+                <li key={page.id} className="flex items-center gap-2.5 border-b border-line py-0.5">
                   <span className="font-semibold">Page {page.index + 1}</span>
                   <span className="flex-1 text-sm text-muted">{TURN_NAMES[page.turn]}</span>
                   <IconButton label={`Put page ${page.index + 1} back`} icon={Undo2} onClick={() => change([page], () => 0)} />
@@ -155,9 +155,12 @@ export default function RotatePage() {
             </ul>
           )}
       </div>
-      <FileNameField value={name} onChange={setName} />
-      <p className="text-sm text-muted">Turning a page does not lower its quality.</p>
-      <Button onClick={startOver} className="self-start lg:hidden">Use another file</Button>
+      <div>
+        <PanelTitle>Your new PDF</PanelTitle>
+        <div className="mt-3"><FileNameField value={name} onChange={setName} /></div>
+        <p className="mt-2.5 text-sm text-muted">Turning a page does not lower its quality.</p>
+      </div>
+      <Button onClick={startOver} className="self-start md:hidden">Use another file</Button>
     </>
   );
 
@@ -165,87 +168,64 @@ export default function RotatePage() {
     <WorkArea
       tool={TOOL} history={history} settings={settings} saving={saved.saving}
       actions={(
-        <ActionBar name={source.file.name} detail={turned.length ? `${turned.length} of ${count(pages.length, "page")} turned` : "No pages turned yet"}>
+        <ActionBar
+          name={turned.length ? `${turned.length} of ${count(pages.length, "page")} turned` : "No pages turned yet"}
+          detail={<span className="max-md:hidden">Your original file does not change</span>}
+        >
           <Button kind="bar-quiet" onClick={startOver} disabled={saved.saving} className={secondAction}>Use another file</Button>
           <Button
-            kind="bar" icon={saved.saving ? undefined : RotateCw} disabled={turned.length === 0 || saved.saving} className={mainAction}
+            kind="bar" icon={saved.saving ? undefined : Download} disabled={turned.length === 0 || saved.saving} className={mainAction}
             onClick={() => saved.save(async () => rotatePages(await loadForSaving(source.file), turns))}
           >
-            {saved.saving ? <><LoaderCircle aria-hidden className="size-5 animate-spin" />Saving</> : "Save rotated PDF"}
+            {saved.saving ? <><LoaderCircle aria-hidden className="size-5 animate-spin" />Saving</> : "Save PDF"}
           </Button>
         </ActionBar>
       )}
     >
-      <section aria-label="Pages" className="flex min-w-0 flex-1 flex-col lg:w-[276px] lg:flex-none lg:border-r lg:border-line lg:bg-surface">
-        <div className="flex min-h-16 flex-none items-center border-b border-line bg-surface px-4 lg:border-0">
-          <h2 className="flex-1 font-heading text-[17px] font-bold tracking-tight">
-            {selected.length ? `${count(selected.length, "page")} selected` : "Pages"}
-          </h2>
-          <Button kind="quiet" className="px-3" onClick={() => selectWhere(() => !allSelected)}>{allSelected ? "Select none" : "Select all"}</Button>
-        </div>
-        {errors.length > 0 && <div className="p-4 lg:hidden"><Notice messages={errors} onClose={() => setErrors([])} /></div>}
-        <div className="min-h-0 flex-1 overflow-y-auto bg-canvas p-4 lg:bg-surface lg:pt-1">
-          <PageGrid
-            label="Pages to turn" className="grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-2 lg:gap-3" cards
-            pages={pages.map((page) => ({
-              id: page.id,
-              preview: previews[page.id],
-              rotation: page.turn,
-              selected: selected.includes(page.id),
-              label: `Page ${page.index + 1}${page.turn ? `, turned: ${TURN_NAMES[page.turn]}` : ""}`,
-              caption: <>{page.index + 1}{page.turn !== 0 && <span className="text-mark">{TURN_NAMES[page.turn]}</span>}</>,
-            }))}
-            onToggle={toggle}
-          />
-        </div>
-        <div role="toolbar" aria-label={`Turn ${target}`} className="flex flex-none gap-2.5 border-t border-line bg-surface p-4 py-3 lg:hidden">
-          {TURNS.map(({ label, degrees, icon: Icon }) => (
-            <button
-              key={label} type="button" onClick={() => turnBy(degrees)}
-              className="flex min-h-16 flex-1 flex-col items-center justify-center gap-1 rounded-xl border border-control font-semibold hover:bg-tint"
-            >
-              <Icon aria-hidden className="size-[22px] text-brand" />{label}
-            </button>
+      <section aria-label="Pages" className="flex min-w-0 flex-1 flex-col bg-canvas">
+        {errors.length > 0 && <div className="flex-none px-4 pt-4 lg:px-7"><Notice messages={errors} onClose={() => setErrors([])} /></div>}
+        <PageTools label="Turn pages" title={selected.length ? `${selected.length} selected` : "All pages"}>
+          {TURNS.map(({ label, degrees, icon }) => (
+            <PageToolButton key={label} icon={icon} label={label} onClick={() => change(chosen, (turn) => (turn + degrees) % 360)} />
           ))}
+          <PageToolButton icon={Undo2} label="Put back" disabled={!chosen.some((page) => page.turn)} onClick={() => change(chosen, () => 0)} />
+          <PageToolButton icon={ListChecks} label={allSelected ? "Select none" : "Select all"} onClick={() => selectWhere(() => !allSelected)} />
+        </PageTools>
+        <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-8 pt-3 lg:px-7">
+          <PageGrid
+            label="Pages to turn"
+            className="grid-cols-2 gap-[18px] md:grid-cols-3 lg:grid-cols-[repeat(auto-fill,minmax(180px,1fr))] lg:gap-6"
+            pages={pages.map((page) => {
+              const isSelected = selected.includes(page.id);
+              return {
+                id: page.id,
+                preview: previews[page.id],
+                rotation: page.turn,
+                selected: isSelected,
+                label: `Page ${page.index + 1}`,
+                caption: `Page ${page.index + 1}`,
+                status: page.turn ? TURN_NAMES[page.turn] : isSelected ? "Selected" : undefined,
+              };
+            })}
+            onToggle={toggle} onLook={setViewed}
+          />
         </div>
       </section>
 
-      <section aria-label="Preview" className="relative hidden min-w-0 flex-1 flex-col bg-canvas lg:flex">
-        <CanvasBar>
-          <PanelTitle>{selected.length ? "Selected pages" : "All pages"}</PanelTitle>
-          <span className="flex-1" />
-          <HistoryButtons history={history} />
-          <Zoom value={zoom} fit={fitScale(chosen[0]) / FULL_SIZE} onChange={setZoom} />
-        </CanvasBar>
-        {errors.length > 0 && <div className="px-6 pb-3"><Notice messages={errors} onClose={() => setErrors([])} /></div>}
-        <div ref={stageRef} tabIndex={0} role="region" aria-label="Page preview" className="min-h-0 flex-1 overflow-auto -outline-offset-4!">
-          <ul className={`flex flex-wrap items-center justify-center gap-x-12 gap-y-8 px-8 pb-28 pt-3 ${zoom === null ? "" : "w-max min-w-full max-w-none flex-col"}`}>
-            {chosen.map((page) => (
-              <li key={page.id} className="relative flex flex-col items-center gap-3">
-                <PageView
-                  pdf={source.pdf} pageNumber={page.index + 1} preview={previews[page.id]} rotation={page.turn}
-                  scale={zoom === null ? fitScale(page) : zoom * FULL_SIZE} label={`Page ${page.index + 1}`}
-                />
-                {page.turn !== 0 && (
-                  <span className="absolute -left-3 bottom-5 w-20 rounded-[10px] bg-surface p-2 text-[13px] text-muted shadow-card">
-                    <span className="mb-1 block border border-line"><PagePicture preview={previews[page.id]} /></span>
-                    Before
-                  </span>
-                )}
-                <span className="text-sm font-semibold">Page {page.index + 1}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-        <div className="pointer-events-none absolute inset-x-3 bottom-5 flex justify-center">
-          <FloatingTools label={`Turn ${target}`}>
-            {TURNS.map(({ label, degrees, icon }) => (
-              <Button key={label} kind="quiet" icon={icon} onClick={() => turnBy(degrees)}>{label}</Button>
-            ))}
-            <Button kind="quiet" icon={Undo2} disabled={!chosen.some((page) => page.turn)} onClick={() => change(chosen, () => 0)}>Put back</Button>
-          </FloatingTools>
-        </div>
-      </section>
+      <PageViewer
+        pages={pages.map((page) => ({ id: page.id, pdf: source.pdf, pageNumber: page.index + 1, preview: previews[page.id], rotation: page.turn }))}
+        viewedId={viewed} onView={setViewed}
+        corner={viewedPage && viewedPage.turn !== 0 && (
+          <span className="block w-20 rounded-[10px] bg-surface p-2 text-[13px] text-muted shadow-card">
+            <span className="mb-1 block border border-line"><PagePicture preview={previews[viewedPage.id]} /></span>
+            Before
+          </span>
+        )}
+      >
+        {viewedPage && TURNS.slice(0, 2).map(({ label, degrees, icon }) => (
+          <Button key={label} icon={icon} onClick={() => change([viewedPage], (turn) => (turn + degrees) % 360)}>{label}</Button>
+        ))}
+      </PageViewer>
     </WorkArea>
   );
 }

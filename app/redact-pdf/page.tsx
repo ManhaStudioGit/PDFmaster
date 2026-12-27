@@ -14,7 +14,7 @@ import DocumentPane from "../components/workspace/DocumentPane";
 import FinishedView from "../components/workspace/FinishedView";
 import LimitDialog, { FreeFilesNote } from "../components/workspace/LimitDialog";
 import PdfUpload from "../components/workspace/PdfUpload";
-import { ActionBar, PanelTitle, SaveButton, WorkArea, Workspace, secondAction } from "../components/workspace/Workspace";
+import { ActionBar, PanelTitle, SaveButton, WorkArea, secondAction } from "../components/workspace/Workspace";
 import { redactPdf } from "../lib/pagePictures";
 import { count, pdfFileName } from "../lib/pageOrder";
 import { findTool } from "../lib/tools";
@@ -79,18 +79,16 @@ export default function RedactPage() {
 
   if (saved.finished) {
     return (
-      <Workspace tool={TOOL}>
-        <FinishedView
-          tool={TOOL} {...saved.finished} fileName={fileName} contents={count(pages.length, "page")}
-          pages={pages.slice(0, 3).map((page) => ({ preview: previews[page.id], overlay: thumbnail(page) }))}
-          onBack={saved.clear} onNewFile={pdf.close}
-        >
-          <p className="rounded-xl bg-warning-tint px-4 py-3.5 text-sm text-warning">
-            <strong className="font-semibold">Check each page before you share it.</strong> The marked areas were removed. Every page is now a
-            picture, so text in this copy can&apos;t be selected or searched.
-          </p>
-        </FinishedView>
-      </Workspace>
+      <FinishedView
+        tool={TOOL} {...saved.finished} fileName={fileName} contents={count(pages.length, "page")}
+        pages={pages.slice(0, 3).map((page) => ({ preview: previews[page.id], overlay: thumbnail(page) }))}
+        onBack={saved.clear} onNewFile={pdf.close}
+      >
+        <p className="rounded-xl bg-warning-tint px-4 py-3.5 text-sm text-warning">
+          <strong className="font-semibold">Check each page before you share it.</strong> The marked areas were removed. Every page is now a
+          picture, so text in this copy can&apos;t be selected or searched.
+        </p>
+      </FinishedView>
     );
   }
 
@@ -133,7 +131,7 @@ export default function RedactPage() {
     <>
       <FileNameField value={pdf.name} onChange={pdf.setName} />
       <FreeFilesNote />
-      <Button onClick={pdf.close} className="self-start lg:hidden">Use another file</Button>
+      <Button onClick={pdf.close} className="self-start md:hidden">Use another file</Button>
     </>
   );
   const settings = item ? (
@@ -194,7 +192,7 @@ export default function RedactPage() {
       )}
     >
       <DocumentPane
-        pdf={pdf} history={markup.history} bar={modeButtons} onKeyDown={markup.onKeyDown} onPressBeside={clearSelection} thumbnail={thumbnail}
+        pdf={pdf} bar={modeButtons} onKeyDown={markup.onKeyDown} onPressBeside={clearSelection} thumbnail={thumbnail}
         note={(page) => (areasOn(page).length ? count(areasOn(page).length, "area") : "")}
         renderPage={(page, scale) => (
           <PageCanvas

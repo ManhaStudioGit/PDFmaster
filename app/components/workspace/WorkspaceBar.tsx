@@ -1,16 +1,18 @@
 import Link from "next/link";
-import { ArrowLeft, ChevronDown, CircleUserRound, HardDrive, Moon, Search, Sun } from "lucide-react";
+import { ArrowLeft, CircleUserRound, HardDrive, LayoutGrid, Moon, Sun } from "lucide-react";
 import { SignInButton, UserButton, useAuth } from "@clerk/nextjs";
 import { useEffect, useState } from "react";
-import { IconButton } from "../ui/Button";
+import Button, { IconButton } from "../ui/Button";
+import Chip from "../ui/Chip";
 import Logo from "../ui/Logo";
 import ToolIcon from "../ui/ToolIcon";
 import ToolFinder from "./ToolFinder";
+import { categoryHref } from "../../lib/categories";
 import { isTyping } from "../../lib/keyboard";
 import type { Tool } from "../../lib/tools";
 import { useTheme } from "../../lib/useTheme";
 
-/** `children` are extra buttons for small screens, such as undo. */
+/** `children` are extra buttons, such as undo. */
 export default function WorkspaceBar({ tool, compact = false, children }: {
   tool: Tool;
   /** Leaves out the tool's name on small screens to make room. */
@@ -24,6 +26,7 @@ export default function WorkspaceBar({ tool, compact = false, children }: {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "/" || event.ctrlKey || event.metaKey || isTyping(event.target)) return;
+      if (document.querySelector("dialog[open]")) return;
       event.preventDefault();
       setFinderOpen(true);
     };
@@ -32,38 +35,20 @@ export default function WorkspaceBar({ tool, compact = false, children }: {
   }, []);
 
   return (
-    <header className="flex h-[60px] flex-none items-center gap-0.5 border-b border-line bg-surface px-1.5 lg:h-16 lg:gap-3 lg:px-5">
-      <Link href="/" aria-label="Back to all tools" className="grid size-11 place-items-center rounded-[10px] hover:bg-tint lg:hidden">
+    <header className="flex h-16 flex-none items-center gap-1 border-b border-line bg-surface px-2 md:px-5">
+      <Link href={categoryHref("pdf")} aria-label="Back to PDF tools" className="grid size-11 flex-none place-items-center rounded-[10px] hover:bg-tint lg:hidden">
         <ArrowLeft aria-hidden className="size-5" />
       </Link>
-      <div className="hidden lg:block"><Logo /></div>
-      <span aria-hidden className="ml-1 hidden h-7 w-px bg-line lg:block" />
-      <h1 className="min-w-0">
-        {compact && <span className="sr-only lg:hidden">{tool.name}</span>}
-        <button
-          type="button" aria-haspopup="dialog" onClick={() => setFinderOpen(true)}
-          className={`h-11 items-center gap-2 rounded-[10px] px-1.5 font-heading text-lg font-bold tracking-tight hover:bg-tint ${compact ? "hidden lg:flex" : "flex"}`}
-        >
-          <ToolIcon name={tool.icon} size={32} />
-          <span className="truncate">{tool.name}</span>
-          <ChevronDown aria-hidden className="size-[17px] flex-none text-muted" />
-        </button>
-      </h1>
+      <Logo className="max-lg:hidden" />
+      <div className={`min-w-0 items-center gap-3 lg:ml-7 ${compact ? "hidden lg:flex" : "ml-1 flex"}`}>
+        <span className="hidden md:flex"><ToolIcon icon={tool.icon} size={36} /></span>
+        <h1 className="truncate font-heading text-xl font-bold tracking-tight">{tool.name}</h1>
+        <Chip kind="success" icon={HardDrive} className="max-md:hidden">On your device</Chip>
+      </div>
+      {compact && <h1 className="sr-only lg:hidden">{tool.name}</h1>}
       <span className="flex-1" />
       {children}
-      <span className="hidden items-center gap-2 text-sm font-medium text-muted lg:flex">
-        <HardDrive aria-hidden className="size-[17px]" />
-        Files stay on this device
-      </span>
-      <button
-        type="button" aria-haspopup="dialog" onClick={() => setFinderOpen(true)}
-        className="hidden h-11 w-52 items-center gap-2 rounded-[10px] border border-control bg-page pl-3 pr-2 text-sm text-muted hover:bg-tint lg:flex"
-      >
-        <Search aria-hidden className="size-[17px]" />
-        <span className="flex-1 text-left">Find a tool</span>
-        <kbd aria-hidden className="rounded-md border border-line bg-surface px-2 py-0.5 text-[13px] font-semibold">/</kbd>
-      </button>
-      <IconButton label={theme === "dark" ? "Use light colors" : "Use dark colors"} icon={theme === "dark" ? Sun : Moon} onClick={toggle} className={children ? "max-lg:hidden" : ""} />
+      <IconButton label={theme === "dark" ? "Use light colors" : "Use dark colors"} icon={theme === "dark" ? Sun : Moon} onClick={toggle} className={children ? "max-md:hidden" : ""} />
       <span className="hidden size-11 place-items-center lg:grid">
         {isSignedIn ? <UserButton /> : (
           <SignInButton mode="modal">
@@ -71,6 +56,7 @@ export default function WorkspaceBar({ tool, compact = false, children }: {
           </SignInButton>
         )}
       </span>
+      <Button icon={LayoutGrid} aria-haspopup="dialog" onClick={() => setFinderOpen(true)} className="ml-1 max-lg:hidden">All tools</Button>
       <ToolFinder open={finderOpen} onClose={() => setFinderOpen(false)} currentHref={tool.href} />
     </header>
   );

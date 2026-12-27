@@ -9,7 +9,7 @@ import DocumentPane, { DocumentPage } from "../components/workspace/DocumentPane
 import FinishedView from "../components/workspace/FinishedView";
 import LimitDialog, { FreeFilesNote } from "../components/workspace/LimitDialog";
 import PdfUpload from "../components/workspace/PdfUpload";
-import { ActionBar, PanelTitle, SaveButton, WorkArea, Workspace, secondAction } from "../components/workspace/Workspace";
+import { ActionBar, PanelTitle, SaveButton, WorkArea, secondAction } from "../components/workspace/Workspace";
 import { count, pageRanges, safeFileName } from "../lib/pageOrder";
 import { findTool } from "../lib/tools";
 import { useOnePdf } from "../lib/useOnePdf";
@@ -31,19 +31,17 @@ export default function PdfToWordPage() {
   const fileName = safeFileName(pdf.name, "document", ".docx");
   if (saved.finished) {
     return (
-      <Workspace tool={TOOL}>
-        <FinishedView
-          tool={TOOL} {...saved.finished} kind="Word file" fileName={fileName} contents={`text from ${count(pages.length - emptyPages.length, "page")}`}
-          pages={pages.slice(0, 3).map((page) => ({ preview: previews[page.id] }))} onBack={saved.clear} onNewFile={pdf.close}
-        >
-          {emptyPages.length > 0 && (
-            <p className="rounded-xl bg-warning-tint px-4 py-3.5 text-sm text-warning">
-              No text was found on {emptyPages.length === 1 ? "page" : "pages"} {pageRanges(emptyPages)}. {emptyPages.length === 1 ? "It may be a scan" : "They may be scans"}.
-            </p>
-          )}
-          <p className="text-muted">The text was copied. Fonts, layout and pictures are not included.</p>
-        </FinishedView>
-      </Workspace>
+      <FinishedView
+        tool={TOOL} {...saved.finished} kind="Word file" fileName={fileName} contents={`text from ${count(pages.length - emptyPages.length, "page")}`}
+        pages={pages.slice(0, 3).map((page) => ({ preview: previews[page.id] }))} onBack={saved.clear} onNewFile={pdf.close}
+      >
+        {emptyPages.length > 0 && (
+          <p className="rounded-xl bg-warning-tint px-4 py-3.5 text-sm text-warning">
+            No text was found on {emptyPages.length === 1 ? "page" : "pages"} {pageRanges(emptyPages)}. {emptyPages.length === 1 ? "It may be a scan" : "They may be scans"}.
+          </p>
+        )}
+        <p className="text-muted">The text was copied. Fonts, layout and pictures are not included.</p>
+      </FinishedView>
     );
   }
 
@@ -69,7 +67,7 @@ export default function PdfToWordPage() {
       </div>
       <FileNameField value={pdf.name} onChange={pdf.setName} extension=".docx" />
       <FreeFilesNote />
-      <Button onClick={pdf.close} className="self-start lg:hidden">Use another file</Button>
+      <Button onClick={pdf.close} className="self-start md:hidden">Use another file</Button>
     </>
   );
 

@@ -1,33 +1,33 @@
 import Link from "next/link";
+import { CATEGORIES, categoryHref } from "../../lib/categories";
+import { findTool } from "../../lib/tools";
 import Logo from "../ui/Logo";
-import { TOOL_GROUPS } from "../../lib/tools";
 
-const ABOUT = [
-  { name: "Privacy", href: "/privacy" },
-  { name: "Terms", href: "/terms" },
-  { name: "Contact", href: "/contact" },
+const COLUMNS = [
+  { title: "Tools", links: CATEGORIES.map(({ slug, name }) => ({ name: `${name} tools`, href: categoryHref(slug) })) },
+  { title: "Popular", links: [{ name: "All tools", href: "/tools" }, ...["/merge", "/split", "/rotate", "/compress", "/sign-pdf"].map(findTool)] },
+  { title: "Company", links: [{ name: "Contact", href: "/contact" }, { name: "Privacy Policy", href: "/privacy" }, { name: "Terms of Service", href: "/terms" }] },
 ];
 
 export default function SiteFooter() {
-  const columns = [
-    ...TOOL_GROUPS.map(({ title, tools }) => ({ title, links: tools })),
-    { title: "About", links: ABOUT },
-  ];
   return (
     <footer className="on-bar bg-bar-ink text-white">
-      <div className="mx-auto flex max-w-[1296px] flex-col gap-8 px-4 py-9 lg:flex-row lg:gap-16 lg:px-6 lg:py-11">
+      <div className="page-width flex flex-col gap-8 py-8 md:flex-row md:py-12 lg:gap-16">
         <div className="flex-1">
-          <Logo onDark />
-          <p className="mt-2 text-bar-soft">PDF tools that run in your browser.</p>
+          <Logo className="w-fit" />
+          <p className="mt-2 text-bar-soft">All your tools. One platform.</p>
+          <p className="mt-3 text-bar-soft">
+            A product by <a href="https://manhastudio.com" className="inline-flex min-h-11 items-center font-semibold text-white underline underline-offset-2">Manha Studio</a>
+          </p>
         </div>
-        <div className="grid grid-cols-2 gap-x-10 gap-y-7 sm:grid-cols-3 lg:flex">
-          {columns.map(({ title, links }) => (
+        <div className="grid grid-cols-2 gap-x-7 gap-y-7 md:flex lg:gap-x-14">
+          {COLUMNS.map(({ title, links }) => (
             <div key={title}>
               <h2 className="font-semibold">{title}</h2>
               <ul className="mt-1.5">
-                {links.map((link) => (
-                  <li key={link.href}>
-                    <Link href={link.href} className="flex min-h-9 items-center text-bar-soft hover:text-white hover:underline max-lg:min-h-11">{link.name}</Link>
+                {links.map(({ name, href }) => (
+                  <li key={href}>
+                    <Link href={href} className="flex min-h-11 items-center text-bar-soft hover:text-white hover:underline lg:min-h-9">{name}</Link>
                   </li>
                 ))}
               </ul>

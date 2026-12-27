@@ -233,15 +233,13 @@ export default function EditPDF() {
 
   if (saved.finished) {
     return (
-      <Workspace tool={TOOL}>
-        <FinishedView
-          tool={TOOL} {...saved.finished} fileName={fileName} contents={count(pages.length, "page")}
-          pages={pages.slice(0, 3).map((page) => ({ preview: previewOf(page), overlay: thumbnail(page) }))}
-          onBack={saved.clear} onNewFile={startOver}
-        >
-          {hasCover && <CoverWarning />}
-        </FinishedView>
-      </Workspace>
+      <FinishedView
+        tool={TOOL} {...saved.finished} fileName={fileName} contents={count(pages.length, "page")}
+        pages={pages.slice(0, 3).map((page) => ({ preview: previewOf(page), overlay: thumbnail(page) }))}
+        onBack={saved.clear} onNewFile={startOver}
+      >
+        {hasCover && <CoverWarning />}
+      </FinishedView>
     );
   }
 

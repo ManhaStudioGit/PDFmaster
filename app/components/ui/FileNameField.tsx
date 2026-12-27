@@ -8,14 +8,14 @@ export default function FileNameField({ value, onChange, extension = ".pdf" }: {
   const id = useId();
   return (
     <div>
-      <label htmlFor={id} className="mb-1.5 block text-sm font-semibold">File name</label>
-      <div className="flex h-11 items-center rounded-[10px] border border-control bg-surface px-3 focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-brand">
+      <label htmlFor={id} className="mb-1.5 block font-semibold">File name</label>
+      <div className="flex h-[46px] items-center gap-2 rounded-[10px] border border-control bg-surface px-3.5 focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-ink">
         <input
           id={id} value={value} onChange={(event) => onChange(event.target.value)}
           autoComplete="off" spellCheck={false}
-          className="min-w-0 flex-1 bg-transparent text-base font-medium outline-none! lg:text-[15px]"
+          className="min-w-0 flex-1 bg-transparent text-base outline-none!"
         />
-        <span aria-hidden className="text-sm text-muted">{extension}</span>
+        <span aria-hidden className="text-muted">{extension}</span>
       </div>
     </div>
   );

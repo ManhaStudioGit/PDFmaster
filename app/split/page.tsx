@@ -1,29 +1,36 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, Check, ChevronLeft, ChevronRight, LoaderCircle, Minus, Scissors } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, CheckCheck, Download, FlipHorizontal2, LoaderCircle, Minus, Move, X } from "lucide-react";
 import { useState } from "react";
-import Button, { IconButton } from "../components/ui/Button";
+import Button from "../components/ui/Button";
 import FileNameField from "../components/ui/FileNameField";
 import Notice from "../components/ui/Notice";
+import PageNumbersField from "../components/ui/PageNumbersField";
 import FinishedView from "../components/workspace/FinishedView";
 import PageGrid from "../components/workspace/PageGrid";
-import PageView from "../components/workspace/PageView";
-import UploadArea from "../components/workspace/UploadArea";
-import {
-  ActionBar, CanvasBar, HistoryButtons, PanelTitle, WorkArea, Workspace, mainAction, secondAction,
-} from "../components/workspace/Workspace";
-import Zoom, { FULL_SIZE } from "../components/workspace/Zoom";
+import PageViewer from "../components/workspace/PageViewer";
+import ToolStart from "../components/workspace/ToolStart";
+import { ActionBar, Fact, PageToolButton, PageTools, PanelTitle, WorkArea, mainAction, secondAction } from "../components/workspace/Workspace";
 import { loadForSaving } from "../lib/browser";
-import { count, idsBetween, moveItems, pageRanges, pdfFileName, stepItems, withoutExtension, type Step } from "../lib/pageOrder";
-import { extractPages } from "../lib/pdf/pages.ts";
 import { useHandedFiles } from "../lib/handedFiles";
+import { count, idsBetween, moveItems, pdfFileName, stepItems, withoutExtension, type Step } from "../lib/pageOrder";
+import { extractPages } from "../lib/pdf/pages.ts";
 import { findTool } from "../lib/tools";
 import { useHistory } from "../lib/useHistory";
 import { pageId, usePdfSources } from "../lib/usePdfSources";
 import { useSavedFile } from "../lib/useSavedFile";
-import { useSize } from "../lib/useSize";
 
 const TOOL = findTool("/split");
+const STEPS = [
+  { title: "Choose a file", text: "Pick it, or drop it on the page." },
+  { title: "Tick the pages to keep", text: "Press the pages, or type their numbers." },
+  { title: "Save", text: "You get a new PDF. Your original does not change." },
+];
+const QUESTIONS = [
+  { title: "Is my file uploaded?", text: "No. The tool runs in your browser, so the file stays on your device." },
+  { title: "Are the other pages really gone?", text: "Yes. Pages you leave out are not in the new file, not even hidden." },
+  { title: "What about locked files?", text: "Files with a password can't be split. Save an unlocked copy first, then choose that one." },
+];
 
 type SplitPage = { id: string; index: number; keep: boolean };
 
@@ -34,8 +41,7 @@ export default function SplitPage() {
   const saved = useSavedFile(setErrors);
   const [currentId, setCurrentId] = useState("");
   const [name, setName] = useState("");
-  const [zoom, setZoom] = useState<number | null>(null);
-  const [stageRef, stage] = useSize<HTMLDivElement>();
+  const [viewed, setViewed] = useState<string | null>(null);
   const source = sources[0];
 
   const openFile = async (files: File[], notPdfs: File[]) => {
@@ -45,12 +51,12 @@ export default function SplitPage() {
     history.reset(Array.from({ length: added.pageCount }, (_, index) => ({ id: pageId(added.id, index), index, keep: true })));
     setCurrentId(pageId(added.id, 0));
     setName(`${withoutExtension(added.file.name)}-pages`);
-    setZoom(null);
   };
 
   const startOver = () => {
     reset();
     history.reset([]);
+    setViewed(null);
     saved.clear();
   };
 
@@ -62,12 +68,14 @@ export default function SplitPage() {
   // The pages are set just after the file is opened.
   if (!source || pages.length === 0) {
     return (
-      <Workspace tool={TOOL}>
-        <UploadArea
-          title="Drop a PDF to split" description="Pick the pages you need and save them as a new file."
-          opening={opening} errors={errors} onFiles={openFile} onCancel={startOver}
-        />
-      </Workspace>
+      <ToolStart
+        tool={TOOL} intro="Keep only the pages you need, as a new PDF." steps={STEPS} questions={QUESTIONS}
+        next={["/merge", "/rotate", "/compress", "/protect-pdf"]}
+        upload={{
+          title: "Drop your PDF here", description: "Choose one file. You pick the pages next.",
+          opening, errors, onFiles: openFile, onCancel: startOver,
+        }}
+      />
     );
   }
 
@@ -75,24 +83,17 @@ export default function SplitPage() {
   const kept = pages.filter((page) => page.keep);
   if (saved.finished) {
     return (
-      <Workspace tool={TOOL}>
-        <FinishedView
-          tool={TOOL} {...saved.finished} fileName={fileName} contents={count(kept.length, "page")}
-          pages={kept.slice(0, 3).map((page) => ({ preview: previews[page.id] }))}
-          onBack={saved.clear} onNewFile={startOver}
-        />
-      </Workspace>
+      <FinishedView
+        tool={TOOL} {...saved.finished} fileName={fileName} contents={count(kept.length, "page")}
+        pages={kept.slice(0, 1).map((page) => ({ preview: previews[page.id] }))}
+        onBack={saved.clear} onNewFile={startOver}
+      />
     );
   }
 
   const position = Math.max(0, pages.findIndex((page) => page.id === currentId));
   const current = pages[position];
   const number = current.index + 1;
-  const preview = previews[current.id];
-  const fitScale = preview && stage.width
-    ? Math.min((stage.width - 64) / preview.width, (stage.height - 112) / preview.height)
-    : 0;
-  const summary = `${kept.length} of ${count(pages.length, "page")}`;
 
   const setKeep = (rule: (page: SplitPage) => boolean) => history.change((prev) => {
     const next = prev.map((page) => ({ ...page, keep: rule(page) }));
@@ -110,48 +111,46 @@ export default function SplitPage() {
     setCurrentId(id);
   };
 
-  const strip = (
-    <div aria-hidden className="flex gap-1 overflow-hidden">
-      {pages.length <= 40
-        ? pages.map((page) => <span key={page.id} className={`h-2.5 min-w-0 flex-1 rounded lg:h-8 lg:rounded-md ${page.keep ? "bg-brand" : "bg-line"}`} />)
-        : (
-          <span className="h-2.5 flex-1 overflow-hidden rounded bg-line lg:h-8">
-            <span className="block h-full bg-brand" style={{ width: `${(kept.length / pages.length) * 100}%` }} />
-          </span>
-        )}
-    </div>
-  );
-  const ranges = pageRanges(kept.map((page) => page.index + 1)) || "None";
-  const moveButtons = (
-    <div className="flex gap-2">
-      <Button icon={ArrowLeft} disabled={position === 0} onClick={() => step(current.id, "earlier")} className="flex-1 px-3">Earlier</Button>
-      <Button icon={ArrowRight} disabled={position === pages.length - 1} onClick={() => step(current.id, "later")} className="flex-1 px-3">Later</Button>
-    </div>
-  );
+  const look = (id: string | null) => {
+    setViewed(id);
+    if (id) setCurrentId(id);
+  };
+
   const settings = (
     <>
-      <div className="max-lg:hidden">
-        <PanelTitle>Pages to keep</PanelTitle>
-        <div className="mt-5">{strip}</div>
-        <p className="mt-3 max-h-40 overflow-y-auto break-words font-heading text-[28px] font-bold leading-tight tracking-tight">{ranges}</p>
-        <p className="mt-1 text-sm text-muted">{summary} will be in the new file</p>
-      </div>
       <div>
-        <h3 className="mb-2 text-sm font-semibold">Quick picks</h3>
-        <div className="flex flex-wrap gap-2">
-          <Button className="px-3.5" onClick={() => setKeep((page) => page.index % 2 === 0)}>Odd</Button>
-          <Button className="px-3.5" onClick={() => setKeep((page) => page.index % 2 === 1)}>Even</Button>
-          <Button className="px-3.5" onClick={() => setKeep((page) => !page.keep)}>Swap</Button>
+        <PanelTitle>Pages to keep</PanelTitle>
+        <div className="mt-3">
+          <PageNumbersField
+            label="Page numbers" value={kept.map((page) => page.index + 1)} last={pages.length}
+            onChange={(numbers) => setKeep((page) => numbers.includes(page.index + 1))}
+          />
+        </div>
+        <div className="mt-2.5 grid grid-cols-2 gap-2">
+          <Button onClick={() => setKeep((page) => page.index % 2 === 0)}>Odd pages</Button>
+          <Button onClick={() => setKeep((page) => page.index % 2 === 1)}>Even pages</Button>
         </div>
       </div>
       <div>
-        <h3 className="mb-2 text-sm font-semibold">Move page {number}</h3>
-        {moveButtons}
-        <p className="mt-2 text-sm text-muted">You can also drag pages into a new order.</p>
+        <h3 className="mb-1.5 font-semibold">Move page {number}</h3>
+        <div className="grid grid-cols-2 gap-2">
+          <Button icon={ArrowLeft} disabled={position === 0} onClick={() => step(current.id, "earlier")}>Earlier</Button>
+          <Button icon={ArrowRight} disabled={position === pages.length - 1} onClick={() => step(current.id, "later")}>Later</Button>
+        </div>
       </div>
-      <FileNameField value={name} onChange={setName} />
-      <p className="text-sm text-muted">Your original file does not change.</p>
-      <Button onClick={startOver} className="self-start lg:hidden">Use another file</Button>
+      <div>
+        <PanelTitle>Your new PDF</PanelTitle>
+        <div className="mt-3"><FileNameField value={name} onChange={setName} /></div>
+        <dl className="mt-3">
+          <Fact label="Pages">{kept.length}</Fact>
+          <Fact label="Left out">{pages.length - kept.length}</Fact>
+        </dl>
+      </div>
+      <p className="flex gap-2.5 text-sm text-muted">
+        <Move aria-hidden className="size-[18px] flex-none text-accent" />
+        Drag a page to move it, or use the arrow keys with Alt.
+      </p>
+      <Button onClick={startOver} className="self-start md:hidden">Use another file</Button>
     </>
   );
 
@@ -159,10 +158,13 @@ export default function SplitPage() {
     <WorkArea
       tool={TOOL} history={history} settings={settings} saving={saved.saving}
       actions={(
-        <ActionBar name={source.file.name} detail={kept.length ? `${summary} kept` : "Keep at least one page"}>
+        <ActionBar
+          name={`${kept.length} of ${count(pages.length, "page")} kept`}
+          detail={kept.length === 0 ? "Keep at least one page" : <span className="max-md:hidden">Your original file does not change</span>}
+        >
           <Button kind="bar-quiet" onClick={startOver} disabled={saved.saving} className={secondAction}>Use another file</Button>
           <Button
-            kind="bar" icon={saved.saving ? undefined : Scissors} disabled={kept.length === 0 || saved.saving} className={mainAction}
+            kind="bar" icon={saved.saving ? undefined : Download} disabled={kept.length === 0 || saved.saving} className={mainAction}
             onClick={() => saved.save(async () => extractPages(await loadForSaving(source.file), kept.map((page) => page.index)))}
           >
             {saved.saving ? <><LoaderCircle aria-hidden className="size-5 animate-spin" />Saving</> : `Save ${count(kept.length, "page")}`}
@@ -170,32 +172,27 @@ export default function SplitPage() {
         </ActionBar>
       )}
     >
-      <section aria-label="Pages" className="flex min-w-0 flex-1 flex-col lg:w-[276px] lg:flex-none lg:border-r lg:border-line lg:bg-surface">
-        <div className="flex-none border-b border-line bg-surface px-4 pb-1 pt-4 lg:border-0 lg:pt-3">
-          <div className="lg:hidden">{strip}</div>
-          <div className="flex min-h-14 items-center">
-            <h2 className="min-w-0 flex-1 truncate font-heading text-xl font-bold tracking-tight lg:text-[17px]">
-              <span className="lg:hidden">{kept.length ? `Pages ${ranges}` : "No pages kept"}</span>
-              <span className="max-lg:hidden">Pages</span>
-            </h2>
-            <Button kind="quiet" className="px-3" onClick={() => setKeep(() => true)}>All</Button>
-            <Button kind="quiet" className="px-3" onClick={() => setKeep(() => false)}>None</Button>
-          </div>
-        </div>
-        {errors.length > 0 && <div className="p-4 lg:hidden"><Notice messages={errors} onClose={() => setErrors([])} /></div>}
-        <div className="min-h-0 flex-1 overflow-y-auto bg-canvas p-4 lg:bg-surface lg:pt-1">
+      <section aria-label="Pages" className="flex min-w-0 flex-1 flex-col bg-canvas">
+        {errors.length > 0 && <div className="flex-none px-4 pt-4 lg:px-7"><Notice messages={errors} onClose={() => setErrors([])} /></div>}
+        <PageTools label="All pages" title={`${kept.length} kept`}>
+          <PageToolButton icon={CheckCheck} label="Keep all" onClick={() => setKeep(() => true)} />
+          <PageToolButton icon={X} label="Keep none" onClick={() => setKeep(() => false)} />
+          <PageToolButton icon={FlipHorizontal2} label="Swap" onClick={() => setKeep((page) => !page.keep)} />
+        </PageTools>
+        <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-8 pt-3 lg:px-7">
           <PageGrid
-            label="Pages to keep" className="grid-cols-3 gap-x-3 gap-y-3 sm:grid-cols-5 lg:grid-cols-2"
+            label="Pages to keep"
+            className="grid-cols-2 gap-[18px] md:grid-cols-3 lg:grid-cols-[repeat(auto-fill,minmax(180px,1fr))] lg:gap-6"
             pages={pages.map((page) => ({
               id: page.id,
               preview: previews[page.id],
               selected: page.keep,
               faint: !page.keep,
-              current: page.id === current.id,
-              label: `Page ${page.index + 1} ${page.keep ? "Keep" : "Leave out"}`,
-              caption: <>{page.index + 1}{" "}<span className="font-normal text-muted">{page.keep ? "Keep" : "Leave out"}</span></>,
+              label: `Page ${page.index + 1}`,
+              caption: `Page ${page.index + 1}`,
+              status: page.keep ? "Keep" : "Left out",
             }))}
-            onToggle={toggle}
+            onToggle={toggle} onLook={look}
             move={{
               group: (id) => [id],
               onDrop: (id, overId) => {
@@ -208,33 +205,14 @@ export default function SplitPage() {
         </div>
       </section>
 
-      <section aria-label={`Page ${number}`} className="relative hidden min-w-0 flex-1 flex-col bg-canvas lg:flex">
-        <CanvasBar>
-          <IconButton label="Previous page" icon={ChevronLeft} disabled={position === 0} onClick={() => setCurrentId(pages[position - 1].id)} />
-          <span role="status" className="min-w-24 text-center font-semibold">Page {number} of {pages.length}</span>
-          <IconButton label="Next page" icon={ChevronRight} disabled={position === pages.length - 1} onClick={() => setCurrentId(pages[position + 1].id)} />
-          <span className="flex-1" />
-          <HistoryButtons history={history} />
-          <Zoom value={zoom} fit={fitScale / FULL_SIZE} onChange={setZoom} />
-        </CanvasBar>
-        {errors.length > 0 && <div className="px-6 pb-3"><Notice messages={errors} onClose={() => setErrors([])} /></div>}
-        <div ref={stageRef} tabIndex={0} role="region" aria-label="Page preview" className="min-h-0 flex-1 overflow-auto -outline-offset-4!">
-          <div className="flex min-h-full w-max min-w-full items-start justify-center px-8 pb-24 pt-3">
-            <PageView
-              key={current.id} pdf={source.pdf} pageNumber={number} preview={preview}
-              scale={zoom === null ? fitScale : zoom * FULL_SIZE} label={`Page ${number}`}
-            />
-          </div>
-        </div>
-        <div className="pointer-events-none absolute inset-x-0 bottom-5 flex justify-center">
-          <Button
-            kind={current.keep ? "secondary" : "primary"} icon={current.keep ? Minus : Check}
-            onClick={() => toggle(current.id, false)} className="pointer-events-auto min-h-12 shadow-float"
-          >
-            {current.keep ? "Leave this page out" : "Keep this page"}
-          </Button>
-        </div>
-      </section>
+      <PageViewer
+        pages={pages.map((page) => ({ id: page.id, pdf: source.pdf, pageNumber: page.index + 1, preview: previews[page.id] }))}
+        viewedId={viewed} onView={look}
+      >
+        <Button kind={current.keep ? "secondary" : "primary"} icon={current.keep ? Minus : Check} onClick={() => toggle(current.id, false)}>
+          {current.keep ? "Leave this page out" : "Keep this page"}
+        </Button>
+      </PageViewer>
     </WorkArea>
   );
 }

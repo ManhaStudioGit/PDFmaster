@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
-  fileLetter, fileOrder, formatSize, idsBetween, moveFile, moveItems, pageRanges, pdfFileName, stepItems,
+  blanksBefore, fileOrder, formatSize, idsBetween, moveFile, moveItems, pageRanges, parsePageRanges, pdfFileName, returnPage, stepItems,
 } from "../app/lib/pageOrder.ts";
 
 const list = (text: string) => [...text].map((id) => ({ id }));
@@ -44,6 +44,22 @@ test("ranges and shift selection", () => {
   assert.deepEqual(idsBetween(["a", "b"], "gone", "b"), ["b"]);
 });
 
+test("typed page numbers are read, and nonsense is refused", () => {
+  assert.deepEqual(parsePageRanges("1-3, 6", 8), [1, 2, 3, 6]);
+  assert.deepEqual(parsePageRanges(" 5 - 4;2, 2 ", 8), [2, 4, 5]);
+  assert.deepEqual(parsePageRanges("", 8), []);
+  assert.deepEqual(["9", "0", "a", "1-", "1-99999999"].map((text) => parsePageRanges(text, 8)), [null, null, null, null, null]);
+});
+
+test("a page that comes back goes next to the pages of its file", () => {
+  const page = (fileId: string, index: number) => ({ fileId, index });
+  const order = (pages: { fileId: string; index: number }[]) => pages.map(({ fileId, index }) => fileId + index).join(" ");
+  const pages = [page("a", 0), page("a", 2), page("b", 1)];
+  assert.equal(order(returnPage(pages, page("a", 1))), "a0 a1 a2 b1");
+  assert.equal(order(returnPage(pages, page("b", 0))), "a0 a2 b0 b1");
+  assert.equal(order(returnPage(pages, page("c", 0))), "a0 a2 b1 c0");
+});
+
 test("file names and sizes", () => {
   assert.equal(pdfFileName("a/b: c.pdf", "x"), "ab c.pdf");
   assert.equal(pdfFileName("  ", "merged"), "merged.pdf");
@@ -51,5 +67,8 @@ test("file names and sizes", () => {
   assert.equal(pdfFileName("চুক্তি", "x"), "চুক্তি.pdf");
   assert.equal(formatSize(640_400), "640 KB");
   assert.equal(formatSize(2_140_000), "2.1 MB");
-  assert.equal([0, 25, 26, 27].map(fileLetter).join(), "A,Z,AA,AB");
+});
+
+test("blank pages go where a file would start on the back of a sheet", () => {
+  assert.deepEqual(blanksBefore(["a", "b", "b", "c", "a"]), [false, true, false, false, false]);
 });

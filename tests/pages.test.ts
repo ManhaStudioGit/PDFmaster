@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { PDFDocument, PDFName, degrees } from "pdf-lib";
+import { PDFDocument, PDFName, PDFString, degrees } from "pdf-lib";
+import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
+import { addBookmarks } from "../app/lib/pdf/bookmarks.ts";
 import { combinePages, extractPages, rotatePages } from "../app/lib/pdf/pages.ts";
 import { PNG, everythingIn, hex, linkTo, makePdf, readText, reload, textOf } from "./helpers.ts";
 
@@ -82,4 +84,65 @@ test("rotate adds to the rotation a page already has", async () => {
   doc.getPage(3).setRotation(degrees(-90));
   const saved = await PDFDocument.load(await rotatePages(await reload(doc), [90, 270, 0, 90]));
   assert.deepEqual(saved.getPages().map((page) => page.getRotation().angle), [180, 0, 90, 0]);
+});
+
+/** Titles with the page they open, and what is under them. */
+async function outlineOf(bytes: Uint8Array) {
+  const pdf = await getDocument({ data: bytes.slice(), verbosity: 0 }).promise;
+  type Outline = Awaited<ReturnType<typeof pdf.getOutline>>;
+  const read = (list: Outline | null): Promise<string[]> => Promise.all((list ?? []).map(async ({ title, dest, items }) => {
+    const page = Array.isArray(dest) ? (await pdf.getPageIndex(dest[0])) + 1 : "-";
+    const under = await read(items as Outline);
+    return `${title}:${page}${under.length ? `(${under.join(" ")})` : ""}`;
+  }));
+  const outline = await read(await pdf.getOutline());
+  await pdf.loadingTask.destroy();
+  return outline.join(" ");
+}
+
+async function withBookmarks() {
+  const doc = await makePdf();
+  const [one, two, three] = doc.getPages();
+  addBookmarks(doc, [
+    { title: "Début", page: one, view: [], children: [{ title: "Hidden", page: two, view: [], children: [{ title: "End", page: three, view: [], children: [] }] }] },
+  ]);
+  return doc;
+}
+
+test("merge joins the bookmarks of the files", async () => {
+  const files = [await withBookmarks(), await withBookmarks()];
+  const load = files.map((file) => () => reload(file));
+  assert.equal(
+    await outlineOf(await combinePages(load, everyPage([3, 3]), { bookmarks: true })),
+    "Début:1(Hidden:2(End:3)) Début:4(Hidden:5(End:6))",
+  );
+  assert.equal(await outlineOf(await combinePages(load, everyPage([3, 3]))), "");
+});
+
+test("the bookmark of a page left out is not kept", async () => {
+  const doc = await withBookmarks();
+  const saved = await combinePages([() => reload(doc)], [{ file: 0, index: 2 }, { file: 0, index: 0 }], { bookmarks: true });
+  assert.equal(await outlineOf(saved), "Début:2(End:1)");
+  const contents = await everythingIn(saved);
+  assert.ok(!contents.includes(hex("SECRET2")) && !contents.includes("00480069006400640065006E"));
+});
+
+test("bookmarks that use a named place are kept", async () => {
+  const doc = await makePdf();
+  const { context, catalog } = doc;
+  const place = context.obj([doc.getPage(1).ref, "Fit"]);
+  const leaf = context.register(context.obj({ Names: [PDFString.of("chapter"), { D: place }] }));
+  catalog.set(PDFName.of("Names"), context.obj({ Dests: { Kids: [leaf] } }));
+  const root = context.nextRef();
+  const item = context.register(context.obj({ Title: PDFString.of("Chapter"), Parent: root, A: { S: "GoTo", D: PDFString.of("chapter") } }));
+  context.assign(root, context.obj({ First: item, Last: item, Count: 1 }));
+  catalog.set(PDFName.of("Outlines"), root);
+  assert.equal(await outlineOf(await combinePages([() => reload(doc)], everyPage([3]), { bookmarks: true })), "Chapter:2");
+});
+
+test("each file can start on a new sheet", async () => {
+  const files = [await makePdf({ pages: 1, size: [300, 800] }), await makePdf({ pages: 2 }), await makePdf({ pages: 1 })];
+  const saved = await combinePages(files.map((file) => () => reload(file)), everyPage([1, 2, 1]), { newSheets: true });
+  assert.deepEqual(textOf(await readText(saved)), ["Page 1 SECRET1", "", "Page 1 SECRET1", "Page 2 SECRET2", "Page 1 SECRET1"]);
+  assert.equal((await PDFDocument.load(saved)).getPage(1).getWidth(), 300);
 });

@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { useEffect, useRef } from "react";
-import { ArrowRight, CircleCheck, Download } from "lucide-react";
+import { ArrowRight, ChartNoAxesColumn, Check, Download, HardDrive, Plus, Undo2 } from "lucide-react";
+import SiteFooter from "../site/SiteFooter";
+import SiteHeader from "../site/SiteHeader";
 import Button, { buttonClass } from "../ui/Button";
 import ToolIcon from "../ui/ToolIcon";
+import { useUsage } from "../UsageProvider";
 import { PagePicture } from "./PageFrame";
-import { ActionBar, mainAction } from "./Workspace";
 import { handFiles } from "../../lib/handedFiles";
 import { formatSize } from "../../lib/pageOrder";
 import type { PagePreview } from "../../lib/pdfjs";
@@ -28,70 +30,101 @@ type FinishedViewProps = {
   onNewFile: () => void;
 };
 
-const FAN = ["z-20", "z-10 rotate-[7deg] translate-y-4 -ml-[14%]", "order-first -rotate-[7deg] translate-y-4 -mr-[14%]"];
-const NEXT_TOOLS = ["/sign-pdf", "/compress", "/protect-pdf"].map(findTool);
+const NEXT_TOOLS = ["/compress", "/sign-pdf", "/page-numbers", "/protect-pdf", "/rotate"].map(findTool);
+const large = "min-h-[52px] px-6 max-sm:w-full";
 
-export default function FinishedView({ tool, url, blob, fileName, contents, kind = "PDF", pages, children, backLabel = "Back to pages", onBack, onNewFile }: FinishedViewProps) {
+/** Files that were already sent to the downloads, so coming back to the page doesn't send them again. */
+const sent = new WeakSet<Blob>();
+
+function FreeFiles() {
+  const { remaining, limit, isSignedIn } = useUsage();
+  return (
+    <p className="flex flex-1 items-start gap-3">
+      <ChartNoAxesColumn aria-hidden className="size-[22px] flex-none text-accent" />
+      <span><strong className="font-semibold">{remaining} of {limit} free files left.</strong>{!isSignedIn && " A free account gives you 50."}</span>
+    </p>
+  );
+}
+
+/** Saves the new file to the downloads and offers what can be done next. */
+export default function FinishedView({ tool, url, blob, fileName, contents, kind = "PDF", pages, children, backLabel = "Back to the pages", onBack, onNewFile }: FinishedViewProps) {
   const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => heading.current?.focus(), []);
-  const size = formatSize(blob.size);
+  const download = useRef<HTMLAnchorElement>(null);
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    heading.current?.focus({ preventScroll: true });
+    if (sent.has(blob)) return;
+    sent.add(blob);
+    download.current?.click();
+  }, [blob]);
   // Only a PDF can go on to another tool.
-  const nextTools = blob.type === "application/pdf" ? NEXT_TOOLS.filter((next) => next !== tool) : [];
+  const nextTools = blob.type === "application/pdf" ? NEXT_TOOLS.filter((next) => next !== tool).slice(0, 4) : [];
+  const first = pages[0];
 
   return (
-    <>
-      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto lg:flex-row">
-        <div aria-hidden className="flex h-52 flex-none justify-center overflow-hidden bg-tint px-6 pt-7 lg:h-auto lg:flex-1 lg:items-center lg:pt-0">
-          {pages.length === 0 && <span className="self-center pb-7 lg:pb-0"><ToolIcon name={tool.icon} size={140} /></span>}
-          {pages.slice(0, 3).map(({ preview, rotation = 0, overlay }, index) => (
-            <span key={index} className={`relative w-32 lg:w-[30%] lg:max-w-72 ${FAN[index]}`}>
-              <PagePicture preview={preview} rotation={rotation} className="shadow-card" />
-              {overlay}
+    <div className="flex min-h-screen flex-col">
+      <SiteHeader current="pdf" />
+      <div className="page-width flex-1 pb-12 pt-6 lg:pb-16 lg:pt-14">
+        <div className="flex flex-col items-center gap-7 max-md:text-center md:flex-row md:gap-12 lg:gap-[68px]">
+          <div aria-hidden className="relative mr-7 mt-6 w-[136px] flex-none max-md:mr-0 md:w-[204px] lg:w-[210px]">
+            {first ? (
+              <>
+                <span className="absolute inset-0 -translate-y-6 translate-x-7 bg-white shadow-card max-md:-translate-y-4 max-md:translate-x-4" />
+                <span className="absolute inset-0 -translate-y-3 translate-x-3.5 bg-white shadow-card max-md:-translate-y-2 max-md:translate-x-2" />
+                <PagePicture preview={first.preview} rotation={first.rotation} className="shadow-card" />
+                {first.overlay}
+              </>
+            ) : <ToolIcon icon={tool.icon} size={136} />}
+            <span className="absolute -bottom-3 -right-9 grid size-[72px] place-items-center rounded-full border-5 border-page bg-brand text-on-brand max-md:-right-7 max-md:size-14">
+              <Check strokeWidth={3} className="size-8 max-md:size-6" />
             </span>
-          ))}
+          </div>
+          <div className="min-w-0 flex-1 max-md:w-full">
+            <div role="status">
+              <h1 ref={heading} tabIndex={-1} className="text-balance font-display text-[32px] font-bold leading-tight tracking-tight outline-none! md:text-[42px] lg:text-[56px]">Your {kind} is saved</h1>
+              <p className="mt-3 text-lg font-semibold [overflow-wrap:anywhere]">{fileName}</p>
+              <p className="text-lg text-muted">{contents}, {formatSize(blob.size)}, sent to your downloads</p>
+            </div>
+            <div className="mt-6 flex flex-wrap gap-2.5">
+              <a ref={download} href={url} download={fileName} className={buttonClass("primary", large)}><Download aria-hidden className="size-[18px]" />Save again</a>
+              <Button icon={Undo2} onClick={onBack} className={large}>{backLabel}</Button>
+              <Button icon={Plus} onClick={onNewFile} className={large}>Start a new one</Button>
+            </div>
+          </div>
         </div>
-        <div className="flex flex-col gap-6 p-5 lg:w-[560px] lg:overflow-y-auto lg:px-14 lg:py-10">
-          <div role="status" className="lg:mt-auto">
-            <p className="flex items-center gap-2 font-semibold text-success"><CircleCheck aria-hidden className="size-5" />Finished</p>
-            <h2 ref={heading} tabIndex={-1} className="mt-2 font-heading text-[28px] font-bold leading-tight tracking-tight outline-none! lg:text-[44px]">Your {kind} is ready</h2>
-            <p className="mt-2 break-words text-muted lg:text-[17px]">{fileName}, {contents}, {size}</p>
-          </div>
-          <div className="flex flex-wrap gap-3">
-            <a href={url} download={fileName} className={buttonClass("primary", "min-h-14 px-7 text-[17px] max-lg:hidden")}>
-              <Download aria-hidden className="size-[18px]" />Download {kind}
-            </a>
-            <Button onClick={onBack} className="min-h-14">{backLabel}</Button>
-          </div>
-          {children}
-          <div className="lg:mb-auto">
-            {nextTools.length > 0 && <h3 className="mb-2.5 font-semibold">Keep working on this file</h3>}
-            <ul className="flex flex-col gap-2">
+        {children && <div className="mt-8 flex max-w-[70ch] flex-col gap-4">{children}</div>}
+        <div className="mt-8 flex flex-col gap-4 rounded-2xl border border-line bg-surface px-5 py-[18px] md:flex-row lg:mt-12">
+          <p className="flex flex-1 items-start gap-3">
+            <HardDrive aria-hidden className="size-[22px] flex-none text-success" />
+            The file never left this device. When you close the page, it is gone from the tool.
+          </p>
+          {tool.limited && <FreeFiles />}
+        </div>
+        {nextTools.length > 0 && (
+          <section aria-labelledby="go-on" className="mt-10 lg:mt-12">
+            <h2 id="go-on" className="font-display text-[28px] font-bold leading-tight tracking-tight">Go on with this file</h2>
+            <p className="mt-1 text-muted">It opens in the next tool. You do not have to choose it again.</p>
+            <ul className="mt-4 grid gap-3 md:grid-cols-2">
               {nextTools.map((next) => (
                 <li key={next.href}>
                   <Link
                     href={next.href} onClick={() => handFiles([new File([blob], fileName, { type: blob.type })])}
-                    className="flex items-center gap-3.5 rounded-xl border border-line bg-surface px-3 py-2.5 hover:border-brand"
+                    className="flex h-full items-center gap-3.5 rounded-[14px] border border-line bg-surface px-4 py-3 hover:border-brand hover:shadow-card"
                   >
-                    <ToolIcon name={next.icon} size={36} />
+                    <ToolIcon icon={next.icon} size={40} />
                     <span className="flex-1">
-                      <span className="block font-semibold">{next.name}</span>
-                      <span className="block text-sm text-muted">{next.description}</span>
+                      <span className="block font-semibold leading-tight">{next.name}</span>
+                      <span className="mt-0.5 block text-sm text-muted">{next.description}</span>
                     </span>
-                    <ArrowRight aria-hidden className="size-5 text-brand" />
+                    <ArrowRight aria-hidden className="size-5" />
                   </Link>
                 </li>
               ))}
             </ul>
-            <p className="mt-5 text-sm text-muted">This file was made on your device and was not uploaded. Download it before you close this tab.</p>
-          </div>
-        </div>
+          </section>
+        )}
       </div>
-      <ActionBar name={fileName} detail={size}>
-        <Button kind="bar-quiet" onClick={onNewFile} className="min-h-[54px] lg:min-h-12">New file</Button>
-        <a href={url} download={fileName} className={buttonClass("bar", `${mainAction} lg:hidden`)}>
-          <Download aria-hidden className="size-[18px]" />Download {kind}
-        </a>
-      </ActionBar>
-    </>
+      <SiteFooter />
+    </div>
   );
 }

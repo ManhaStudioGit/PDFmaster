@@ -26,6 +26,18 @@ export function stepItems<T extends { id: string }>(items: T[], ids: string[], s
   return [...rest.slice(0, target), ...group, ...rest.slice(target)];
 }
 
+/** For each page, whether a blank one goes before it so that its file starts on the front of a sheet. */
+export function blanksBefore(fileOfPage: (string | number)[]): boolean[] {
+  const started = new Set<string | number>();
+  let total = 0;
+  return fileOfPage.map((file) => {
+    const blank = !started.has(file) && total % 2 === 1;
+    started.add(file);
+    total += blank ? 2 : 1;
+    return blank;
+  });
+}
+
 /** Files in the order in which their first page appears. */
 export const fileOrder = (pages: { fileId: string }[]) => [...new Set(pages.map((page) => page.fileId))];
 
@@ -58,10 +70,25 @@ export function pageRanges(numbers: number[]) {
   return runs.map(([from, to]) => (from === to ? `${from}` : `${from}-${to}`)).join(", ");
 }
 
-/** A, B, ... Z, AA, AB. Tells files apart without relying on color. */
-export function fileLetter(index: number): string {
-  const letter = String.fromCharCode(65 + (index % 26));
-  return index < 26 ? letter : fileLetter(Math.floor(index / 26) - 1) + letter;
+/** Reads "1-3, 6" as page numbers. Gives null when it isn't a list of pages of this file. */
+export function parsePageRanges(text: string, last: number): number[] | null {
+  const numbers = new Set<number>();
+  for (const part of text.split(/[,;]/).map((item) => item.trim()).filter(Boolean)) {
+    const match = /^(\d+)(?:\s*[-\u2013]\s*(\d+))?$/.exec(part);
+    if (!match) return null;
+    const [from, to] = [Number(match[1]), Number(match[2] ?? match[1])].sort((a, b) => a - b);
+    if (from < 1 || to > last) return null;
+    for (let number = from; number <= to; number++) numbers.add(number);
+  }
+  return [...numbers].sort((a, b) => a - b);
+}
+
+/** Puts a page of a file back next to the pages it came with. */
+export function returnPage<T extends { fileId: string; index: number }>(pages: T[], page: T): T[] {
+  const before = pages.findLastIndex((other) => other.fileId === page.fileId && other.index < page.index);
+  const after = pages.findIndex((other) => other.fileId === page.fileId && other.index > page.index);
+  const target = before >= 0 ? before + 1 : after >= 0 ? after : pages.length;
+  return [...pages.slice(0, target), page, ...pages.slice(target)];
 }
 
 export const count = (total: number, word: string) => `${total} ${word}${total === 1 ? "" : "s"}`;
