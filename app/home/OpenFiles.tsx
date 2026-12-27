@@ -72,7 +72,7 @@ export default function OpenFiles() {
                     href={tool.href} onClick={() => handFiles(usable)}
                     className="flex h-full items-center gap-3 rounded-xl border border-line px-3 py-2.5 hover:border-brand hover:bg-tint"
                   >
-                    <ToolIcon icon={tool.icon} size={40} />
+                    <ToolIcon icon={tool.icon} material={tool.material} size={40} />
                     <span>
                       <span className="block font-semibold leading-tight">{tool.name}</span>
                       <span className="mt-0.5 block text-sm leading-snug text-muted">{usable.length < files.length ? `Uses ${count(usable.length, "file")}` : tool.description}</span>

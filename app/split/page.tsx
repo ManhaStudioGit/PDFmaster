@@ -29,7 +29,7 @@ const STEPS = [
 const QUESTIONS = [
   { title: "Is my file uploaded?", text: "No. The tool runs in your browser, so the file stays on your device." },
   { title: "Are the other pages really gone?", text: "Yes. Pages you leave out are not in the new file, not even hidden." },
-  { title: "What about locked files?", text: "Files with a password can't be split. Save an unlocked copy first, then choose that one." },
+  { title: "What about locked files?", text: "Files with a password can't be split. Remove the password with Unlock PDF first, then choose the new file." },
 ];
 
 type SplitPage = { id: string; index: number; keep: boolean };

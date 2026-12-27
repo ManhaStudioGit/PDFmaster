@@ -168,11 +168,11 @@ export function PageTools({ label, title, children }: { label: string; title: st
 }
 
 /** A button in `PageTools`. Its words show where there is room. */
-export function PageToolButton({ icon: Icon, label, ...props }: { icon: LucideIcon; label: string } & Omit<React.ComponentProps<"button">, "children">) {
+export function PageToolButton({ icon: Icon, label, className = "", ...props }: { icon: LucideIcon; label: string } & Omit<React.ComponentProps<"button">, "children">) {
   return (
     <button
       type="button" aria-label={label} title={label} {...props}
-      className="flex min-h-11 min-w-11 flex-none items-center justify-center gap-2 rounded-[10px] font-semibold hover:bg-tint disabled:pointer-events-none disabled:opacity-40 lg:px-3"
+      className={`flex min-h-11 min-w-11 flex-none items-center justify-center gap-2 rounded-[10px] font-semibold hover:bg-tint disabled:pointer-events-none disabled:opacity-40 lg:px-3 ${className}`}
     >
       <Icon aria-hidden className="size-5 flex-none lg:size-[18px]" /><span className="max-lg:hidden">{label}</span>
     </button>

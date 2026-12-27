@@ -32,7 +32,7 @@ const STEPS = [
 const QUESTIONS = [
   { title: "Is my file uploaded?", text: "No. The tool runs in your browser, so the file stays on your device." },
   { title: "Does turning lower the quality?", text: "No. Only the direction of the page changes. Text and pictures stay as they are." },
-  { title: "What about locked files?", text: "Files with a password can't be turned. Save an unlocked copy first, then choose that one." },
+  { title: "What about locked files?", text: "Files with a password can't be turned. Remove the password with Unlock PDF first, then choose the new file." },
 ];
 const TURN_NAMES: Record<number, string> = { 90: "90° right", 180: "Half turn", 270: "90° left" };
 const TURNS = [

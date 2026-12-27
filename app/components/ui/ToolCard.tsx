@@ -15,7 +15,7 @@ export default function ToolCard({ tool, iconSize = 46 }: { tool: CatalogTool; i
   if (isReady(tool)) {
     return (
       <Link href={tool.href} className={`${layout} border-line bg-surface transition-shadow hover:border-brand hover:shadow-card`}>
-        <ToolIcon icon={tool.icon} size={iconSize} />{text}
+        <ToolIcon icon={tool.icon} material={tool.material} size={iconSize} />{text}
       </Link>
     );
   }

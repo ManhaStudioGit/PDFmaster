@@ -1,11 +1,12 @@
-export type PdfFileProblem = "locked" | "restricted" | "damaged" | "engine" | "empty";
+export type PdfFileProblem = "locked" | "restricted" | "damaged" | "engine" | "empty" | "noText";
 
 const MESSAGES: Record<PdfFileProblem, string> = {
-  locked: "This PDF is locked with a password. Save an unlocked copy in your PDF reader, then try again.",
-  restricted: "This PDF is protected against changes. Save an unprotected copy in your PDF reader, then try again.",
+  locked: "This PDF is locked with a password. Remove it with Unlock PDF first, then choose the new file.",
+  restricted: "This PDF is protected against changes. Remove the protection with Unlock PDF first, then choose the new file.",
   damaged: "This PDF is damaged or is not a real PDF, so it can't be opened. Try another copy of the file.",
   engine: "The PDF tools didn't finish loading. Check your connection, then reload the page.",
   empty: "This PDF has no pages.",
+  noText: "No text was found on these pages. They look like scans. Make them readable with OCR PDF first, then try again.",
 };
 
 export class PdfFileError extends Error {

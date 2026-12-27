@@ -86,8 +86,11 @@ export async function copyPagesCleanly(target: PDFDocument, source: PDFDocument,
   return target.copyPages(source, indices);
 }
 
-/** Points at one page of one of the files being combined. */
-export type PageRef = { file: number; index: number };
+/** Points at one page of one of the files being combined. `turn` is clockwise, on top of the turn it already has. */
+export type PageRef = { file: number; index: number; turn?: number };
+/** An empty page. */
+export type BlankPage = { blank: { width: number; height: number } };
+const isRef = (page: PageRef | BlankPage): page is PageRef => !("blank" in page);
 
 type CombineOptions = {
   onProgress?: (done: number) => void;
@@ -97,33 +100,41 @@ type CombineOptions = {
   newSheets?: boolean;
 };
 
-/** Builds one file from pages of several files, in the given order. Each page may be used once. */
+/** Builds one file from pages of several files, in the given order. A page can be used more than once. */
 export async function combinePages(
   files: (() => Promise<PDFDocument>)[],
-  order: PageRef[],
+  order: (PageRef | BlankPage)[],
   { onProgress, bookmarks = false, newSheets = false }: CombineOptions = {},
 ) {
   const merged = await PDFDocument.create();
-  const copied: Map<number, PDFPage>[] = [];
+  /** The new pages, at their place in the order. */
+  const copied: PDFPage[] = [];
   const joined: Bookmark<PDFPage>[] = [];
   for (let file = 0; file < files.length; file++) {
-    const indices = order.filter((ref) => ref.file === file).map((ref) => ref.index);
+    const places = order.flatMap((page, place) => (isRef(page) && page.file === file ? [{ place, index: page.index }] : []));
+    const indices = places.map(({ index }) => index);
     const source = indices.length ? await files[file]() : null;
     // Copying blanks the pages that are left out, so the bookmarks are read first.
     const found = source && bookmarks ? readBookmarks(source) : [];
     const pages = source ? await copyPagesCleanly(merged, source, indices) : [];
-    const pageOf = new Map(indices.map((index, position) => [index, pages[position]]));
-    copied.push(pageOf);
+    places.forEach(({ place }, position) => { copied[place] = pages[position]; });
+    // Bookmarks lead to the first copy of a page.
+    const pageOf = new Map(indices.map((index, position) => [index, pages[position]] as const).reverse());
     joined.push(...keepBookmarks(found, pageOf));
     onProgress?.(file + 1);
   }
-  const blanks = newSheets ? blanksBefore(order.map((ref) => ref.file)) : [];
-  order.forEach(({ file, index }, position) => {
+  const blanks = newSheets ? blanksBefore(order.filter(isRef).map((ref) => ref.file)) : [];
+  order.forEach((wanted, position) => {
+    if (!isRef(wanted)) {
+      merged.addPage([wanted.blank.width, wanted.blank.height]);
+      return;
+    }
     if (blanks[position]) {
       const { width, height } = merged.getPage(merged.getPageCount() - 1).getSize();
       merged.addPage([width, height]);
     }
-    merged.addPage(copied[file].get(index)!);
+    const page = merged.addPage(copied[position]);
+    if (wanted.turn) page.setRotation(degrees(normalizeRotation(page.getRotation().angle + wanted.turn)));
   });
   addBookmarks(merged, joined);
   return merged.save();

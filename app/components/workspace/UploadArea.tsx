@@ -4,6 +4,7 @@ import { LoaderCircle, Upload } from "lucide-react";
 import Button from "../ui/Button";
 import DropPanel from "../ui/DropPanel";
 import Notice from "../ui/Notice";
+import { FILE_KINDS } from "../../lib/fileKinds";
 import cover from "../../samples/cover.webp";
 import schedule from "../../samples/schedule.webp";
 import terms from "../../samples/terms.webp";
@@ -19,9 +20,11 @@ export type UploadAreaProps = {
   /** `rejected` are files of the wrong kind. */
   onFiles: (files: File[], rejected: File[]) => void;
   onCancel: () => void;
+  /** Shown beside the words instead of sample pages. */
+  art?: React.ReactNode;
 };
 
-export const PDF_ONLY = { "application/pdf": [".pdf"] };
+export const PDF_ONLY = FILE_KINDS.pdf;
 
 // Invented sample pages, spread out like a hand of cards.
 const FAN = [
@@ -31,7 +34,7 @@ const FAN = [
 ];
 
 /** The panel to drop files on. */
-export function UploadPanel({ title, description, multiple = false, accept = PDF_ONLY, opening, errors, onFiles, onCancel }: UploadAreaProps) {
+export function UploadPanel({ title, description, multiple = false, accept = PDF_ONLY, opening, errors, onFiles, onCancel, art }: UploadAreaProps) {
   const { getRootProps, getInputProps, open, isDragActive } = useDropzone({
     accept,
     noClick: true,
@@ -68,11 +71,15 @@ export function UploadPanel({ title, description, multiple = false, accept = PDF
               : <Button kind="bar" icon={Upload} onClick={open} className="min-h-14 px-6 text-lg! max-md:w-full">{multiple ? "Choose files" : "Choose a file"}</Button>}
           </div>
         </div>
-        <div aria-hidden className="relative h-[260px] w-[370px] flex-none max-lg:-my-6 max-lg:-mx-8 max-lg:scale-[.82]">
-          {FAN.map(({ src, className }) => (
-            <Image key={src.src} src={src} alt="" unoptimized className={`absolute h-auto rounded-[3px] shadow-[0_8px_24px_rgb(0_0_0/0.35)] ${className}`} />
-          ))}
-        </div>
+        {art
+          ? <div aria-hidden className="flex w-[370px] flex-none justify-center [--ui-brand:var(--ui-logo)] max-lg:w-[240px] max-md:hidden">{art}</div>
+          : (
+            <div aria-hidden className="relative h-[260px] w-[370px] flex-none max-lg:-my-6 max-lg:-mx-8 max-lg:scale-[.82]">
+              {FAN.map(({ src, className }) => (
+                <Image key={src.src} src={src} alt="" unoptimized className={`absolute h-auto rounded-[3px] shadow-[0_8px_24px_rgb(0_0_0/0.35)] ${className}`} />
+              ))}
+            </div>
+          )}
       </DropPanel>
     </div>
   );

@@ -55,7 +55,7 @@ export function Colors({ label, value, onChange, options = COLORS, none = false,
   );
 }
 
-type NumberProps = {
+export type NumberProps = {
   label: string;
   value: number;
   min: number;

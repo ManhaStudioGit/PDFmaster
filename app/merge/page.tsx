@@ -35,7 +35,7 @@ const STEPS = [
 const QUESTIONS = [
   { title: "Is my file uploaded?", text: "No. The tool runs in your browser, so the file stays on your device." },
   { title: "Does it keep bookmarks?", text: "Yes. Bookmarks from each file are joined in one list. You can also turn this off." },
-  { title: "What about locked files?", text: "Files with a password can't be merged. Save an unlocked copy first, then choose that one." },
+  { title: "What about locked files?", text: "Files with a password can't be merged. Remove the password with Unlock PDF first, then choose the new file." },
 ];
 
 /** A page of the new file, and which page of which chosen file it is. */

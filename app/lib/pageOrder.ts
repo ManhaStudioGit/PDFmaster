@@ -53,6 +53,13 @@ export function moveFile<T extends { fileId: string }>(pages: T[], fileId: strin
   return [...rest.slice(0, target), ...pages.filter((page) => page.fileId === fileId), ...rest.slice(target)];
 }
 
+/** Puts copies of the chosen items right after the last of them. */
+export function copyItems<T extends { id: string }>(items: T[], ids: string[], copy: (item: T) => T): T[] {
+  const chosen = items.filter((item) => ids.includes(item.id));
+  const after = items.findLastIndex((item) => ids.includes(item.id)) + 1;
+  return [...items.slice(0, after), ...chosen.map(copy), ...items.slice(after)];
+}
+
 /** Every id from one item to another, in list order. */
 export function idsBetween(ids: string[], from: string, to: string) {
   const [start, end] = [ids.indexOf(from), ids.indexOf(to)].sort((a, b) => a - b);
@@ -98,6 +105,9 @@ export function formatSize(bytes: number) {
   if (bytes < 1e6) return `${Math.round(bytes / 1000)} KB`;
   return `${(bytes / 1e6).toFixed(1)} MB`;
 }
+
+/** The name without whatever kind it ends with. */
+export const withoutEnding = (name: string) => name.replace(/(?<=.)\.[^.\s]{1,8}$/, "");
 
 export const withoutExtension = (name: string) => name.replace(/\.pdf$/i, "");
 

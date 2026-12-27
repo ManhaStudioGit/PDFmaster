@@ -26,7 +26,7 @@ function ToolList({ currentHref, onClose }: { currentHref?: string; onClose: () 
                     aria-current={tool.href === currentHref ? "page" : undefined}
                     className="-mx-2 flex items-center gap-3 rounded-xl p-2 hover:bg-tint aria-[current=page]:bg-tint"
                   >
-                    <ToolIcon icon={tool.icon} size={38} />
+                    <ToolIcon icon={tool.icon} material={tool.material} size={38} />
                     <span>
                       <span className="block font-semibold">{tool.name}</span>
                       <span className="block text-sm text-muted">{tool.description}</span>

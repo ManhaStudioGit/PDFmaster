@@ -1,15 +1,16 @@
 import { useEffect, useEffectEvent } from "react";
+import { isKind } from "./fileKinds";
 import type { Tool } from "./tools";
 
 /** Files on their way from one page to the next. They stay in this tab's memory. */
 let handed: File[] = [];
 
-export const isPdf = (file: File) => file.type === "application/pdf" || /\.pdf$/i.test(file.name);
+export const isPdf = (file: File) => isKind(file, "pdf");
 export const isPicture = (file: File) => file.type === "image/png" || file.type === "image/jpeg";
 
 /** The files a tool can open. Empty when it can't work with this choice. */
 export function filesFor(tool: Tool, files: File[]) {
-  const usable = files.filter(tool.opens === "pictures" ? isPicture : isPdf);
+  const usable = files.filter((file) => isKind(file, tool.opens ?? "pdf"));
   return usable.length === 1 || tool.multiple ? usable : [];
 }
 

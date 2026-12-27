@@ -23,10 +23,10 @@ export type ToolStartProps = {
 export default function ToolStart({ tool, intro, upload, steps, questions, next, children }: ToolStartProps) {
   return (
     <div className="flex min-h-screen flex-col">
-      <SiteHeader current="pdf" />
+      <SiteHeader current={tool.category} />
       <div className="page-width flex items-center gap-4 py-6 lg:gap-5 lg:pb-8 lg:pt-9">
-        <span className="flex max-md:hidden"><ToolIcon icon={tool.icon} size={72} /></span>
-        <span className="flex md:hidden"><ToolIcon icon={tool.icon} size={56} /></span>
+        <span className="flex max-md:hidden"><ToolIcon icon={tool.icon} material={tool.material} size={72} /></span>
+        <span className="flex md:hidden"><ToolIcon icon={tool.icon} material={tool.material} size={56} /></span>
         <div className="min-w-0 flex-1">
           <h1 className="font-display text-4xl font-semibold leading-tight tracking-tight md:text-[46px] lg:text-[54px]">{tool.name}</h1>
           <p className="mt-1 text-lg leading-snug text-muted">{intro}</p>
@@ -34,7 +34,7 @@ export default function ToolStart({ tool, intro, upload, steps, questions, next,
         <Chip kind="success" icon={HardDrive} className="max-md:hidden">On your device</Chip>
       </div>
       {children && <div className="page-width pb-5">{children}</div>}
-      <div className="page-width"><UploadPanel {...upload} /></div>
+      <div className="page-width"><UploadPanel art={tool.category === "pdf" ? undefined : <ToolIcon icon={tool.icon} material={tool.material} size={200} />} {...upload} /></div>
       <section aria-label="How it works" className="page-width py-10 lg:py-14">
         <ol className="grid gap-6 md:grid-cols-3 lg:gap-8">
           {steps.map(({ title, text }, index) => (

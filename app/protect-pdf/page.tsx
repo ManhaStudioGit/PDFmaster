@@ -1,11 +1,13 @@
 "use client";
 
-import { ArrowDown, Eye, EyeOff, FileLock, FileText, Info, Lock, LockOpen } from "lucide-react";
-import { useId, useState } from "react";
-import Button, { IconButton } from "../components/ui/Button";
+import { ArrowDown, FileLock, FileText, Info, Lock, LockOpen } from "lucide-react";
+import { useState } from "react";
+import Button from "../components/ui/Button";
 import { Choices } from "../components/ui/Controls";
 import Notice from "../components/ui/Notice";
+import PasswordField from "../components/ui/PasswordField";
 import { useUsage } from "../components/UsageProvider";
+import FileCard from "../components/workspace/FileCard";
 import FinishedView from "../components/workspace/FinishedView";
 import LimitDialog, { FreeFilesNote } from "../components/workspace/LimitDialog";
 import ToolStart from "../components/workspace/ToolStart";
@@ -14,6 +16,7 @@ import { ActionBar, Fact, PanelTitle, SaveButton, Tip, Warning, WorkArea, second
 import { useHandedFiles } from "../lib/handedFiles";
 import { lockInZip, openZip } from "../lib/lockedZip";
 import { formatSize } from "../lib/pageOrder";
+import { lockPdf } from "../lib/pdfPassword";
 import { findTool } from "../lib/tools";
 import { useSavedFile } from "../lib/useSavedFile";
 
@@ -22,7 +25,7 @@ const ZIP_ONLY = { "application/zip": [".zip"] };
 const LOCK_STEPS = [
   { title: "Choose a file", text: "Pick it, or drop it on the page." },
   { title: "Choose a password", text: "Keep it somewhere safe. Nobody can recover it for you." },
-  { title: "Save", text: "You get an encrypted ZIP file with your PDF inside." },
+  { title: "Save", text: "You get a PDF that asks for the password, or an encrypted ZIP." },
 ];
 const OPEN_STEPS = [
   { title: "Choose the ZIP", text: "Pick a file that was locked with this tool." },
@@ -30,31 +33,30 @@ const OPEN_STEPS = [
   { title: "Save", text: "You get the PDF back, as it was before." },
 ];
 const QUESTIONS = [
-  { title: "How is it locked?", text: "Your PDF goes into a ZIP file with AES-256 encryption. The PDF itself does not get a password." },
+  { title: "How is it locked?", text: "With AES-256 encryption. The PDF itself asks for the password, or you put it in a locked ZIP file." },
   { title: "Are my file and password uploaded?", text: "No. The tool runs in your browser, so both stay on your device." },
-  { title: "How do people open it?", text: "With the password and an unzip app that supports AES encryption, or on this page." },
+  { title: "How do people open it?", text: "A locked PDF opens in any PDF reader made in the last ten years or so. A locked ZIP needs an unzip app that supports AES, or this page." },
 ];
-const LOCK_FAILED = "The ZIP file couldn't be created. Your original is unchanged.";
+const LOCK_FAILED = "The locked file couldn't be created. If the PDF already has a password, remove it with Unlock PDF first. Your original is unchanged.";
 const OPEN_FAILED = "That password doesn't open this file, or the ZIP is damaged.";
-const NOT_A_ZIP = "Only ZIP files made with this tool can be opened here. It can't remove the password from a PDF.";
+const NOT_A_ZIP = "Only ZIP files made with this tool can be opened here. To remove the password from a PDF, use Unlock PDF.";
 
 type Mode = "lock" | "open";
+type Format = "pdf" | "zip";
 
 export default function ProtectPage() {
   const [mode, setMode] = useState<Mode>("lock");
   const [file, setFile] = useState<File | null>(null);
   const [password, setPassword] = useState("");
-  const [visible, setVisible] = useState(false);
+  const [format, setFormat] = useState<Format>("pdf");
   const [errors, setErrors] = useState<string[]>([]);
   const saved = useSavedFile(setErrors);
   const { enforce, consume } = useUsage();
-  const passwordId = useId();
   const locking = mode === "lock";
 
   const close = () => {
     setFile(null);
     setPassword("");
-    setVisible(false);
     setErrors([]);
     saved.clear();
   };
@@ -93,16 +95,20 @@ export default function ProtectPage() {
   }
 
   const baseName = file.name.replace(/\.(pdf|zip)$/i, "");
+  const inZip = format === "zip";
+  const newName = !locking ? `${baseName}.pdf` : inZip ? `${baseName}.zip` : `${baseName}-locked.pdf`;
   if (saved.finished) {
     return (
       <FinishedView
-        tool={TOOL} {...saved.finished} kind={locking ? "locked ZIP" : "PDF"} fileName={`${baseName}${locking ? ".zip" : ".pdf"}`}
+        tool={TOOL} {...saved.finished} kind={!locking ? "PDF" : inZip ? "locked ZIP" : "locked PDF"} fileName={newName}
         contents={locking ? "encrypted" : "unlocked"} pages={[]} backLabel="Back" onBack={saved.clear} onNewFile={close}
       >
         <p className="text-muted">
-          {locking
-            ? "To open it, people need the password and an unzip app that supports AES encryption. Share the password separately. The name of the PDF can still be seen in the ZIP."
-            : "The password was correct. This is the PDF from the ZIP file."}
+          {!locking
+            ? "The password was correct. This is the PDF from the ZIP file."
+            : inZip
+              ? "To open it, people need the password and an unzip app that supports AES encryption. Share the password separately. The name of the PDF can still be seen in the ZIP."
+              : "PDF readers ask for the password before they show anything. Share the password separately, not in the same message as the file."}
         </p>
       </FinishedView>
     );
@@ -111,7 +117,7 @@ export default function ProtectPage() {
   const run = () => {
     if (!password || saved.saving || !enforce(1)) return;
     void saved.save(async () => {
-      const made = locking ? await lockInZip(file, password) : await openZip(file, password);
+      const made = await (!locking ? openZip : inZip ? lockInZip : lockPdf)(file, password);
       consume(1);
       return made;
     }, locking ? LOCK_FAILED : OPEN_FAILED);
@@ -121,27 +127,26 @@ export default function ProtectPage() {
     <>
       <form onSubmit={(event) => { event.preventDefault(); run(); }} className="flex flex-col gap-4">
         <PanelTitle>{locking ? "Choose a password" : "Type the password"}</PanelTitle>
-        <div>
-          <label htmlFor={passwordId} className="mb-1.5 block font-semibold">Password</label>
-          <div className="flex h-12 items-center rounded-[10px] border border-control pl-3.5 pr-0.5 focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-ink">
-            <input
-              id={passwordId} type={visible ? "text" : "password"} value={password} onChange={(event) => setPassword(event.target.value)}
-              autoComplete={locking ? "new-password" : "off"} autoCapitalize="none" spellCheck={false}
-              className="min-w-0 flex-1 bg-transparent text-base font-medium outline-none!"
-            />
-            <IconButton label={visible ? "Hide password" : "Show password"} icon={visible ? EyeOff : Eye} onClick={() => setVisible(!visible)} />
-          </div>
-        </div>
+        <PasswordField value={password} onChange={setPassword} isNew={locking} />
       </form>
       {locking && (
         <Warning>
           <strong className="font-semibold">Write it down somewhere safe.</strong> Nobody can open the file without it, and we can&apos;t recover it.
         </Warning>
       )}
+      {locking && (
+        <Choices
+          label="Save as" value={format} onChange={setFormat}
+          options={[
+            { value: "pdf", label: "Locked PDF", hint: "Opens in any PDF reader, with the password." },
+            { value: "zip", label: "Locked ZIP", hint: "For a very old reader, or to send it as an archive." },
+          ]}
+        />
+      )}
       <div>
         <PanelTitle>{locking ? "Your locked file" : "Your PDF"}</PanelTitle>
         <dl className="mt-1.5">
-          <Fact label="Saved as">{locking ? "ZIP file" : "PDF"}</Fact>
+          <Fact label="Saved as">{locking && inZip ? "ZIP file" : "PDF"}</Fact>
           {locking && <Fact label="Encryption">AES-256</Fact>}
           <Fact label="Size now">{formatSize(file.size)}</Fact>
         </dl>
@@ -150,16 +155,6 @@ export default function ProtectPage() {
       <Button onClick={close} className="self-start md:hidden">Use another file</Button>
     </>
   );
-  const fileCard = (Icon: typeof Lock, name: string, detail: string, strong = false) => (
-    <div className={`flex w-full min-w-0 items-center gap-4 rounded-2xl border-2 bg-surface p-5 shadow-card ${strong ? "border-brand" : "border-transparent"}`}>
-      <span className={`grid size-14 flex-none place-items-center rounded-xl ${strong ? "bg-brand text-on-brand" : "bg-tint text-accent"}`}><Icon aria-hidden className="size-7" /></span>
-      <span className="min-w-0">
-        <span className="block break-words text-lg font-semibold leading-tight">{name}</span>
-        <span className="mt-0.5 block text-muted">{detail}</span>
-      </span>
-    </div>
-  );
-
   return (
     <WorkArea
       tool={TOOL} settings={settings} settingsBelow saving={saved.saving}
@@ -171,7 +166,7 @@ export default function ProtectPage() {
           >
             <Button kind="bar-quiet" onClick={close} disabled={saved.saving} className={secondAction}>Use another file</Button>
             <SaveButton icon={locking ? Lock : LockOpen} saving={saved.saving} progress={null} disabled={!password} onClick={run}>
-              {locking ? "Save locked ZIP" : "Open and save PDF"}
+              {!locking ? "Open and save PDF" : inZip ? "Save locked ZIP" : "Save locked PDF"}
             </SaveButton>
           </ActionBar>
           <LimitDialog />
@@ -181,12 +176,10 @@ export default function ProtectPage() {
       <section aria-label="File" className="flex min-w-0 flex-1 flex-col items-center gap-6 overflow-y-auto bg-canvas p-4 max-md:flex-none max-md:overflow-visible md:p-8">
         {errors.length > 0 && <div className="w-full max-w-lg"><Notice messages={errors} /></div>}
         <div className="flex w-full max-w-lg flex-col items-center gap-3 md:my-auto">
-          {fileCard(locking ? FileText : FileLock, file.name, locking ? "Anyone can open it now" : "Locked with a password")}
+          <FileCard icon={locking ? FileText : FileLock} name={file.name} detail={locking ? "Anyone can open it now" : "Locked with a password"} />
           <ArrowDown aria-hidden className="size-7 flex-none text-accent" />
-          {locking
-            ? fileCard(FileLock, `${baseName}.zip`, "Opens only with your password", true)
-            : fileCard(FileText, `${baseName}.pdf`, "Your PDF, as it was before", true)}
-          {locking && (
+          <FileCard icon={locking ? FileLock : FileText} name={newName} detail={locking ? "Opens only with your password" : "Your PDF, as it was before"} strong />
+          {locking && inZip && (
             <div className="mt-4 flex flex-col gap-2.5 max-md:hidden">
               <Tip icon={Info}>People need the password and an unzip app that supports AES encryption.</Tip>
               <Tip icon={Info}>The PDF inside does not get a password itself. Its name can still be seen in the ZIP.</Tip>

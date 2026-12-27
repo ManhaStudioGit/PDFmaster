@@ -1,64 +1,99 @@
 import {
-  Combine, Droplet, Eraser, FileType2, Hash, Image, ImageDown, Lock, Minimize2, Pencil, RotateCw, Scissors, Signature,
+  Code, Columns2, Combine, Crop, Droplet, Eraser, FileOutput, FileType, FileType2, FileX, Globe, Hash, Heading, Image, ImageDown, LayoutGrid,
+  Lock, LockOpen, Minimize2, MonitorDown, Pencil, Presentation, RefreshCw, Replace, RotateCw, Scaling, ScanLine, Scissors, Sheet, Signature,
+  Spline, Table, Tag, TextCursorInput, TextSelect, WandSparkles, Wrench,
   type LucideIcon,
 } from "lucide-react";
+import type { ToolMaterial } from "../components/ui/ToolIcon";
+import type { CategorySlug } from "./categories";
+import type { FileKind } from "./fileKinds";
 
 /** The tools that work. Tools that are still to come are in `catalog.ts`. */
 export type Tool = {
   name: string;
   description: string;
   href: string;
-  /** What the tool does. `ToolIcon` draws it in teal on a page. */
+  /** What the tool does. `ToolIcon` draws it in teal on the material. */
   icon: LucideIcon;
+  /** What the tool works on, for its picture. */
+  material: ToolMaterial;
+  category: CategorySlug;
   /** What the tool opens. PDF is the default. */
-  opens?: "pictures";
+  opens?: FileKind;
   /** Saving uses one of the free files. */
   limited?: boolean;
   /** Takes several files at once. */
   multiple?: boolean;
 };
 
-export const TOOL_GROUPS: { title: string; tools: Tool[] }[] = [
-  {
-    title: "Organize",
-    tools: [
-      { name: "Merge PDF", description: "Put files into one PDF", href: "/merge", icon: Combine, multiple: true },
-      { name: "Split PDF", description: "Keep only the pages you need", href: "/split", icon: Scissors },
-    ],
-  },
-  {
-    title: "Optimize",
-    tools: [{ name: "Compress PDF", description: "Make scans and photos smaller", href: "/compress", icon: Minimize2 }],
-  },
-  {
-    title: "Convert to PDF",
-    tools: [{ name: "Images to PDF", description: "Put JPG and PNG pictures on pages", href: "/images-to-pdf", icon: Image, opens: "pictures", multiple: true }],
-  },
-  {
-    title: "Convert from PDF",
-    tools: [
-      { name: "PDF to JPG", description: "Save each page as a picture", href: "/pdf-to-jpg", icon: ImageDown },
-      { name: "PDF to Word", description: "Move text and pictures into a .docx", href: "/pdf-to-word", icon: FileType2, limited: true },
-    ],
-  },
-  {
-    title: "Edit",
-    tools: [
-      { name: "Rotate PDF", description: "Turn one page or all", href: "/rotate", icon: RotateCw },
-      { name: "Page numbers", description: "Choose the place and style", href: "/page-numbers", icon: Hash },
-      { name: "Watermark PDF", description: "Put words on each page", href: "/watermark", icon: Droplet },
-      { name: "Edit PDF", description: "Add text, shapes and drawings", href: "/edit-pdf", icon: Pencil, limited: true },
-    ],
-  },
-  {
-    title: "Security",
-    tools: [
-      { name: "Protect PDF", description: "Lock a file in an encrypted ZIP", href: "/protect-pdf", icon: Lock, limited: true },
-      { name: "Sign PDF", description: "Draw, type or add a signature", href: "/sign-pdf", icon: Signature, limited: true },
-      { name: "Redact PDF", description: "Remove private details", href: "/redact-pdf", icon: Eraser, limited: true },
-    ],
-  },
+type Listed = Omit<Tool, "category" | "material">;
+const group = (title: string, category: CategorySlug, material: ToolMaterial, tools: Listed[]) =>
+  ({ title, tools: tools.map((tool): Tool => ({ ...tool, category, material })) });
+const pdf = (title: string, tools: Listed[]) => group(title, "pdf", "page", tools);
+
+export const TOOL_GROUPS = [
+  pdf("Organize", [
+    { name: "Merge PDF", description: "Put files into one PDF", href: "/merge", icon: Combine, multiple: true },
+    { name: "Split PDF", description: "Keep only the pages you need", href: "/split", icon: Scissors },
+    { name: "Remove pages", description: "Take pages out", href: "/remove-pages", icon: FileX },
+    { name: "Extract pages", description: "Save chosen pages as a new PDF", href: "/extract-pages", icon: FileOutput },
+    { name: "Organize PDF", description: "Move, turn and copy pages", href: "/organize-pdf", icon: LayoutGrid, multiple: true },
+    { name: "Scan to PDF", description: "Use the camera of your phone", href: "/scan-to-pdf", icon: ScanLine, opens: "pictures", multiple: true },
+  ]),
+  pdf("Optimize", [
+    { name: "Compress PDF", description: "Make scans and photos smaller", href: "/compress", icon: Minimize2 },
+    { name: "Repair PDF", description: "Try to open a broken file", href: "/repair-pdf", icon: Wrench },
+  ]),
+  pdf("Convert to PDF", [
+    { name: "Images to PDF", description: "Put JPG and PNG pictures on pages", href: "/images-to-pdf", icon: Image, opens: "pictures", multiple: true },
+    { name: "Word to PDF", description: "From .docx files", href: "/word-to-pdf", icon: FileType, opens: "word" },
+    { name: "PowerPoint to PDF", description: "One slide on each page", href: "/powerpoint-to-pdf", icon: Presentation, opens: "slides" },
+    { name: "Excel to PDF", description: "Fit sheets to the page", href: "/excel-to-pdf", icon: Table, opens: "excel" },
+    { name: "HTML to PDF", description: "From a saved web page", href: "/html-to-pdf", icon: Code, opens: "web" },
+  ]),
+  pdf("Convert from PDF", [
+    { name: "PDF to JPG", description: "Save each page as a picture", href: "/pdf-to-jpg", icon: ImageDown },
+    { name: "PDF to Word", description: "Move text and pictures into a .docx", href: "/pdf-to-word", icon: FileType2, limited: true },
+    { name: "PDF to PowerPoint", description: "Each page becomes a slide", href: "/pdf-to-powerpoint", icon: MonitorDown },
+    { name: "PDF to Excel", description: "Move tables to a sheet", href: "/pdf-to-excel", icon: Sheet },
+    { name: "PDF to Markdown", description: "Clean text for notes and code", href: "/pdf-to-markdown", icon: Heading },
+  ]),
+  pdf("Edit", [
+    { name: "Rotate PDF", description: "Turn one page or all", href: "/rotate", icon: RotateCw },
+    { name: "Page numbers", description: "Choose the place and style", href: "/page-numbers", icon: Hash },
+    { name: "Watermark PDF", description: "Put words on each page", href: "/watermark", icon: Droplet },
+    { name: "Edit PDF", description: "Add text, shapes and drawings", href: "/edit-pdf", icon: Pencil, limited: true },
+    { name: "Crop PDF", description: "Cut away the edges", href: "/crop-pdf", icon: Crop },
+    { name: "PDF forms", description: "Fill in the fields", href: "/pdf-forms", icon: TextCursorInput },
+  ]),
+  pdf("Security", [
+    { name: "Protect PDF", description: "Lock a file with a password", href: "/protect-pdf", icon: Lock, limited: true },
+    { name: "Unlock PDF", description: "Remove a password you know", href: "/unlock-pdf", icon: LockOpen },
+    { name: "Sign PDF", description: "Draw, type or add a signature", href: "/sign-pdf", icon: Signature, limited: true },
+    { name: "Redact PDF", description: "Remove private details", href: "/redact-pdf", icon: Eraser, limited: true },
+    { name: "Compare PDF", description: "See what changed", href: "/compare-pdf", icon: Columns2 },
+  ]),
+  group("Image tools", "image", "picture", [
+    { name: "Compress images", description: "Make pictures smaller", href: "/compress-images", icon: Minimize2, opens: "photos", multiple: true },
+    { name: "Resize images", description: "Set exact pixels or a file size", href: "/resize-images", icon: Scaling, opens: "images", multiple: true },
+    { name: "Crop images", description: "Cut away the edges", href: "/crop-images", icon: Crop, opens: "images", multiple: true },
+    { name: "JPG to PNG", description: "Change the format", href: "/jpg-to-png", icon: Replace, opens: "jpg", multiple: true },
+    { name: "PNG to JPG", description: "Change the format", href: "/png-to-jpg", icon: RefreshCw, opens: "png", multiple: true },
+    { name: "WebP converter", description: "To and from WebP", href: "/webp-converter", icon: Globe, opens: "photos", multiple: true },
+    { name: "SVG converter", description: "Turn drawings into pictures", href: "/svg-converter", icon: Spline, opens: "svg", multiple: true },
+    { name: "Watermark images", description: "Put text or a picture on top", href: "/watermark-images", icon: Droplet, opens: "images", multiple: true },
+    { name: "Remove metadata", description: "Take out place and camera details", href: "/remove-metadata", icon: Tag, opens: "photos", multiple: true },
+    { name: "Remove background", description: "Works on plain backgrounds", href: "/remove-background", icon: WandSparkles, opens: "photos", multiple: true },
+  ]),
+  group("Document tools", "document", "page", [
+    { name: "Convert documents", description: "Between Word, text and more", href: "/convert-documents", icon: RefreshCw, opens: "documents" },
+    { name: "Extract text", description: "Copy the words out of a file", href: "/extract-text", icon: TextSelect, opens: "documents" },
+    { name: "Compare documents", description: "See what changed", href: "/compare-documents", icon: Columns2, opens: "documents" },
+  ]),
 ];
+
+/** The tools of one group, by its title. */
+export const toolsIn = (title: string) => TOOL_GROUPS.find((group) => group.title === title)?.tools ?? [];
 
 export const ALL_TOOLS = TOOL_GROUPS.flatMap((group) => group.tools);
 

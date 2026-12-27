@@ -7,7 +7,7 @@ import Chip from "../ui/Chip";
 import Logo from "../ui/Logo";
 import ToolIcon from "../ui/ToolIcon";
 import ToolFinder from "./ToolFinder";
-import { categoryHref } from "../../lib/categories";
+import { CATEGORIES, categoryHref } from "../../lib/categories";
 import { isTyping } from "../../lib/keyboard";
 import type { Tool } from "../../lib/tools";
 import { useTheme } from "../../lib/useTheme";
@@ -36,12 +36,12 @@ export default function WorkspaceBar({ tool, compact = false, children }: {
 
   return (
     <header className="flex h-16 flex-none items-center gap-1 border-b border-line bg-surface px-2 md:px-5">
-      <Link href={categoryHref("pdf")} aria-label="Back to PDF tools" className="grid size-11 flex-none place-items-center rounded-[10px] hover:bg-tint lg:hidden">
+      <Link href={categoryHref(tool.category)} aria-label={`Back to ${CATEGORIES.find(({ slug }) => slug === tool.category)!.name} tools`} className="grid size-11 flex-none place-items-center rounded-[10px] hover:bg-tint lg:hidden">
         <ArrowLeft aria-hidden className="size-5" />
       </Link>
       <Logo className="max-lg:hidden" />
       <div className={`min-w-0 items-center gap-3 lg:ml-7 ${compact ? "hidden lg:flex" : "ml-1 flex"}`}>
-        <span className="hidden md:flex"><ToolIcon icon={tool.icon} size={36} /></span>
+        <span className="hidden md:flex"><ToolIcon icon={tool.icon} material={tool.material} size={36} /></span>
         <h1 className="truncate font-heading text-xl font-bold tracking-tight">{tool.name}</h1>
         <Chip kind="success" icon={HardDrive} className="max-md:hidden">On your device</Chip>
       </div>

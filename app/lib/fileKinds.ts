@@ -1,0 +1,35 @@
+import type { Accept } from "react-dropzone";
+
+const WORD = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+
+/** The kinds of files tools can open, written the way the file chooser wants them. */
+export const FILE_KINDS = {
+  pdf: { "application/pdf": [".pdf"] },
+  /** Pictures that can be stored in a PDF as they are. */
+  pictures: { "image/png": [".png"], "image/jpeg": [".jpg", ".jpeg"] },
+  images: {
+    "image/png": [".png"], "image/jpeg": [".jpg", ".jpeg"], "image/webp": [".webp"], "image/gif": [".gif"],
+    "image/bmp": [".bmp"], "image/avif": [".avif"], "image/svg+xml": [".svg"],
+  },
+  photos: { "image/png": [".png"], "image/jpeg": [".jpg", ".jpeg"], "image/webp": [".webp"] },
+  jpg: { "image/jpeg": [".jpg", ".jpeg"] },
+  png: { "image/png": [".png"] },
+  svg: { "image/svg+xml": [".svg"] },
+  word: { [WORD]: [".docx"] },
+  excel: { "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": [".xlsx"], "text/csv": [".csv"] },
+  slides: { "application/vnd.openxmlformats-officedocument.presentationml.presentation": [".pptx"] },
+  web: { "text/html": [".html", ".htm"] },
+  documents: {
+    "application/pdf": [".pdf"], [WORD]: [".docx"], "text/plain": [".txt"], "text/markdown": [".md"], "text/html": [".html", ".htm"],
+  },
+  editableDocuments: { [WORD]: [".docx"], "text/plain": [".txt"], "text/markdown": [".md"], "text/html": [".html", ".htm"] },
+} satisfies Record<string, Accept>;
+
+export type FileKind = keyof typeof FILE_KINDS;
+
+const extensionOf = (file: File) => /\.[^.]+$/.exec(file.name)?.[0].toLowerCase() ?? "";
+
+/** Some systems don't know the type of a file, so its ending counts too. */
+export function isKind(file: File, kind: FileKind) {
+  return Object.entries<string[]>(FILE_KINDS[kind]).some(([type, endings]) => file.type === type || endings.includes(extensionOf(file)));
+}

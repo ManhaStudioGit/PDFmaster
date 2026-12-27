@@ -14,7 +14,7 @@ const TEXT_HEIGHT = 690;
 /** Smaller pictures are usually dots and lines. */
 const SMALLEST = 14;
 
-async function readPieces(pdf: PDFDocumentProxy, number: number): Promise<Piece[]> {
+export async function readPieces(pdf: PDFDocumentProxy, number: number): Promise<Piece[]> {
   const page = await pdf.getPage(number);
   const viewport = page.getViewport({ scale: 1 });
   const { items } = await page.getTextContent();

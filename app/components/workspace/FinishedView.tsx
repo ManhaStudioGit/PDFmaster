@@ -63,7 +63,7 @@ export default function FinishedView({ tool, url, blob, fileName, contents, kind
 
   return (
     <div className="flex min-h-screen flex-col">
-      <SiteHeader current="pdf" />
+      <SiteHeader current={tool.category} />
       <div className="page-width flex-1 pb-12 pt-6 lg:pb-16 lg:pt-14">
         <div className="flex flex-col items-center gap-7 max-md:text-center md:flex-row md:gap-12 lg:gap-[68px]">
           <div aria-hidden className="relative mr-7 mt-6 w-[136px] flex-none max-md:mr-0 md:w-[204px] lg:w-[210px]">
@@ -74,7 +74,7 @@ export default function FinishedView({ tool, url, blob, fileName, contents, kind
                 <PagePicture preview={first.preview} rotation={first.rotation} className="shadow-card" />
                 {first.overlay}
               </>
-            ) : <ToolIcon icon={tool.icon} size={136} />}
+            ) : <ToolIcon icon={tool.icon} material={tool.material} size={136} />}
             <span className="absolute -bottom-3 -right-9 grid size-[72px] place-items-center rounded-full border-5 border-page bg-brand text-on-brand max-md:-right-7 max-md:size-14">
               <Check strokeWidth={3} className="size-8 max-md:size-6" />
             </span>
@@ -111,7 +111,7 @@ export default function FinishedView({ tool, url, blob, fileName, contents, kind
                     href={next.href} onClick={() => handFiles([new File([blob], fileName, { type: blob.type })])}
                     className="flex h-full items-center gap-3.5 rounded-[14px] border border-line bg-surface px-4 py-3 hover:border-brand hover:shadow-card"
                   >
-                    <ToolIcon icon={next.icon} size={40} />
+                    <ToolIcon icon={next.icon} material={next.material} size={40} />
                     <span className="flex-1">
                       <span className="block font-semibold leading-tight">{next.name}</span>
                       <span className="mt-0.5 block text-sm text-muted">{next.description}</span>

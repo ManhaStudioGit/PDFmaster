@@ -2,9 +2,11 @@ import { PDFDocument } from "pdf-lib";
 import { drawAnnotation } from "../components/markup/drawing";
 import { canvasToBytes, loadForSaving } from "./browser";
 import type { Annotation } from "./pdf/edit.ts";
+import type { Box } from "./pdf/geometry.ts";
 import { shrinkPictures, type StoredPicture } from "./pdf/shrink.ts";
 import { openPdf, renderPage, type RenderedPage } from "./pdfjs";
 import type { Report } from "./useSavedFile";
+import { zipFiles } from "./zipFiles";
 
 /** Draws the pages one at a time, so a long file doesn't fill the memory. */
 async function forEachPage(file: File, scale: number, indices: number[] | null, report: Report, work: (page: RenderedPage, index: number) => Promise<void>) {
@@ -110,14 +112,37 @@ export async function redactPdf(file: File, areas: Annotation[][], report: Repor
 
 /** Saves one page as a JPG, or several as JPG files in a ZIP. */
 export async function pagesToJpg(file: File, indices: number[], name: string, report: Report) {
-  const pictures: { name: string; blob: Blob }[] = [];
+  const pictures: { name: string; data: Blob }[] = [];
   await forEachPage(file, 2, indices, report, async ({ canvas }, index) => {
     const bytes = await canvasToBytes(canvas, "image/jpeg", 0.9);
-    pictures.push({ name: `${name}-page-${index + 1}.jpg`, blob: new Blob([bytes as BlobPart], { type: "image/jpeg" }) });
+    pictures.push({ name: `${name}-page-${index + 1}.jpg`, data: new Blob([bytes as BlobPart], { type: "image/jpeg" }) });
   });
-  if (pictures.length === 1) return pictures[0].blob;
-  const { default: JSZip } = await import("jszip");
-  const zip = new JSZip();
-  pictures.forEach((picture) => zip.file(picture.name, picture.blob));
-  return zip.generateAsync({ type: "blob" });
+  return pictures.length === 1 ? pictures[0].data : zipFiles(pictures);
+}
+
+/** Cuts the pages and keeps only pictures of what is left, so nothing stays hidden. The boxes are shares of the page. */
+export async function cropToPictures(file: File, boxes: Box[], report: Report) {
+  const doc = await PDFDocument.create();
+  await forEachPage(file, 2.5, null, report, async ({ canvas, width, height }, index) => {
+    const box = boxes[index];
+    const cut = document.createElement("canvas");
+    cut.width = Math.max(1, Math.round(canvas.width * box.width));
+    cut.height = Math.max(1, Math.round(canvas.height * box.height));
+    cut.getContext("2d")!.drawImage(canvas, -box.x * canvas.width, -box.y * canvas.height);
+    await addPicturePage(doc, { canvas: cut, width: width * box.width, height: height * box.height }, 0.92);
+  });
+  return doc.save();
+}
+
+/** Makes a presentation in which every page is a picture on its own slide. */
+export async function pagesToSlides(file: File, indices: number[], report: Report) {
+  const { slideParts } = await import("./docs/writeSlides.ts");
+  const slides: { width: number; height: number; name: string }[] = [];
+  const pictures: { name: string; data: Uint8Array }[] = [];
+  await forEachPage(file, 2.5, indices, report, async ({ canvas, width, height }, index) => {
+    slides.push({ width, height, name: `Page ${index + 1}` });
+    pictures.push({ name: `ppt/media/image${slides.length}.jpg`, data: await canvasToBytes(canvas, "image/jpeg", 0.9) });
+  });
+  const parts = Object.entries(slideParts(slides)).map(([name, data]) => ({ name, data }));
+  return new Blob([await zipFiles([...parts, ...pictures])], { type: "application/vnd.openxmlformats-officedocument.presentationml.presentation" });
 }
