@@ -9,7 +9,7 @@ import { PAD, SIGNATURE_FONT, trimSignature, typedSignature, type SignaturePictu
 
 type Way = "draw" | "type" | "picture";
 
-const INKS = [{ name: "Blue", value: "#1e2a78" }, { name: "Black", value: "#1b1b1b" }, { name: "Plum", value: "#3b0f33" }];
+const INKS = [{ name: "Blue", value: "#1e2a78" }, { name: "Black", value: "#1b1b1b" }, { name: "Teal", value: "#0f5f62" }];
 export const FIRST_INK = INKS[0].value;
 
 type SignatureMakerProps = {
@@ -121,15 +121,15 @@ export default function SignatureMaker({ color, onColor, value, onChange }: Sign
             }}
             onPointerMove={(event) => drawing.current && penTo(event, false)} onPointerUp={endStroke} onPointerCancel={endStroke}
           />
-          <span aria-hidden className="pointer-events-none absolute inset-x-5 bottom-[22%] border-b border-[#cbb3c2]" />
-          {!hasInk && <p aria-hidden className="pointer-events-none absolute inset-0 grid place-items-center text-[#6e5466]">Sign here</p>}
+          <span aria-hidden className="pointer-events-none absolute inset-x-5 bottom-[22%] border-b border-[#b9bfd8]" />
+          {!hasInk && <p aria-hidden className="pointer-events-none absolute inset-0 grid place-items-center text-[#555a74]">Sign here</p>}
         </div>
       )}
       {way === "type" && (
         <>
           <TextField label="Your name" value={name} onChange={type} maxLength={60} />
           <p aria-hidden className="grid h-24 place-items-center overflow-hidden whitespace-nowrap rounded-xl border border-control bg-white px-4 text-4xl" style={{ fontFamily: SIGNATURE_FONT, color }}>
-            {name || <span className="text-[#6e5466]">Your name</span>}
+            {name || <span className="text-[#555a74]">Your name</span>}
           </p>
         </>
       )}

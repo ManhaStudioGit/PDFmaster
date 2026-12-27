@@ -8,7 +8,7 @@ export type Tool = {
   name: string;
   description: string;
   href: string;
-  /** What the tool does. `ToolIcon` draws it in orange on a page. */
+  /** What the tool does. `ToolIcon` draws it in blue on a page. */
   icon: LucideIcon;
   /** What the tool opens. PDF is the default. */
   opens?: "pictures";

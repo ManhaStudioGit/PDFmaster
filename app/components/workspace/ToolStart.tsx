@@ -28,7 +28,7 @@ export default function ToolStart({ tool, intro, upload, steps, questions, next,
         <span className="flex max-md:hidden"><ToolIcon icon={tool.icon} size={72} /></span>
         <span className="flex md:hidden"><ToolIcon icon={tool.icon} size={56} /></span>
         <div className="min-w-0 flex-1">
-          <h1 className="font-display text-4xl font-bold leading-tight tracking-tight md:text-[46px] lg:text-[54px]">{tool.name}</h1>
+          <h1 className="font-display text-4xl font-semibold leading-tight tracking-tight md:text-[46px] lg:text-[54px]">{tool.name}</h1>
           <p className="mt-1 text-lg leading-snug text-muted">{intro}</p>
         </div>
         <Chip kind="success" icon={HardDrive} className="max-md:hidden">On your device</Chip>
@@ -39,7 +39,7 @@ export default function ToolStart({ tool, intro, upload, steps, questions, next,
         <ol className="grid gap-6 md:grid-cols-3 lg:gap-8">
           {steps.map(({ title, text }, index) => (
             <li key={title} className="flex gap-4">
-              <span aria-hidden className="w-7 flex-none font-display text-[34px] font-bold leading-none text-accent">{index + 1}</span>
+              <span aria-hidden className="w-7 flex-none font-display text-[34px] font-semibold leading-none text-accent">{index + 1}</span>
               <div>
                 <h2 className="text-lg font-semibold leading-tight">{title}</h2>
                 <p className="mt-0.5 text-muted">{text}</p>
@@ -59,7 +59,7 @@ export default function ToolStart({ tool, intro, upload, steps, questions, next,
         </div>
       </section>
       <section aria-labelledby="next" className="page-width flex-1 py-10 lg:py-14">
-        <h2 id="next" className="font-display text-[28px] font-bold leading-tight tracking-tight">Often used next</h2>
+        <h2 id="next" className="font-display text-[28px] font-semibold leading-tight tracking-tight">Often used next</h2>
         <ul className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
           {next.map(findTool).map((other) => <li key={other.href}><ToolCard tool={other} iconSize={40} /></li>)}
         </ul>

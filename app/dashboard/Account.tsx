@@ -14,7 +14,7 @@ function FreeFiles() {
   return (
     <section className={card}>
       <h2 className={heading}>Free files</h2>
-      <p className="mt-4 font-display text-[40px] font-bold leading-none tracking-tight">{remaining} <span className="text-lg font-semibold tracking-normal text-muted">of {limit} left</span></p>
+      <p className="mt-4 font-display text-[40px] font-semibold leading-none tracking-tight">{remaining} <span className="text-lg font-semibold tracking-normal text-muted">of {limit} left</span></p>
       <div aria-hidden className="mt-4 h-2.5 overflow-hidden rounded-full bg-canvas">
         <div className="h-full rounded-full bg-brand" style={{ width: `${(Math.min(used, limit) / limit) * 100}%` }} />
       </div>

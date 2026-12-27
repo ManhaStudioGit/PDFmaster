@@ -59,7 +59,7 @@ function FileCard({ file, number, onStep, onOptions, onChoosePages, onRemove }: 
         >
           <GripVertical aria-hidden className="size-5" />
         </button>
-        <span aria-hidden className="min-w-6 flex-none text-center font-display text-2xl font-bold text-accent">{number}</span>
+        <span aria-hidden className="min-w-6 flex-none text-center font-display text-2xl font-semibold text-accent">{number}</span>
         <span className="min-w-0 flex-1 pl-2">
           <span className="block truncate font-semibold leading-snug" title={file.name}>{file.name}</span>
           <span className="block truncate text-sm text-muted">{file.detail}</span>

@@ -26,7 +26,7 @@ export default function LimitDialog() {
         ) : (
           <>
             <h3 className="text-lg font-bold">Free account</h3>
-            <p className="font-display text-[28px] font-bold leading-tight tracking-tight">{AUTH_LIMIT} files</p>
+            <p className="font-display text-[28px] font-semibold leading-tight tracking-tight">{AUTH_LIMIT} files</p>
             <p className="mb-3.5 text-muted">No card needed.</p>
             {/* Clerk opens its own window, which can't show above an open dialog. */}
             <div className="flex flex-wrap gap-2.5 *:flex-1" onClickCapture={closeGate}>

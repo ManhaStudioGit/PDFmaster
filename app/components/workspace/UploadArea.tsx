@@ -43,7 +43,7 @@ export function UploadPanel({ title, description, multiple = false, accept = PDF
       onFiles(usable, rejected.map(({ file }) => file));
     },
   });
-  const heading = "font-display text-[28px] font-bold leading-tight tracking-tight lg:text-[34px]";
+  const heading = "font-display text-[28px] font-semibold leading-tight tracking-tight lg:text-[34px]";
 
   return (
     <div {...getRootProps()} className="w-full">

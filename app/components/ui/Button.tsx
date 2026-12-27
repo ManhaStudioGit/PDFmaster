@@ -7,7 +7,7 @@ const KINDS: Record<Kind, string> = {
   secondary: "border-control bg-surface text-ink hover:bg-tint",
   quiet: "border-transparent text-ink hover:bg-tint",
   danger: "border-danger bg-surface text-danger hover:bg-danger-tint",
-  bar: "border-bar-brand bg-bar-brand text-on-bar-brand hover:bg-white hover:border-white",
+  bar: "border-bar-brand bg-bar-brand text-on-bar-brand hover:border-white hover:bg-white hover:text-bar-ink",
   "bar-quiet": "border-bar-line text-white hover:bg-white/10",
 };
 

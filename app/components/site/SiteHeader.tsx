@@ -11,7 +11,7 @@ import ToolFinder from "../workspace/ToolFinder";
 import { CATEGORIES, categoryHref, type CategorySlug } from "../../lib/categories";
 import { useTheme } from "../../lib/useTheme";
 
-const link = "flex min-h-11 items-center whitespace-nowrap rounded-[10px] px-3 font-medium hover:bg-tint lg:max-xl:px-[5px] lg:max-xl:text-[15px]";
+const link = "flex min-h-11 min-w-7 items-center justify-center whitespace-nowrap rounded-[10px] px-3 font-medium hover:bg-tint lg:max-xl:px-1 lg:max-xl:text-[15px]";
 
 /** `current` is the category the page belongs to, or the pricing page. */
 export default function SiteHeader({ current }: { current?: CategorySlug | "pricing" }) {

@@ -21,7 +21,7 @@ export const SIGN_IN_STYLE: ComponentProps<typeof ClerkProvider>["appearance"] =
     colorDanger: "var(--ui-danger)",
     colorSuccess: "var(--ui-success)",
     colorWarning: "var(--ui-warning)",
-    colorModalBackdrop: "rgb(33 10 29 / 0.62)",
+    colorModalBackdrop: "rgb(18 18 31 / 0.6)",
     borderRadius: "10px",
   },
   elements: {

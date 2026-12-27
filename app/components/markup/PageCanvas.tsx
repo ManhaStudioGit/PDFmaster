@@ -261,7 +261,7 @@ function PageCanvas(props: PageCanvasProps) {
             }
           }}
           onClick={(event) => event.stopPropagation()}
-          className="absolute z-20 min-w-56 resize-none rounded-md bg-white px-1.5 py-0.5 leading-[1.2] outline-2! outline-[#b93200]! placeholder:text-[#6e5466]"
+          className="absolute z-20 min-w-56 resize-none rounded-md bg-white px-1.5 py-0.5 leading-[1.2] outline-2! outline-[#2141e6]! placeholder:text-[#555a74]"
           style={{
             left: Math.min(text.x * scale, page.width * scale - 224), top: text.y * scale, color: textColor,
             // Phones zoom the whole page in when a field's letters are smaller than 16 pixels.

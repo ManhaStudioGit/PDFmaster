@@ -40,7 +40,7 @@ export function PagePicture({ preview, size = preview, ...props }: { preview?: P
       {preview?.url
         // eslint-disable-next-line @next/next/no-img-element
         ? <img src={preview.url} alt="" draggable={false} />
-        : <span className="animate-pulse bg-[#eadfdc]" />}
+        : <span className="animate-pulse bg-[#e3e7f5]" />}
     </PageFrame>
   );
 }

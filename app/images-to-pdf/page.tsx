@@ -256,7 +256,7 @@ export default function ImagesToPdfPage() {
             />
           </div>
           {isDragActive && (
-            <div className="absolute inset-3 z-30 grid place-items-center rounded-2xl border-2 border-brand bg-tint font-display text-3xl font-bold">
+            <div className="absolute inset-3 z-30 grid place-items-center rounded-2xl border-2 border-brand bg-tint font-display text-3xl font-semibold">
               Let go to add these pictures
             </div>
           )}

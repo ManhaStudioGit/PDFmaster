@@ -32,7 +32,7 @@ function Plan({ name, price, per, allowance, features, className = "", children 
         {PLANNED.includes(name) && <Chip kind="warning">Coming soon</Chip>}
       </div>
       <p aria-live={name === "Pro" ? "polite" : undefined} className="mt-4 flex flex-wrap items-baseline gap-x-2">
-        <strong className="font-display text-[42px] font-bold leading-none tracking-[-0.04em]">{price}</strong>
+        <strong className="font-display text-[42px] font-semibold leading-none tracking-[-0.04em]">{price}</strong>
         <span className="text-muted">{per}</span>
       </p>
       <p className="mt-3.5 font-semibold">{allowance}</p>
@@ -64,7 +64,7 @@ export default function Plans() {
             <p className="text-[15px] font-semibold">Yearly saves $12 a year</p>
             <div className="flex rounded-xl bg-white p-1 text-[15px] font-semibold text-bar-ink">
               {BILLING.map(({ value, name }) => (
-                <label key={value} className="relative flex min-h-11 cursor-pointer items-center rounded-[9px] px-5 has-checked:bg-bar-ink has-checked:text-white has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-bar-ink">
+                <label key={value} className="relative flex min-h-11 cursor-pointer items-center rounded-[9px] px-5 has-checked:bg-bar-ink has-checked:text-white has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-white">
                   <input type="radio" name="billing" className="absolute inset-0 cursor-pointer opacity-0" checked={billing === value} onChange={() => setBilling(value)} />
                   {name}
                 </label>

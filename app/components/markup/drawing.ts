@@ -2,7 +2,7 @@ import { fillTextLines, fontFor } from "../../lib/browser";
 import { absolutePoints, type Annotation } from "../../lib/pdf/edit.ts";
 import { centerOf, rotateAround, type Box, type Point } from "../../lib/pdf/geometry.ts";
 
-const ACCENT = "#b93200";
+const ACCENT = "#2141e6";
 // Sizes on screen. `unit` is how many page points one screen pixel covers.
 const HANDLE_SIZE = 11;
 const HANDLE_REACH = 16; // Larger than it looks, so a finger can hit it

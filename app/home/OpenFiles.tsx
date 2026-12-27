@@ -43,7 +43,7 @@ export default function OpenFiles() {
         {files.length === 0 ? (
           <DropPanel active={isDragActive} className="flex flex-col gap-4 px-4 py-5 md:flex-row md:items-center md:gap-6 md:px-8 md:py-6">
             <div className="flex-1">
-              <h2 className="font-display text-[28px] font-bold leading-tight tracking-tight">{isDragActive ? "Let go to open" : "Drop any file here"}</h2>
+              <h2 className="font-display text-[28px] font-semibold leading-tight tracking-tight">{isDragActive ? "Let go to open" : "Drop any file here"}</h2>
               <p className="mt-1 text-[17px] text-bar-soft">You see the tools that work with it.</p>
               <ul aria-label="Kinds of files" className="mt-3 flex flex-wrap gap-1.5">
                 {["PDF", "JPG", "PNG"].map((type) => <li key={type} className="flex"><Chip kind="bar">{type}</Chip></li>)}
@@ -61,7 +61,7 @@ export default function OpenFiles() {
               </p>
               <IconButton label="Choose something else" icon={X} onClick={() => setFiles([])} />
             </div>
-            <h2 ref={chosenHeading} tabIndex={-1} className="mt-5 font-display text-[28px] font-bold leading-tight tracking-tight outline-none!">What do you want to do?</h2>
+            <h2 ref={chosenHeading} tabIndex={-1} className="mt-5 font-display text-[28px] font-semibold leading-tight tracking-tight outline-none!">What do you want to do?</h2>
             {tools.some(({ usable }) => usable.length < files.length) && (
               <p className="mt-1 text-muted">Each tool uses only the files it can open.</p>
             )}

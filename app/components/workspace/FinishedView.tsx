@@ -81,7 +81,7 @@ export default function FinishedView({ tool, url, blob, fileName, contents, kind
           </div>
           <div className="min-w-0 flex-1 max-md:w-full">
             <div role="status">
-              <h1 ref={heading} tabIndex={-1} className="text-balance font-display text-[32px] font-bold leading-tight tracking-tight outline-none! md:text-[42px] lg:text-[56px]">Your {kind} is saved</h1>
+              <h1 ref={heading} tabIndex={-1} className="text-balance font-display text-[32px] font-semibold leading-tight tracking-tight outline-none! md:text-[42px] lg:text-[56px]">Your {kind} is saved</h1>
               <p className="mt-3 text-lg font-semibold [overflow-wrap:anywhere]">{fileName}</p>
               <p className="text-lg text-muted">{contents}, {formatSize(blob.size)}, sent to your downloads</p>
             </div>
@@ -102,7 +102,7 @@ export default function FinishedView({ tool, url, blob, fileName, contents, kind
         </div>
         {nextTools.length > 0 && (
           <section aria-labelledby="go-on" className="mt-10 lg:mt-12">
-            <h2 id="go-on" className="font-display text-[28px] font-bold leading-tight tracking-tight">Go on with this file</h2>
+            <h2 id="go-on" className="font-display text-[28px] font-semibold leading-tight tracking-tight">Go on with this file</h2>
             <p className="mt-1 text-muted">It opens in the next tool. You do not have to choose it again.</p>
             <ul className="mt-4 grid gap-3 md:grid-cols-2">
               {nextTools.map((next) => (

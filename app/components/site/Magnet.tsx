@@ -12,7 +12,7 @@ export default function Magnet() {
     <nav aria-label="Tool categories" className="@container w-full max-w-[342px] md:max-w-[560px] lg:max-w-[540px]">
       <div className="grid grid-cols-3 gap-[2.4cqw]">
         <svg aria-hidden="true" viewBox="0 0 540 297" className="col-span-3 block w-full">
-          <path fill="var(--color-bar-brand)" d="M0 297V270A270 270 0 0 1 540 270V297H368.7V270A98.7 98.7 0 0 0 171.3 270V297Z" />
+          <path fill="var(--ui-logo)" d="M0 297V270A270 270 0 0 1 540 270V297H368.7V270A98.7 98.7 0 0 0 171.3 270V297Z" />
         </svg>
         {ORDER.map((slug, index) => {
           const { name, icon: Icon } = CATEGORIES.find((category) => category.slug === slug)!;
@@ -21,7 +21,7 @@ export default function Magnet() {
           return (
             <Link
               key={slug} href={categoryHref(slug)}
-              className={`flex min-h-[29.5cqw] flex-col items-center justify-center gap-1.5 border px-1 text-center md:min-h-[23.5cqw] md:gap-2 ${
+              className={`flex min-h-[29.5cqw] flex-col items-center justify-center gap-1.5 border px-1 py-2 text-center md:min-h-[23.5cqw] md:gap-2 ${
                 tip ? "border-tip bg-tip text-on-tip hover:bg-tip/90" : "rounded-xl border-line bg-surface hover:border-brand hover:bg-tint"
               }`}
             >

@@ -39,7 +39,7 @@ export default function Home() {
       <SiteHeader />
       <div className="page-width flex flex-col items-start gap-6 pb-8 pt-5 md:gap-8 md:pb-12 md:pt-9 lg:flex-row lg:items-center lg:justify-between lg:gap-10 lg:pb-[72px] lg:pt-5">
         <div className="flex-1">
-          <h1 className="font-display text-[43px] font-bold leading-[1.08] tracking-[-0.03em] md:text-[64px] lg:text-[60px] xl:text-[74px]">All your tools.<br />One platform.</h1>
+          <h1 className="font-display text-[43px] font-semibold leading-[1.08] tracking-[-0.03em] md:text-[64px] lg:text-[60px] xl:text-[74px]">All your tools.<br />One platform.</h1>
           <p className="mt-3.5 max-w-[40ch] text-balance text-lg text-muted md:mt-5 md:text-xl">
             {ALL_TOOLS.length} PDF tools are ready. They run inside your browser, so your files stay with you. Tools for pictures, video and sound are coming.
           </p>
