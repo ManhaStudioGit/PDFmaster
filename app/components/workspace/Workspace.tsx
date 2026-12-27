@@ -21,14 +21,15 @@ export function HistoryButtons({ history, className = "" }: { history: History; 
 }
 
 /** The window-filling frame every tool shares. */
-export function Workspace({ tool, children, barButtons }: {
+export function Workspace({ tool, children, barButtons, compact }: {
   tool: Tool;
+  compact?: boolean;
   children: React.ReactNode;
   barButtons?: React.ReactNode;
 }) {
   return (
     <div className="ui relative flex h-screen flex-col overflow-hidden bg-page text-[15px] leading-normal text-ink supports-[height:100dvh]:h-dvh">
-      <WorkspaceBar tool={tool}>{barButtons}</WorkspaceBar>
+      <WorkspaceBar tool={tool} compact={compact}>{barButtons}</WorkspaceBar>
       {children}
     </div>
   );

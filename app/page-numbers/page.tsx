@@ -13,6 +13,7 @@ import { WATERMARK_COLOR, addPageNumbers, formatPageNumber, type NumberFormat } 
 import { LINE_HEIGHT } from "../lib/pdf/text.ts";
 import { useDownload } from "../lib/useDownload";
 import { useStampPosition } from "../lib/useStampPosition";
+import { useHandedFiles } from "../lib/handedFiles";
 
 const BOTTOM_CENTER = { x: 0.5, y: 0.96 };
 
@@ -53,6 +54,8 @@ export default function AddPageNumbers() {
       setLoading(null);
     }
   }, [reset, setCenter]);
+
+  useHandedFiles(onDrop);
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     onDrop,

@@ -18,6 +18,7 @@ import { loadForSaving } from "../lib/browser";
 import { count, pdfFileName, withoutExtension } from "../lib/pageOrder";
 import { rotatePages } from "../lib/pdf/pages.ts";
 import type { PagePreview } from "../lib/pdfjs";
+import { useHandedFiles } from "../lib/handedFiles";
 import { findTool } from "../lib/tools";
 import { useHistory } from "../lib/useHistory";
 import { pageId, usePdfSources } from "../lib/usePdfSources";
@@ -47,6 +48,7 @@ export default function RotatePage() {
   const { selected, toggle, select } = useSelection(pages.map((page) => page.id));
 
   const openFile = async (files: File[], notPdfs: File[]) => {
+    reset();
     const [added] = await add(files, notPdfs);
     if (!added) return;
     history.reset(new Array(added.pageCount).fill(0));
@@ -61,6 +63,11 @@ export default function RotatePage() {
     saved.clear();
   };
 
+  useHandedFiles((files) => {
+    startOver();
+    void openFile(files, []);
+  });
+
   // The pages are set just after the file is opened.
   if (!source || pages.length === 0) {
     return (
@@ -74,11 +81,11 @@ export default function RotatePage() {
   }
 
   const fileName = pdfFileName(name, "rotated-document");
-  if (saved.url) {
+  if (saved.finished) {
     return (
       <Workspace tool={TOOL}>
         <FinishedView
-          url={saved.url} fileName={fileName} size={saved.size} pageCount={pages.length}
+          tool={TOOL} {...saved.finished} fileName={fileName} pageCount={pages.length}
           pages={pages.slice(0, 3).map((page) => ({ preview: previews[page.id], rotation: page.turn }))}
           onBack={saved.clear} onNewFile={startOver}
         />

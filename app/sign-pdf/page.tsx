@@ -17,6 +17,7 @@ import { dataUrlToBytes } from "../lib/pdf/edit.ts";
 import { rotateAround, centerOf, type Box, type Point } from "../lib/pdf/geometry.ts";
 import { addSignatures } from "../lib/pdf/stamps.ts";
 import { useDownload } from "../lib/useDownload";
+import { useHandedFiles } from "../lib/handedFiles";
 
 
 type PlacedSignature = Box & {
@@ -91,6 +92,8 @@ export default function SignPDF() {
       setLoading(null);
     }
   }, [reset]);
+
+  useHandedFiles(onDrop);
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     onDrop, onDropRejected: () => setError(NOT_A_PDF), accept: { "application/pdf": [".pdf"] }, maxFiles: 1,

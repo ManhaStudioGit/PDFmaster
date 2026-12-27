@@ -1,465 +1,581 @@
 "use client";
 
-import { useCallback, useMemo, useReducer, useRef, useState } from "react";
-import { useDropzone } from "react-dropzone";
 import {
-  Upload, Download, Loader2, CheckCircle2, Type, Image as ImageIcon,
-  Square, Circle, Pencil, MousePointer, Trash2, Undo2, Redo2, Eraser,
-  RotateCw, Palette, Plus, FileText,
+  ArrowDown, ArrowUp, Circle, Download, Ellipsis, Eraser, FilePlus2, Image as ImageIcon, LayoutGrid, LoaderCircle,
+  MousePointer2, Moon, Pencil, Redo2, Square, Sun, Trash2, Type, Undo2, type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
-import ErrorNotice from "../components/ErrorNotice";
-import LoadingPages from "../components/LoadingPages";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from "react";
+import Button, { IconButton } from "../components/ui/Button";
+import Dialog from "../components/ui/Dialog";
+import FileNameField from "../components/ui/FileNameField";
+import Notice from "../components/ui/Notice";
+import FinishedView from "../components/workspace/FinishedView";
+import LimitDialog from "../components/workspace/LimitDialog";
+import PageGrid from "../components/workspace/PageGrid";
+import UploadArea from "../components/workspace/UploadArea";
+import { ActionBar, PanelTitle, Workspace, mainAction, secondAction } from "../components/workspace/Workspace";
+import Zoom, { FULL_SIZE } from "../components/workspace/Zoom";
 import { useUsage } from "../components/UsageProvider";
-import { PICTURE_FAILED, loadForSaving, measureText, pdfBlob, rasterizeText, readPicture } from "../lib/browser";
-import { NOT_A_PDF, SAVE_FAILED, describeError } from "../lib/pdfErrors";
-import { renderPreviews, type Progress } from "../lib/pdfjs";
-import { fitInside, saveEditedPdf, type Annotation } from "../lib/pdf/edit.ts";
+import { PICTURE_FAILED, loadForSaving, measureText, rasterizeText, readPicture } from "../lib/browser";
+import { isPdf, isPicture, useHandedFiles } from "../lib/handedFiles";
+import { isTyping, useUndoKeys } from "../lib/keyboard";
+import { count, moveItems, pdfFileName, stepItems, withoutExtension, type Step } from "../lib/pageOrder";
+import { saveEditedPdf, type Annotation } from "../lib/pdf/edit.ts";
 import type { Point } from "../lib/pdf/geometry.ts";
-import { useDownload } from "../lib/useDownload";
-import PageCanvas, { type Tool } from "./PageCanvas";
+import { describeError } from "../lib/pdfErrors";
+import { pageSizes } from "../lib/pdfjs";
+import { findTool } from "../lib/tools";
+import { pageId, usePdfSources, type PdfSource } from "../lib/usePdfSources";
+import { useSavedFile } from "../lib/useSavedFile";
+import { useSize } from "../lib/useSize";
+import { useTheme } from "../lib/useTheme";
+import AnnotationLayer from "./AnnotationLayer";
+import { ITEM_NAMES, ItemSettings, QuickSettings, ToolSettings } from "./ItemSettings";
+import PageCanvas, { type NewAnnotation, type SelectionAction, type Tool, type ToolStyle } from "./PageCanvas";
 import { clearPictures } from "./drawing";
 import { EMPTY_EDITOR, editorReducer, withAnnotations, type EditorPage } from "./editorState";
+import { A4, previewPicturePage } from "./picturePage";
 
-const TOOLS = [
-  { id: "select", icon: MousePointer, label: "Select / Move" },
-  { id: "text", icon: Type, label: "Add Text" },
-  { id: "image", icon: ImageIcon, label: "Add Image" },
-  { id: "rectangle", icon: Square, label: "Rectangle" },
-  { id: "circle", icon: Circle, label: "Circle" },
-  { id: "draw", icon: Pencil, label: "Freehand Draw" },
-  { id: "cover", icon: Eraser, label: "Cover" },
-] as const;
+const TOOL = findTool("/edit-pdf");
 
-const A4 = { width: 595, height: 842 };
-const OPEN_FAILED = "This PDF couldn't be opened. Try another copy of the file.";
+const TOOLS: { id: Tool; icon: LucideIcon; label: string; hint: string }[] = [
+  { id: "select", icon: MousePointer2, label: "Select", hint: "" },
+  { id: "text", icon: Type, label: "Text", hint: "Press on the page where the text should start." },
+  { id: "image", icon: ImageIcon, label: "Image", hint: "Press on the page where the picture should go." },
+  { id: "rectangle", icon: Square, label: "Rectangle", hint: "Drag across the page to draw a rectangle." },
+  { id: "circle", icon: Circle, label: "Circle", hint: "Drag across the page to draw a circle." },
+  { id: "draw", icon: Pencil, label: "Draw", hint: "Draw on the page. The tool stays on until you choose another." },
+  { id: "cover", icon: Eraser, label: "Cover", hint: "Drag across what you want to cover." },
+];
+
+async function pagesFrom(source: PdfSource): Promise<EditorPage[]> {
+  const sizes = await pageSizes(source.pdf);
+  return sizes.map((size, index) => ({
+    ...size, id: pageId(source.id, index), source: { kind: "pdf", documentId: source.id, index }, annotations: [],
+  }));
+}
 
 function CoverWarning() {
   return (
-    <p className="text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded-lg p-2">
-      Cover only hides content. The text underneath can still be copied from the file. To remove
-      it for good, use <Link href="/redact-pdf" className="font-semibold underline">Redact PDF</Link>.
+    <p className="rounded-xl bg-warning-tint px-4 py-3.5 text-sm text-warning">
+      <strong className="font-semibold">Hiding something private?</strong> Cover only hides it. The text underneath can still be
+      copied. Use <Link href="/redact-pdf" className="font-semibold underline">Redact PDF</Link> to remove it for good.
     </p>
   );
 }
 
-/** Shows a picture on an A4 page exactly as it will be saved. */
-async function previewPicturePage(imageData: string, picture: { width: number; height: number }) {
-  const image = new Image();
-  image.src = imageData;
-  await image.decode();
-  const scale = 2;
-  const canvas = document.createElement("canvas");
-  canvas.width = A4.width * scale;
-  canvas.height = A4.height * scale;
-  const context = canvas.getContext("2d")!;
-  context.scale(scale, scale);
-  context.fillStyle = "#ffffff";
-  context.fillRect(0, 0, A4.width, A4.height);
-  const box = fitInside(picture, A4, 20);
-  context.drawImage(image, box.x, box.y, box.width, box.height);
-  return canvas.toDataURL("image/jpeg", 0.9);
-}
-
 export default function EditPDF() {
-  const [file, setFile] = useState<File | null>(null);
-  const [tool, setTool] = useState<Tool>("select");
+  const { sources, previews, opening, errors, setErrors, add, reset } = usePdfSources();
   const [{ pages, past, future }, dispatch] = useReducer(editorReducer, EMPTY_EDITOR);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [selectedPageId, setSelectedPageId] = useState<string | null>(null);
-  const [loading, setLoading] = useState<Progress | null>(null);
-  const [isProcessing, setIsProcessing] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [downloadUrl, setDownload] = useDownload();
-  const { enforce, consume } = useUsage();
+  const saved = useSavedFile(setErrors);
+  const { enforce, consume, remaining, limit } = useUsage();
+  const { theme, toggle: toggleTheme } = useTheme();
 
-  const [drawColor, setDrawColor] = useState("#000000");
-  const [textColor, setTextColor] = useState("#000000");
-  const [fontSize, setFontSize] = useState(16);
-  const [strokeWidth, setStrokeWidth] = useState(3);
-  const toolStyle = useMemo(
-    () => ({ drawColor, textColor, fontSize, strokeWidth }),
-    [drawColor, textColor, fontSize, strokeWidth],
-  );
+  const [tool, setTool] = useState<Tool>("select");
+  const [toolStyle, setToolStyle] = useState<ToolStyle>({ drawColor: "#000000", textColor: "#000000", fontSize: 16, strokeWidth: 3 });
+  const [selection, setSelection] = useState<{ pageId: string; id: string } | null>(null);
+  const [currentId, setCurrentId] = useState("");
+  const [name, setName] = useState("");
+  const [zoom, setZoom] = useState<number | null>(null);
+  const [sheet, setSheet] = useState<"pages" | "options" | null>(null);
 
-  /** Every PDF that pages come from: the opened file and any added later. */
-  const documents = useRef(new Map<string, File>());
+  const stage = useRef<HTMLDivElement>(null);
+  const [measureStage, stageSize] = useSize<HTMLDivElement>();
+  const stageRef = useCallback((element: HTMLDivElement | null) => {
+    stage.current = element;
+    return measureStage(element);
+  }, [measureStage]);
+  const imageInput = useRef<HTMLInputElement>(null);
+  const pagesInput = useRef<HTMLInputElement>(null);
   const imagePlace = useRef<{ pageId: string; point: Point } | null>(null);
-  const imageInputRef = useRef<HTMLInputElement>(null);
-  const imagePageInputRef = useRef<HTMLInputElement>(null);
-  const pdfInputRef = useRef<HTMLInputElement>(null);
 
-  const reset = useCallback(() => {
-    setFile(null);
-    setDownload(null);
-    dispatch({ type: "load", pages: [] });
-    setSelectedId(null);
-    setSelectedPageId(null);
-    setTool("select");
-    documents.current.clear();
-    clearPictures();
-  }, [setDownload]);
+  const history = {
+    canUndo: past.length > 0,
+    canRedo: future.length > 0,
+    undo: () => dispatch({ type: "undo" }),
+    redo: () => dispatch({ type: "redo" }),
+  };
+  const working = pages.length > 0 && !saved.finished && !saved.saving;
+  useUndoKeys(history, working);
 
-  const loadPdfPages = useCallback(async (pdfFile: File): Promise<EditorPage[]> => {
-    setLoading({ current: 0, total: 0 });
-    try {
-      const previews = await renderPreviews(pdfFile, { forEditing: true, onProgress: setLoading });
-      const documentId = crypto.randomUUID();
-      documents.current.set(documentId, pdfFile);
-      return previews.map((preview, index) => ({
-        ...preview, id: `${documentId}-${index}`, source: { kind: "pdf", documentId, index }, annotations: [],
-      }));
-    } finally {
-      setLoading(null);
-    }
-  }, []);
-
-  const onDrop = useCallback(async (acceptedFiles: File[]) => {
-    if (acceptedFiles.length === 0) return;
+  // ---------- Opening ----------
+  const openFile = async (files: File[], notPdfs: File[]) => {
     reset();
-    setError(null);
-    setFile(acceptedFiles[0]);
+    const [source] = await add(files, notPdfs);
+    if (!source) return;
     try {
-      const loaded = await loadPdfPages(acceptedFiles[0]);
+      const loaded = await pagesFrom(source);
       dispatch({ type: "load", pages: loaded });
-      setSelectedPageId(loaded[0].id);
-    } catch (err) {
+      setCurrentId(loaded[0].id);
+      setName(`${withoutExtension(source.file.name)}-edited`);
+      setZoom(null);
+    } catch (error) {
       reset();
-      setError(describeError(err, OPEN_FAILED));
+      setErrors([describeError(error, "This PDF couldn't be opened. Try another copy of the file.")]);
     }
-  }, [reset, loadPdfPages]);
+  };
 
-  const { getRootProps, getInputProps, isDragActive } = useDropzone({
-    onDrop, onDropRejected: () => setError(NOT_A_PDF), accept: { "application/pdf": [".pdf"] }, maxFiles: 1,
+  const startOver = () => {
+    reset();
+    dispatch({ type: "load", pages: [] });
+    saved.clear();
+    setSelection(null);
+    setTool("select");
+    setSheet(null);
+    clearPictures();
+  };
+
+  useHandedFiles((files) => {
+    startOver();
+    void openFile(files, []);
   });
 
-  // ---------- Annotations ----------
-  const selectAnnotation = useCallback((pageId: string, annotationId: string | null) => {
-    setSelectedPageId(pageId);
-    setSelectedId(annotationId);
+  // ---------- View ----------
+  // Without a chosen zoom, every page fills the width, so one wide page doesn't shrink the others.
+  const room = stageSize.width - (stageSize.width < 700 ? 24 : 64);
+  const fitOf = (page: EditorPage) => Math.max(0.1, Math.min(room / page.width, FULL_SIZE * 1.25));
+  const scaleOf = (page: EditorPage) => (zoom === null ? fitOf(page) : zoom * FULL_SIZE);
+  const scale = pages.length > 0 && stageSize.width > 0 ? scaleOf(pages[0]) : 0;
+
+  // Keeps the same part of the document in view while zooming.
+  const lastScale = useRef(0);
+  useLayoutEffect(() => {
+    if (stage.current && lastScale.current > 0) stage.current.scrollTop *= scale / lastScale.current;
+    lastScale.current = scale;
+  }, [scale]);
+
+  const pageElement = (id: string) => stage.current?.querySelector<HTMLElement>(`[data-page="${id}"]`);
+
+  const followScroll = () => {
+    const { top, height } = stage.current!.getBoundingClientRect();
+    const middle = top + height / 2;
+    const inView = pages.find((page) => (pageElement(page.id)?.getBoundingClientRect().bottom ?? 0) > middle) ?? pages[pages.length - 1];
+    if (inView && inView.id !== currentId) setCurrentId(inView.id);
+  };
+
+  const showPage = (id: string) => {
+    setSheet(null);
+    setCurrentId(id);
+    pageElement(id)?.scrollIntoView({ block: "start" });
+  };
+
+  // ---------- Items on the pages ----------
+  const select = useCallback((page: string, id: string | null) => {
+    setSelection(id ? { pageId: page, id } : null);
+    if (id) setCurrentId(page);
   }, []);
 
-  const addAnnotation = useCallback((pageId: string, annotation: Annotation) => {
-    dispatch({ type: "change", update: withAnnotations(pageId, (all) => [...all, annotation]) });
-    selectAnnotation(pageId, annotation.id);
-  }, [selectAnnotation]);
+  const addItem = useCallback((page: string, values: NewAnnotation) => {
+    const { drawColor, textColor, fontSize, strokeWidth } = toolStyle;
+    const defaults: Partial<Annotation> = {
+      text: { color: textColor, strokeWidth: 0 },
+      image: { color: "#000000", strokeWidth: 0 },
+      cover: { color: "#ffffff", fillColor: "#ffffff", strokeWidth: 0 },
+      rectangle: {}, circle: {}, draw: {},
+    }[values.type];
+    const item: Annotation = {
+      id: crypto.randomUUID(), rotation: 0, color: drawColor, fillColor: "transparent", fontSize, strokeWidth, ...defaults, ...values,
+    };
+    dispatch({ type: "change", update: withAnnotations(page, (all) => [...all, item]) });
+    // Drawing usually takes several lines, so that tool stays on.
+    if (item.type === "draw") return;
+    setTool("select");
+    select(page, item.id);
+  }, [toolStyle, select]);
 
-  const replaceAnnotation = useCallback((pageId: string, annotation: Annotation) => {
+  const replaceItem = useCallback((page: string, item: Annotation) => {
+    dispatch({ type: "change", update: withAnnotations(page, (all) => all.map((other) => (other.id === item.id ? item : other))) });
+  }, []);
+
+  const pickImage = useCallback((page: string, point: Point) => {
+    imagePlace.current = { pageId: page, point };
+    imageInput.current?.click();
+  }, []);
+
+  const actOnSelection = useCallback((action: SelectionAction) => {
+    if (!selection) return;
+    const copyId = crypto.randomUUID();
     dispatch({
       type: "change",
-      update: withAnnotations(pageId, (all) => all.map((a) => (a.id === annotation.id ? annotation : a))),
+      update: withAnnotations(selection.pageId, (all) => {
+        const item = all.find((other) => other.id === selection.id);
+        if (!item) return all;
+        const others = all.filter((other) => other !== item);
+        if (action === "delete") return others;
+        if (action === "front") return [...others, item];
+        return [...all, { ...item, id: copyId, x: item.x + 14, y: item.y + 14 }];
+      }),
     });
-  }, []);
+    if (action === "duplicate") setSelection({ ...selection, id: copyId });
+    if (action === "delete") setSelection(null);
+    stage.current?.focus({ preventScroll: true });
+  }, [selection]);
 
-  const pickImage = useCallback((pageId: string, point: Point) => {
-    imagePlace.current = { pageId, point };
-    imageInputRef.current?.click();
-  }, []);
+  // Undo can take the selected item away.
+  const selected = pages.find((page) => page.id === selection?.pageId)?.annotations.find((item) => item.id === selection?.id);
 
-  const handleUndo = () => { dispatch({ type: "undo" }); setSelectedId(null); };
-  const handleRedo = () => { dispatch({ type: "redo" }); setSelectedId(null); };
-
-  const selectedPage = pages.find((p) => p.id === selectedPageId);
-  const selectedAnnotation = selectedPage?.annotations.find((a) => a.id === selectedId);
-
-  const updateSelected = (updates: Partial<Annotation>) => {
-    if (!selectedAnnotation || !selectedPageId) return;
-    const updated = { ...selectedAnnotation, ...updates };
-    if (updated.type === "text") Object.assign(updated, measureText(updated.text ?? "", updated.fontSize));
+  const changeSelected = (updates: Partial<Annotation>, key = Object.keys(updates).join()) => {
+    if (!selected || !selection) return;
+    const next = { ...selected, ...updates };
+    if (next.type === "text") Object.assign(next, measureText(next.text ?? "", next.fontSize));
     dispatch({
       type: "change",
-      key: `${updated.id}:${Object.keys(updates)}`,
-      update: withAnnotations(selectedPageId, (all) => all.map((a) => (a.id === updated.id ? updated : a))),
+      key: `${next.id}:${key}`,
+      update: withAnnotations(selection.pageId, (all) => all.map((item) => (item.id === next.id ? next : item))),
     });
   };
 
-  const deleteSelected = () => {
-    if (!selectedId || !selectedPageId) return;
-    dispatch({ type: "change", update: withAnnotations(selectedPageId, (all) => all.filter((a) => a.id !== selectedId)) });
-    setSelectedId(null);
+  const handleKeys = (event: React.KeyboardEvent) => {
+    if (!selected || isTyping(event.target) || event.ctrlKey || event.metaKey || event.altKey) return;
+    const distance = event.shiftKey ? 10 : 1;
+    const nudge = {
+      ArrowLeft: { x: selected.x - distance }, ArrowRight: { x: selected.x + distance },
+      ArrowUp: { y: selected.y - distance }, ArrowDown: { y: selected.y + distance },
+    }[event.key];
+    if (nudge) changeSelected(nudge, "nudge");
+    else if (event.key === "Delete" || event.key === "Backspace") actOnSelection("delete");
+    else if (event.key === "Escape") setSelection(null);
+    else return;
+    event.preventDefault();
   };
 
+  // ---------- Pictures and pages ----------
   const placeImage = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const picked = event.target.files?.[0];
     event.target.value = "";
     const place = imagePlace.current;
     if (!picked || !place) return;
-    setError(null);
+    setErrors([]);
     try {
       const { imageData, width, height } = await readPicture(picked);
-      const scale = Math.min(1, 250 / Math.max(width, height));
-      addAnnotation(place.pageId, {
-        id: crypto.randomUUID(), type: "image", imageData, rotation: 0,
-        x: place.point.x - (width * scale) / 2, y: place.point.y - (height * scale) / 2,
-        width: width * scale, height: height * scale,
-        fontSize, color: "#000000", fillColor: "transparent", strokeWidth: 0,
+      const shrink = Math.min(1, 250 / Math.max(width, height));
+      addItem(place.pageId, {
+        type: "image", imageData, width: width * shrink, height: height * shrink,
+        x: place.point.x - (width * shrink) / 2, y: place.point.y - (height * shrink) / 2,
       });
-      setTool("select");
-    } catch (err) {
-      setError(describeError(err, PICTURE_FAILED));
+    } catch (error) {
+      setErrors([describeError(error, PICTURE_FAILED)]);
     }
   };
 
-  // ---------- Page management ----------
-  const deletePage = (pageId: string) => {
-    if (pages.length <= 1) return;
-    dispatch({ type: "change", update: (all) => all.filter((p) => p.id !== pageId) });
-    if (selectedPageId === pageId) {
-      setSelectedId(null);
-      setSelectedPageId(null);
-    }
-  };
-
-  const movePage = (index: number, step: -1 | 1) => {
-    dispatch({
-      type: "change",
-      update: (all) => {
-        const moved = [...all];
-        [moved[index], moved[index + step]] = [moved[index + step], moved[index]];
-        return moved;
-      },
-    });
-  };
-
-  const addImageAsPage = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const picked = event.target.files?.[0];
+  const addPages = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const picked = [...(event.target.files ?? [])];
     event.target.value = "";
-    if (!picked) return;
-    setError(null);
+    if (picked.length === 0) return;
+    const wrong = picked.filter((file) => !isPdf(file) && !isPicture(file));
+    const problems = wrong.map((file) => `${file.name} was not added. Choose a PDF, PNG or JPG file.`);
+    const added: EditorPage[] = [];
     try {
-      const { imageData, width, height } = await readPicture(picked);
-      const added: EditorPage = {
-        ...A4, id: crypto.randomUUID(), annotations: [],
-        source: { kind: "image", imageData },
-        url: await previewPicturePage(imageData, { width, height }),
-      };
-      dispatch({ type: "change", update: (all) => [...all, added] });
-    } catch (err) {
-      setError(describeError(err, PICTURE_FAILED));
+      for (const source of await add(picked.filter(isPdf))) added.push(...await pagesFrom(source));
+    } catch (error) {
+      problems.push(describeError(error, "Some pages couldn't be added. Try another copy of the file."));
     }
+    for (const file of picked.filter(isPicture)) {
+      try {
+        const { imageData, ...size } = await readPicture(file);
+        const picture = { ...A4, url: await previewPicturePage(imageData, size) };
+        added.push({ ...A4, id: crypto.randomUUID(), annotations: [], source: { kind: "image", imageData }, picture });
+      } catch (error) {
+        problems.push(`${file.name} was not added. ${describeError(error, PICTURE_FAILED)}`);
+      }
+    }
+    if (problems.length > 0) setErrors((prev) => [...prev, ...problems]);
+    if (added.length > 0) dispatch({ type: "change", update: (all) => [...all, ...added] });
   };
 
-  const addPdfPages = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const picked = event.target.files?.[0];
-    event.target.value = "";
-    if (!picked) return;
-    setError(null);
-    try {
-      const added = await loadPdfPages(picked);
-      dispatch({ type: "change", update: (all) => [...all, ...added] });
-    } catch (err) {
-      setError(describeError(err, OPEN_FAILED));
-    }
+  const changePages = (update: (all: EditorPage[]) => EditorPage[]) => dispatch({ type: "change", update });
+  const stepPage = (id: string, where: Step) => {
+    changePages((all) => stepItems(all, [id], where));
+    setCurrentId(id);
   };
 
-  // ---------- Save ----------
-  const hasCover = pages.some((p) => p.annotations.some((a) => a.type === "cover"));
+  // A page that was just moved or added should be easy to find again.
+  useEffect(() => {
+    document.querySelector(`[data-rail] [data-page-id="${currentId}"]`)?.scrollIntoView({ block: "nearest" });
+  }, [currentId]);
 
-  const handleSave = async () => {
-    if (!file || pages.length === 0) return;
-    if (!enforce(1)) return;
-    setIsProcessing(true);
-    setError(null);
-    setDownload(null);
-    try {
-      const saved = await saveEditedPdf(
-        pages, (documentId) => loadForSaving(documents.current.get(documentId)!), rasterizeText);
-      setDownload(pdfBlob(saved));
-      consume(1);
-    } catch (err) {
-      setError(describeError(err, SAVE_FAILED));
-    } finally {
-      setIsProcessing(false);
-    }
-  };
+  const documents = useMemo(() => new Map(sources.map((source) => [source.id, source])), [sources]);
+  const previewOf = (page: EditorPage) => page.picture ?? previews[page.id];
 
-  if (downloadUrl) {
+  if (pages.length === 0) {
     return (
-      <div className="max-w-md mx-auto p-6 mt-10">
-        <div className="bg-white p-8 rounded-2xl border border-gray-200 shadow-sm text-center space-y-4">
-          <div className="mx-auto w-16 h-16 bg-green-100 rounded-full flex items-center justify-center"><CheckCircle2 className="w-8 h-8 text-green-600" /></div>
-          <h2 className="text-2xl font-bold text-gray-800">Your edited PDF is ready</h2>
-          <p className="text-sm text-gray-500">{pages.length} {pages.length === 1 ? "page" : "pages"}</p>
-          {hasCover && <CoverWarning />}
-          <div className="flex flex-col space-y-3 pt-2">
-            <a href={downloadUrl} download={`edited-${file?.name || "document.pdf"}`} className="flex items-center justify-center space-x-2 bg-green-600 hover:bg-green-700 text-white font-semibold py-3 px-6 rounded-lg"><Download className="w-5 h-5" /><span>Download Edited PDF</span></a>
-            <button onClick={reset} className="flex items-center justify-center space-x-2 bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold py-3 px-6 rounded-lg"><Upload className="w-5 h-5" /><span>Edit Another</span></button>
-            <button onClick={() => setDownload(null)} className="text-sm text-indigo-600 hover:underline">Back to editing</button>
-          </div>
-        </div>
-      </div>
+      <Workspace tool={TOOL}>
+        <UploadArea
+          title="Drop a PDF to edit" description="Add text, pictures, shapes and drawings. Add, move or delete pages."
+          opening={opening} errors={errors} onFiles={openFile} onCancel={startOver}
+        />
+      </Workspace>
     );
   }
 
-  return (
-    <div className="p-6 space-y-6 w-full">
-      <h1 className="text-3xl font-bold text-center text-gray-800">Edit PDF</h1>
-      <p className="text-center text-gray-500">Add text, pictures, shapes and drawings. Add, move or delete pages.</p>
-      <ErrorNotice message={error} />
-      <LoadingPages progress={loading} />
+  const fileName = pdfFileName(name, "edited-document");
+  const hasCover = pages.some((page) => page.annotations.some((item) => item.type === "cover"));
+  const thumbnail = (page: EditorPage) => page.annotations.length > 0
+    && <AnnotationLayer page={page} annotations={page.annotations} scale={260 / page.width} />;
 
-      {!file && (
-        <div {...getRootProps()} className={`border-2 border-dashed rounded-xl p-10 text-center cursor-pointer transition-colors max-w-3xl mx-auto ${isDragActive ? "border-indigo-500 bg-indigo-50" : "border-gray-300 hover:border-indigo-400"}`}>
-          <input {...getInputProps()} />
-          <Upload className="w-10 h-10 mx-auto text-gray-400 mb-2" />
-          <p className="text-base font-medium text-gray-700">{isDragActive ? "Drop PDF here..." : "Drag & drop a PDF here"}</p>
-        </div>
-      )}
+  if (saved.finished) {
+    return (
+      <Workspace tool={TOOL}>
+        <FinishedView
+          tool={TOOL} {...saved.finished} fileName={fileName} pageCount={pages.length}
+          pages={pages.slice(0, 3).map((page) => ({ preview: previewOf(page), overlay: thumbnail(page) }))}
+          onBack={saved.clear} onNewFile={startOver}
+        >
+          {hasCover && <CoverWarning />}
+        </FinishedView>
+      </Workspace>
+    );
+  }
 
-      {pages.length > 0 && (
-        <div className="flex flex-col lg:flex-row gap-4 w-full">
-          {/* Left: Tools */}
-          <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-sm space-y-3 lg:w-64 flex-shrink-0">
-            <h3 className="text-sm font-bold text-gray-700 mb-2">Tools</h3>
-            {TOOLS.map((t) => (
-              <button key={t.id} onClick={() => { setTool(t.id); setSelectedId(null); }}
-                className={`w-full flex items-center space-x-2 px-3 py-2 rounded-lg text-sm font-medium transition-all ${tool === t.id ? "bg-indigo-600 text-white" : "bg-gray-50 text-gray-700 hover:bg-gray-100"}`}>
-                <t.icon className="w-4 h-4" /><span>{t.label}</span>
-              </button>
-            ))}
+  const position = Math.max(0, pages.findIndex((page) => page.id === currentId));
+  const current = pages[position];
+  const activeTool = TOOLS.find(({ id }) => id === tool)!;
+  const changes = current.annotations.length;
 
-            {tool === "cover" && <CoverWarning />}
-            {tool === "image" && <p className="text-xs text-gray-600">Click or tap a page to choose a picture for that spot.</p>}
+  const chooseTool = (id: Tool) => {
+    setTool(id);
+    setSelection(null);
+  };
 
-            {(tool === "draw" || tool === "rectangle" || tool === "circle") && (
-              <div className="space-y-2 pt-2 border-t">
-                <label className="text-xs font-medium text-gray-700 flex items-center space-x-1"><Palette className="w-3 h-3" /><span>Stroke Color</span></label>
-                <input type="color" value={drawColor} onChange={(e) => setDrawColor(e.target.value)} className="w-full h-10 rounded border border-gray-300 cursor-pointer" />
-                <label className="text-xs font-medium text-gray-700">Stroke Width: {strokeWidth}px</label>
-                <input type="range" min="1" max="20" value={strokeWidth} onChange={(e) => setStrokeWidth(Number(e.target.value))} className="w-full accent-indigo-600" />
-              </div>
-            )}
-            {tool === "text" && (
-              <div className="space-y-2 pt-2 border-t">
-                <label className="text-xs font-medium text-gray-700">Text Color</label>
-                <input type="color" value={textColor} onChange={(e) => setTextColor(e.target.value)} className="w-full h-10 rounded border border-gray-300 cursor-pointer" />
-                <label className="text-xs font-medium text-gray-700">Font Size: {fontSize}px</label>
-                <input type="range" min="8" max="72" value={fontSize} onChange={(e) => setFontSize(Number(e.target.value))} className="w-full accent-indigo-600" />
-              </div>
-            )}
+  /** The way to add something without pointing at the page. */
+  const addToMiddle = () => {
+    const middle = { x: current.width / 2, y: current.height / 2 };
+    if (tool === "select" || tool === "draw") return;
+    if (tool === "image") return pickImage(current.id, middle);
+    const text = "New text";
+    const size = tool === "text" ? measureText(text, toolStyle.fontSize) : { width: 180, height: 100 };
+    addItem(current.id, {
+      type: tool, ...size, x: middle.x - size.width / 2, y: middle.y - size.height / 2, ...(tool === "text" && { text }),
+    });
+  };
 
-            <div className="border-t pt-2 space-y-2">
-              <div className="flex space-x-2">
-                <button onClick={handleUndo} disabled={past.length === 0} className="flex-1 flex items-center justify-center space-x-1 px-2 py-2 rounded-lg text-sm font-medium bg-gray-50 text-gray-700 hover:bg-gray-100 disabled:opacity-40">
-                  <Undo2 className="w-4 h-4" /><span>Undo</span>
-                </button>
-                <button onClick={handleRedo} disabled={future.length === 0} className="flex-1 flex items-center justify-center space-x-1 px-2 py-2 rounded-lg text-sm font-medium bg-gray-50 text-gray-700 hover:bg-gray-100 disabled:opacity-40">
-                  <Redo2 className="w-4 h-4" /><span>Redo</span>
-                </button>
-              </div>
-              {selectedId && (
-                <button onClick={deleteSelected} className="w-full flex items-center justify-center space-x-2 px-3 py-2 rounded-lg text-sm font-medium bg-red-50 text-red-700 hover:bg-red-100">
-                  <Trash2 className="w-4 h-4" /><span>Delete Selected</span>
-                </button>
-              )}
-            </div>
-          </div>
+  const save = () => {
+    if (!enforce(1)) return;
+    setSheet(null);
+    void saved.save(async () => {
+      const bytes = await saveEditedPdf(pages, (id) => loadForSaving(documents.get(id)!.file), rasterizeText);
+      consume(1);
+      return bytes;
+    });
+  };
 
-          {/* Center: All pages (full width) */}
-          <div className="flex-grow min-w-0 bg-gray-100 p-4 rounded-xl border border-gray-200 flex flex-col items-center space-y-8 min-h-[600px] overflow-x-auto">
-            {pages.map((page, index) => (
-              <PageCanvas
-                key={page.id}
-                page={page}
-                number={index + 1}
-                tool={tool}
-                toolStyle={toolStyle}
-                selectedId={selectedPageId === page.id ? selectedId : null}
-                onSelect={selectAnnotation}
-                onAdd={addAnnotation}
-                onReplace={replaceAnnotation}
-                onPickImage={pickImage}
-              />
-            ))}
-          </div>
+  const removePage = (page: EditorPage) => {
+    changePages((all) => (all.length > 1 ? all.filter((other) => other.id !== page.id) : all));
+    setCurrentId((pages[position + 1] ?? pages[position - 1]).id);
+  };
 
-          {/* Right: Page management + Properties */}
-          <div className="space-y-4 lg:w-72 flex-shrink-0">
-            <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-sm space-y-3">
-              <h3 className="text-sm font-bold text-gray-700 flex items-center space-x-2"><FileText className="w-4 h-4" /><span>Pages ({pages.length})</span></h3>
-              <div className="space-y-2 max-h-60 overflow-y-auto">
-                {pages.map((page, idx) => (
-                  <div key={page.id} className={`flex items-center space-x-2 p-2 rounded-lg border ${selectedPageId === page.id ? "border-indigo-500 bg-indigo-50" : "border-gray-200"}`}>
-                    <button onClick={() => selectAnnotation(page.id, null)} className="flex-1 text-left text-xs font-medium text-gray-700 truncate">
-                      Page {idx + 1}
-                    </button>
-                    <div className="flex space-x-1">
-                      <button aria-label={`Move page ${idx + 1} up`} onClick={() => movePage(idx, -1)} disabled={idx === 0} className="text-gray-500 hover:text-indigo-600 disabled:opacity-30 text-xs">↑</button>
-                      <button aria-label={`Move page ${idx + 1} down`} onClick={() => movePage(idx, 1)} disabled={idx === pages.length - 1} className="text-gray-500 hover:text-indigo-600 disabled:opacity-30 text-xs">↓</button>
-                      <button aria-label={`Delete page ${idx + 1}`} onClick={() => deletePage(page.id)} disabled={pages.length === 1} className="text-red-500 hover:text-red-700 disabled:opacity-30 text-xs">
-                        <Trash2 className="w-3 h-3" />
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-              <div className="border-t pt-2 space-y-2">
-                <button onClick={() => imagePageInputRef.current?.click()} className="w-full flex items-center justify-center space-x-2 px-3 py-2 rounded-lg text-sm font-medium bg-green-50 text-green-700 hover:bg-green-100">
-                  <Plus className="w-4 h-4" /><span>Add Image as Page</span>
-                </button>
-                <button onClick={() => pdfInputRef.current?.click()} className="w-full flex items-center justify-center space-x-2 px-3 py-2 rounded-lg text-sm font-medium bg-blue-50 text-blue-700 hover:bg-blue-100">
-                  <FileText className="w-4 h-4" /><span>Add PDF Pages</span>
-                </button>
-              </div>
-            </div>
-
-            {selectedAnnotation && (
-              <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-sm space-y-3">
-                <h3 className="text-sm font-bold text-gray-700 flex items-center space-x-2"><Palette className="w-4 h-4" /><span>Properties</span></h3>
-                <p className="text-xs text-gray-500 uppercase font-bold">{selectedAnnotation.type}</p>
-
-                {(selectedAnnotation.type === "text" || selectedAnnotation.type === "rectangle" || selectedAnnotation.type === "circle" || selectedAnnotation.type === "draw") && (
-                  <div className="space-y-1">
-                    <label className="text-xs font-medium text-gray-700">Stroke Color</label>
-                    <input type="color" value={selectedAnnotation.color} onChange={(e) => updateSelected({ color: e.target.value })} className="w-full h-10 rounded border border-gray-300 cursor-pointer" />
-                  </div>
-                )}
-                {(selectedAnnotation.type === "rectangle" || selectedAnnotation.type === "circle" || selectedAnnotation.type === "cover") && (
-                  <div className="space-y-1">
-                    <label className="text-xs font-medium text-gray-700">Fill Color</label>
-                    <input type="color" value={selectedAnnotation.fillColor === "transparent" ? "#ffffff" : selectedAnnotation.fillColor} onChange={(e) => updateSelected({ fillColor: e.target.value })} className="w-full h-10 rounded border border-gray-300 cursor-pointer" />
-                  </div>
-                )}
-                {selectedAnnotation.type === "text" && (
-                  <>
-                    <div className="space-y-1">
-                      <label className="text-xs font-medium text-gray-700">Font Size: {selectedAnnotation.fontSize}px</label>
-                      <input type="range" min="8" max="72" value={selectedAnnotation.fontSize} onChange={(e) => updateSelected({ fontSize: Number(e.target.value) })} className="w-full accent-indigo-600" />
-                    </div>
-                    <div className="space-y-1">
-                      <label className="text-xs font-medium text-gray-700">Edit Text</label>
-                      <textarea value={selectedAnnotation.text || ""} onChange={(e) => updateSelected({ text: e.target.value })} className="w-full p-2 border border-gray-300 rounded text-sm" rows={3} />
-                    </div>
-                  </>
-                )}
-                {(selectedAnnotation.type === "rectangle" || selectedAnnotation.type === "circle" || selectedAnnotation.type === "draw") && (
-                  <div className="space-y-1">
-                    <label className="text-xs font-medium text-gray-700">Stroke Width: {selectedAnnotation.strokeWidth}px</label>
-                    <input type="range" min="1" max="20" value={selectedAnnotation.strokeWidth} onChange={(e) => updateSelected({ strokeWidth: Number(e.target.value) })} className="w-full accent-indigo-600" />
-                  </div>
-                )}
-                <div className="space-y-1">
-                  <label className="text-xs font-medium text-gray-700 flex items-center space-x-1"><RotateCw className="w-3 h-3" /><span>Rotation: {Math.round((selectedAnnotation.rotation * 180) / Math.PI)}°</span></label>
-                  <input type="range" min="-180" max="180" value={Math.round((selectedAnnotation.rotation * 180) / Math.PI)} onChange={(e) => updateSelected({ rotation: (Number(e.target.value) * Math.PI) / 180 })} className="w-full accent-indigo-600" />
-                </div>
-              </div>
-            )}
-
-            <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-sm space-y-3">
-              <button onClick={handleSave} disabled={isProcessing || pages.length === 0}
-                className="w-full flex items-center justify-center space-x-2 bg-indigo-600 hover:bg-indigo-700 disabled:bg-gray-300 text-white font-semibold py-3 rounded-lg transition-all">
-                {isProcessing ? <Loader2 className="w-5 h-5 animate-spin" /> : <Download className="w-5 h-5" />}
-                <span>{isProcessing ? "Saving..." : "Save PDF"}</span>
-              </button>
-              <button onClick={reset} className="w-full text-sm text-indigo-600 hover:underline">Choose another file</button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      <input ref={imageInputRef} type="file" accept="image/png,image/jpeg" className="hidden" onChange={placeImage} />
-      <input ref={imagePageInputRef} type="file" accept="image/png,image/jpeg" className="hidden" onChange={addImageAsPage} />
-      <input ref={pdfInputRef} type="file" accept="application/pdf" className="hidden" onChange={addPdfPages} />
+  const pageButtons = (
+    <div className="flex flex-wrap gap-2">
+      <Button icon={ArrowUp} disabled={position === 0} onClick={() => stepPage(current.id, "earlier")} className="px-3">Earlier</Button>
+      <Button icon={ArrowDown} disabled={position === pages.length - 1} onClick={() => stepPage(current.id, "later")} className="px-3">Later</Button>
+      <Button kind="danger" icon={Trash2} disabled={pages.length === 1} onClick={() => removePage(current)} className="px-3">Delete</Button>
     </div>
+  );
+  const pageGrid = (className: string) => (
+    <PageGrid
+      label="Pages" className={className}
+      pages={pages.map((page, index) => ({
+        id: page.id,
+        preview: previewOf(page) ?? { width: page.width, height: page.height, url: "" },
+        current: page.id === current.id,
+        overlay: thumbnail(page),
+        label: `${index + 1}. Show page${page.annotations.length ? `, ${count(page.annotations.length, "change")}` : ""}`,
+        caption: index + 1,
+      }))}
+      onToggle={showPage}
+      move={{
+        group: (id) => [id],
+        onDrop: (id, overId) => {
+          changePages((all) => moveItems(all, [id], id, overId));
+          setCurrentId(id);
+        },
+        onStep: stepPage,
+      }}
+    />
+  );
+  const addPagesButton = (
+    <Button icon={opening ? LoaderCircle : FilePlus2} disabled={opening !== null} onClick={() => pagesInput.current?.click()} className="w-full flex-none px-2.5">
+      {opening ? "Opening" : "Add pages"}
+    </Button>
+  );
+  const fileSettings = (
+    <>
+      <FileNameField value={name} onChange={setName} />
+      <p className="text-sm text-muted">Saving uses one of your free files. You have {remaining} of {limit} left.</p>
+    </>
+  );
+
+  const toolSettings = tool !== "select" && (
+    <>
+      <PanelTitle>{activeTool.label}</PanelTitle>
+      <p className="text-muted">{activeTool.hint}</p>
+      <ToolSettings type={tool} style={toolStyle} onChange={(updates) => setToolStyle((prev) => ({ ...prev, ...updates }))} />
+      {tool !== "draw" && <Button onClick={addToMiddle}>Add to the middle of page {position + 1}</Button>}
+      {tool === "cover" && <CoverWarning />}
+    </>
+  );
+  const itemSettings = selected && (
+    <>
+      <ItemSettings key={selected.id} item={selected} onChange={changeSelected} onAction={actOnSelection} />
+      {selected.type === "cover" && <CoverWarning />}
+    </>
+  );
+  const pageSettings = (
+    <>
+      <div>
+        <PanelTitle>Page {position + 1}</PanelTitle>
+        <div className="mt-4">{pageButtons}</div>
+      </div>
+      <div>
+        <h3 className="text-sm font-semibold">Changes on this page</h3>
+        {changes === 0
+          ? <p className="mt-1.5 text-sm text-muted">None yet. Choose a tool above to add something.</p>
+          : (
+            <ul className="mt-1.5 -ml-2">
+              {current.annotations.map((item) => (
+                <li key={item.id}>
+                  <button
+                    type="button" onClick={() => { select(current.id, item.id); setSheet(null); stage.current?.focus({ preventScroll: true }); }}
+                    className="flex min-h-11 w-full items-center gap-2 rounded-lg px-2 text-left hover:bg-tint"
+                  >
+                    <span className="font-medium">{ITEM_NAMES[item.type]}</span>
+                    <span className="min-w-0 flex-1 truncate text-sm text-muted">{item.text}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+      </div>
+      <div className="flex flex-col gap-3 border-t border-line pt-5">{fileSettings}</div>
+    </>
+  );
+  const saveLabel = saved.saving
+    ? <><LoaderCircle aria-hidden className="size-5 animate-spin" />Saving</>
+    : <><Download aria-hidden className="size-[18px]" /><span>Save<span className="max-lg:hidden"> edited</span> PDF</span></>;
+
+  const toolButtons = (className: string) => TOOLS.map(({ id, icon: Icon, label }) => (
+    <button
+      key={id} type="button" aria-pressed={tool === id} onClick={() => chooseTool(id)}
+      className={`flex h-[58px] flex-none flex-col items-center justify-center gap-1 rounded-[10px] text-[13px] font-semibold hover:bg-tint aria-pressed:bg-brand aria-pressed:text-on-brand ${className}`}
+    >
+      <Icon aria-hidden className="size-[21px]" />{label}
+    </button>
+  ));
+
+  return (
+    <Workspace
+      tool={TOOL} compact
+      barButtons={(
+        <div inert={saved.saving} className="flex flex-1 items-center lg:hidden">
+          <IconButton label="Undo" icon={Undo2} disabled={!history.canUndo} onClick={history.undo} />
+          <IconButton label="Redo" icon={Redo2} disabled={!history.canRedo} onClick={history.redo} />
+          <IconButton label="Options" icon={Ellipsis} aria-haspopup="dialog" onClick={() => setSheet("options")} />
+          <Button kind="primary" onClick={save} className="ml-auto mr-1">{saveLabel}</Button>
+        </div>
+      )}
+    >
+      <div role="toolbar" aria-label="Editing tools" inert={saved.saving} className="hidden h-[74px] flex-none items-center gap-0.5 border-b border-line bg-surface px-5 lg:flex">
+        {[{ label: "Undo", icon: Undo2, on: history.canUndo, run: history.undo }, { label: "Redo", icon: Redo2, on: history.canRedo, run: history.redo }].map(({ label, icon: Icon, on, run }) => (
+          <button
+            key={label} type="button" disabled={!on} onClick={run}
+            className="flex h-[58px] w-16 flex-col items-center justify-center gap-1 rounded-[10px] text-[13px] font-semibold hover:bg-tint disabled:pointer-events-none disabled:opacity-50"
+          >
+            <Icon aria-hidden className="size-[21px]" />{label}
+          </button>
+        ))}
+        <span aria-hidden className="mx-2 h-9 w-px bg-line" />
+        {toolButtons("w-[76px]")}
+        <span className="flex-1" />
+        <Zoom value={zoom} fit={fitOf(current) / FULL_SIZE} onChange={setZoom} />
+      </div>
+
+      <div inert={saved.saving} className="relative flex min-h-0 flex-1">
+        <aside aria-label="Pages" data-rail className="hidden w-44 flex-none flex-col gap-3 border-r border-line bg-surface pt-4 lg:flex">
+          <div className="px-3.5">{addPagesButton}</div>
+          <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-4">{pageGrid("grid-cols-1 gap-3")}</div>
+        </aside>
+
+        <section aria-label="Document" className="relative flex min-w-0 flex-1 flex-col bg-canvas">
+          {errors.length > 0 && <div className="p-3 lg:px-6"><Notice messages={errors} onClose={() => setErrors([])} /></div>}
+          <div
+            ref={stageRef}
+            tabIndex={0} role="region" aria-label="Pages of the document" onScroll={followScroll} onKeyDown={handleKeys}
+            className="min-h-0 flex-1 overflow-auto -outline-offset-4!"
+          >
+            <div
+              className="flex w-max min-w-full flex-col gap-7 px-3 pb-24 pt-3 lg:px-8 lg:pt-7"
+              // Pressing next to the pages lets go of the selected item.
+              onClick={(event) => event.target === event.currentTarget && setSelection(null)}
+            >
+              {scale > 0 && pages.map((page, index) => (
+                <PageCanvas
+                  key={page.id} page={page} number={index + 1} scale={scaleOf(page)} tool={tool} toolStyle={toolStyle}
+                  pdf={page.source.kind === "pdf" ? documents.get(page.source.documentId)?.pdf : undefined}
+                  preview={previews[page.id]}
+                  selectedId={selection?.pageId === page.id ? selection.id : null}
+                  onSelect={select} onAdd={addItem} onReplace={replaceItem} onPickImage={pickImage} onAction={actOnSelection}
+                />
+              ))}
+            </div>
+          </div>
+          <div className="pointer-events-none absolute inset-x-3 bottom-3 flex justify-between lg:hidden">
+            <Button icon={LayoutGrid} aria-haspopup="dialog" onClick={() => setSheet("pages")} className="pointer-events-auto border-line! px-3.5">
+              <span className="sr-only">Pages: </span>{position + 1} of {pages.length}
+            </Button>
+            <div className="pointer-events-auto"><Zoom small value={zoom} fit={fitOf(current) / FULL_SIZE} onChange={setZoom} /></div>
+          </div>
+        </section>
+
+        <aside aria-label="Settings" className="hidden w-[300px] flex-none flex-col gap-6 overflow-y-auto border-l border-line bg-surface p-6 lg:flex">
+          {itemSettings || toolSettings || pageSettings}
+        </aside>
+      </div>
+      <p role="status" className="sr-only">
+        {selected && `${ITEM_NAMES[selected.type]} selected. Arrow keys move it, Delete removes it.`}
+      </p>
+
+      <div inert={saved.saving} className="flex-none border-t border-line bg-surface lg:hidden">
+        {(selected || tool !== "select") && (
+          <section aria-label="Quick settings" className="flex flex-col gap-3 border-b border-line px-4 py-3">
+            {selected
+              ? <QuickSettings item={selected} onChange={changeSelected} onAction={actOnSelection} />
+              : <p className="text-sm text-muted">{activeTool.hint}</p>}
+          </section>
+        )}
+        <div role="toolbar" aria-label="Editing tools" className="flex gap-0.5 overflow-x-auto px-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 [scrollbar-width:none]">
+          {toolButtons("w-[68px]")}
+        </div>
+      </div>
+
+      <div className="hidden lg:block">
+        <ActionBar name={`Page ${position + 1} of ${pages.length}`} detail={changes ? `${count(changes, "change")} on this page` : "No changes on this page"}>
+          <Button kind="bar-quiet" onClick={startOver} disabled={saved.saving} className={secondAction}>Use another file</Button>
+          <Button kind="bar" onClick={save} disabled={saved.saving} className={mainAction}>{saveLabel}</Button>
+        </ActionBar>
+      </div>
+
+      <Dialog title="Pages" shape="sheet" open={sheet === "pages"} onClose={() => setSheet(null)}>
+        <div className="flex flex-col gap-4">
+          {pageGrid("grid-cols-3 gap-3 sm:grid-cols-5")}
+          <h3 className="text-sm font-semibold">Page {position + 1}</h3>
+          {pageButtons}
+          {addPagesButton}
+        </div>
+      </Dialog>
+      <Dialog title="Options" shape="sheet" open={sheet === "options"} onClose={() => setSheet(null)}>
+        <div className="flex flex-col gap-6">
+          {itemSettings || toolSettings}
+          {fileSettings}
+          <div className="flex flex-wrap gap-2 border-t border-line pt-5">
+            <Button icon={theme === "dark" ? Sun : Moon} onClick={toggleTheme}>{theme === "dark" ? "Light colors" : "Dark colors"}</Button>
+            <Button onClick={startOver}>Use another file</Button>
+          </div>
+        </div>
+      </Dialog>
+      <LimitDialog />
+      <input ref={imageInput} type="file" accept="image/png,image/jpeg" aria-label="Choose a picture" className="hidden" onChange={placeImage} />
+      <input ref={pagesInput} type="file" multiple accept="application/pdf,image/png,image/jpeg" aria-label="Choose pages to add" className="hidden" onChange={addPages} />
+    </Workspace>
   );
 }

@@ -3,18 +3,11 @@ import { Search } from "lucide-react";
 import { useState } from "react";
 import Dialog from "../ui/Dialog";
 import ToolIcon from "../ui/ToolIcon";
-import { TOOL_GROUPS } from "../../lib/tools";
+import { searchTools } from "../../lib/tools";
 
-function ToolList({ currentHref, onClose }: { currentHref: string; onClose: () => void }) {
+function ToolList({ currentHref, onClose }: { currentHref?: string; onClose: () => void }) {
   const [query, setQuery] = useState("");
-  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-  const groups = TOOL_GROUPS.map((group) => ({
-    ...group,
-    tools: group.tools.filter((tool) => {
-      const text = `${group.title} ${tool.name} ${tool.description}`.toLowerCase();
-      return words.every((word) => text.includes(word));
-    }),
-  })).filter((group) => group.tools.length > 0);
+  const groups = searchTools(query);
 
   return (
     <>
@@ -56,7 +49,7 @@ function ToolList({ currentHref, onClose }: { currentHref: string; onClose: () =
   );
 }
 
-type ToolFinderProps = { open: boolean; onClose: () => void; currentHref: string };
+type ToolFinderProps = { open: boolean; onClose: () => void; currentHref?: string };
 
 export default function ToolFinder({ open, onClose, currentHref }: ToolFinderProps) {
   return (

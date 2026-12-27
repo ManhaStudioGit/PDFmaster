@@ -141,6 +141,9 @@ html {
   --color-danger: var(--ui-danger);
   --color-danger-tint: var(--ui-danger-tint);
   --color-bar: var(--ui-bar);
+  /* Always dark, in both themes. */
+  --color-bar-ink: #0c2023;
+  --color-bar-soft: #c4d2d3;
   --color-bar-muted: #a9bcbe;
   --color-bar-line: #6f878a;
   --color-bar-brand: #62d2c8;

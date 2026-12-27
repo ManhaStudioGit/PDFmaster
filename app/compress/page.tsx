@@ -9,6 +9,7 @@ import { canvasToBytes, pdfBlob } from "../lib/browser";
 import { NOT_A_PDF, SAVE_FAILED, describeError } from "../lib/pdfErrors";
 import { openPdf, renderPage } from "../lib/pdfjs";
 import { useDownload } from "../lib/useDownload";
+import { useHandedFiles } from "../lib/handedFiles";
 
 type CompressionLevel = "recommended" | "standard" | "max";
 
@@ -32,6 +33,8 @@ export default function CompressPDF() {
       setProgress(0);
     }
   }, [setDownload]);
+
+  useHandedFiles(onDrop);
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     onDrop,

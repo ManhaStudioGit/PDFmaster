@@ -13,6 +13,7 @@ import { NOT_A_PDF, SAVE_FAILED, describeError } from "../lib/pdfErrors";
 import { openPdf, renderPage, renderPreviews, type PagePreview, type Progress } from "../lib/pdfjs";
 import { boxFromPoints, type Box, type Point } from "../lib/pdf/geometry.ts";
 import { useDownload } from "../lib/useDownload";
+import { useHandedFiles } from "../lib/handedFiles";
 
 /** Smaller marks are treated as an accidental click. */
 const MIN_SIZE = 4;
@@ -62,6 +63,8 @@ export default function RedactPDF() {
       setLoading(null);
     }
   }, [reset]);
+
+  useHandedFiles(onDrop);
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     onDrop, onDropRejected: () => setError(NOT_A_PDF), accept: { "application/pdf": [".pdf"] }, maxFiles: 1,

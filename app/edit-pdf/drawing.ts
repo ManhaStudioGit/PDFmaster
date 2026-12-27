@@ -2,11 +2,12 @@ import { fillTextLines, fontFor } from "../lib/browser";
 import { absolutePoints, type Annotation } from "../lib/pdf/edit.ts";
 import { centerOf, rotateAround, type Box, type Point } from "../lib/pdf/geometry.ts";
 
-const ACCENT = "#6366f1";
-const HANDLE_SIZE = 10;
-const HANDLE_REACH = 14; // Larger than it looks, so a finger can hit it
-const ROTATE_DISTANCE = 30;
-const LINE_REACH = 18; // Forgiving hit zone for freehand drawings
+const ACCENT = "#0c6266";
+// Sizes on screen. `unit` is how many page points one screen pixel covers.
+const HANDLE_SIZE = 11;
+const HANDLE_REACH = 16; // Larger than it looks, so a finger can hit it
+export const ROTATE_DISTANCE = 30;
+const LINE_REACH = 12; // Forgiving hit zone for freehand drawings
 const MIN_SIZE = 20;
 
 export type Hit = "body" | "rotate" | `resize-${string}`;
@@ -81,11 +82,11 @@ export function drawAnnotation(context: CanvasRenderingContext2D, annotation: An
   context.restore();
 }
 
-export function drawPendingShape(context: CanvasRenderingContext2D, box: Box, round: boolean) {
+export function drawPendingShape(context: CanvasRenderingContext2D, box: Box, round: boolean, unit: number) {
   context.save();
   context.strokeStyle = ACCENT;
-  context.lineWidth = 2;
-  context.setLineDash([5, 5]);
+  context.lineWidth = 2 * unit;
+  context.setLineDash([5 * unit, 5 * unit]);
   context.beginPath();
   if (round) {
     context.ellipse(box.x + box.width / 2, box.y + box.height / 2, box.width / 2, box.height / 2, 0, 0, Math.PI * 2);
@@ -115,28 +116,27 @@ function handlesOf({ type, x, y, width, height }: Annotation) {
   ];
 }
 
-export function drawSelection(context: CanvasRenderingContext2D, annotation: Annotation) {
+export function drawSelection(context: CanvasRenderingContext2D, annotation: Annotation, unit: number) {
   context.save();
   turnAround(context, annotation);
   context.strokeStyle = ACCENT;
-  context.lineWidth = 1.5;
-  context.setLineDash([4, 4]);
+  context.lineWidth = 2 * unit;
   context.strokeRect(annotation.x, annotation.y, annotation.width, annotation.height);
-  context.setLineDash([]);
 
   context.fillStyle = "#ffffff";
+  const size = HANDLE_SIZE * unit;
   for (const handle of handlesOf(annotation)) {
-    context.fillRect(handle.x - HANDLE_SIZE / 2, handle.y - HANDLE_SIZE / 2, HANDLE_SIZE, HANDLE_SIZE);
-    context.strokeRect(handle.x - HANDLE_SIZE / 2, handle.y - HANDLE_SIZE / 2, HANDLE_SIZE, HANDLE_SIZE);
+    context.fillRect(handle.x - size / 2, handle.y - size / 2, size, size);
+    context.strokeRect(handle.x - size / 2, handle.y - size / 2, size, size);
   }
 
   const middle = annotation.x + annotation.width / 2;
   context.beginPath();
   context.moveTo(middle, annotation.y);
-  context.lineTo(middle, annotation.y - ROTATE_DISTANCE);
+  context.lineTo(middle, annotation.y - ROTATE_DISTANCE * unit);
   context.stroke();
   context.beginPath();
-  context.arc(middle, annotation.y - ROTATE_DISTANCE, 7, 0, Math.PI * 2);
+  context.arc(middle, annotation.y - ROTATE_DISTANCE * unit, 7 * unit, 0, Math.PI * 2);
   context.fillStyle = ACCENT;
   context.fill();
   context.restore();
@@ -152,19 +152,20 @@ function distanceToSegment(point: Point, a: Point, b: Point) {
 }
 
 /** What is under the pointer. Handles only count when the annotation is selected. */
-export function hitTest(point: Point, annotation: Annotation, selected: boolean): Hit | null {
+export function hitTest(point: Point, annotation: Annotation, selected: boolean, unit: number): Hit | null {
   const local = rotateAround(point, centerOf(annotation), -annotation.rotation);
   const { x, y, width, height } = annotation;
 
   if (selected) {
-    if (Math.hypot(local.x - (x + width / 2), local.y - (y - ROTATE_DISTANCE)) < HANDLE_REACH) return "rotate";
+    const reach = HANDLE_REACH * unit;
+    if (Math.hypot(local.x - (x + width / 2), local.y - (y - ROTATE_DISTANCE * unit)) < reach) return "rotate";
     const handle = handlesOf(annotation).find(
-      (h) => Math.abs(local.x - h.x) < HANDLE_REACH && Math.abs(local.y - h.y) < HANDLE_REACH);
+      (h) => Math.abs(local.x - h.x) < reach && Math.abs(local.y - h.y) < reach);
     if (handle) return `resize-${handle.name}`;
   }
   if (annotation.type === "draw" && !selected) {
     const points = absolutePoints(annotation);
-    const reach = LINE_REACH + annotation.strokeWidth;
+    const reach = LINE_REACH * unit + annotation.strokeWidth;
     return points.some((p, i) => i > 0 && distanceToSegment(local, points[i - 1], p) < reach) ? "body" : null;
   }
   return local.x >= x && local.x <= x + width && local.y >= y && local.y <= y + height ? "body" : null;

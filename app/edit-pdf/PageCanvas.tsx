@@ -1,104 +1,124 @@
-"use client";
-
-import { memo, useEffect, useRef, useState, type PointerEvent } from "react";
-import PageStage, { pagePoint } from "../components/PageStage";
+import { BringToFront, Copy, Trash2 } from "lucide-react";
+import type { PDFDocumentProxy } from "pdfjs-dist";
+import { memo, useMemo, useRef, useState, type PointerEvent } from "react";
+import { pagePoint } from "../components/PageStage";
+import { IconButton } from "../components/ui/Button";
+import { PagePicture } from "../components/workspace/PageFrame";
+import PageView from "../components/workspace/PageView";
 import { measureText } from "../lib/browser";
 import type { Annotation, AnnotationType } from "../lib/pdf/edit.ts";
 import { boxFromPoints, centerOf, type Point } from "../lib/pdf/geometry.ts";
-import {
-  drawAnnotation, drawPendingPath, drawPendingShape, drawSelection, hitTest, resize, type Hit,
-} from "./drawing";
+import type { PagePreview } from "../lib/pdfjs";
+import { useNear } from "../lib/useNear";
+import AnnotationLayer, { type Pending } from "./AnnotationLayer";
+import { ROTATE_DISTANCE, hitTest, resize, type Hit } from "./drawing";
 import type { EditorPage } from "./editorState";
 
 export type Tool = "select" | AnnotationType;
 export type ToolStyle = { drawColor: string; textColor: string; fontSize: number; strokeWidth: number };
+export type SelectionAction = "duplicate" | "front" | "delete";
 
-type Props = {
+type PageCanvasProps = {
   page: EditorPage;
   number: number;
+  /** The open file, for pages that come from a PDF. */
+  pdf?: PDFDocumentProxy;
+  preview?: PagePreview;
+  scale: number;
   tool: Tool;
   toolStyle: ToolStyle;
   selectedId: string | null;
   onSelect: (pageId: string, annotationId: string | null) => void;
-  onAdd: (pageId: string, annotation: Annotation) => void;
+  onAdd: (pageId: string, values: NewAnnotation) => void;
   onReplace: (pageId: string, annotation: Annotation) => void;
   onPickImage: (pageId: string, point: Point) => void;
+  onAction: (action: SelectionAction) => void;
 };
+
+export type NewAnnotation = Partial<Annotation> & Pick<Annotation, "type" | "x" | "y" | "width" | "height">;
 
 type Action =
   | { kind: "edit"; hit: Hit; from: Point; start: Annotation }
   | { kind: "shape"; from: Point }
   | { kind: "path" };
 
-const SHAPES: Tool[] = ["rectangle", "circle", "cover"];
+const isShape = (tool: Tool): tool is "rectangle" | "circle" | "cover" => ["rectangle", "circle", "cover"].includes(tool);
 
-function PageCanvas({ page, number, tool, toolStyle, selectedId, onSelect, onAdd, onReplace, onPickImage }: Props) {
+function PageCanvas(props: PageCanvasProps) {
+  const { page, number, pdf, preview, scale, tool, toolStyle, selectedId, onSelect, onAdd, onReplace, onPickImage, onAction } = props;
   const { drawColor, textColor, fontSize, strokeWidth } = toolStyle;
-  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [watch, near] = useNear();
   const action = useRef<Action | null>(null);
+  /** The browser sends a click after every drag. That one means nothing. */
+  const dragged = useRef(false);
+  const cancelled = useRef(false);
   // Unfinished work stays in this component, so other pages don't redraw while the pointer moves
   const [draft, setDraft] = useState<Annotation | null>(null);
-  const [shapeEnd, setShapeEnd] = useState<{ from: Point; to: Point } | null>(null);
-  const [path, setPath] = useState<Point[]>([]);
-  const [textInput, setTextInput] = useState<(Point & { value: string }) | null>(null);
-  const [picturesReady, setPicturesReady] = useState(0);
+  const [pending, setPending] = useState<Pending | null>(null);
+  const [text, setText] = useState<(Point & { value: string }) | null>(null);
 
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const context = canvas.getContext("2d")!;
-    context.clearRect(0, 0, canvas.width, canvas.height);
-    const shown = page.annotations.map((a) => (a.id === draft?.id ? draft : a));
-    shown.forEach((a) => drawAnnotation(context, a, () => setPicturesReady((count) => count + 1)));
-    if (shapeEnd) drawPendingShape(context, boxFromPoints(shapeEnd.from, shapeEnd.to), tool === "circle");
-    drawPendingPath(context, path, drawColor, strokeWidth);
-    const selected = shown.find((a) => a.id === selectedId);
-    if (selected) drawSelection(context, selected);
-  }, [page, draft, shapeEnd, path, tool, drawColor, strokeWidth, selectedId, picturesReady]);
+  const unit = 1 / scale;
+  const shown = useMemo(
+    () => page.annotations.map((annotation) => (annotation.id === draft?.id ? draft : annotation)),
+    [page.annotations, draft],
+  );
+  const selected = shown.find((annotation) => annotation.id === selectedId);
 
-  const create = (values: Partial<Annotation> & Pick<Annotation, "type" | "x" | "y" | "width" | "height">) =>
-    onAdd(page.id, {
-      id: crypto.randomUUID(), rotation: 0, color: drawColor, fillColor: "transparent", fontSize, strokeWidth, ...values,
-    });
+  const findAt = (point: Point) => {
+    const topFirst = [...page.annotations].reverse();
+    const current = topFirst.find((annotation) => annotation.id === selectedId);
+    const currentHit = current && hitTest(point, current, true, unit);
+    if (current && currentHit) return { target: current, hit: currentHit };
+    const target = topFirst.find((annotation) => hitTest(point, annotation, false, unit));
+    return target && { target, hit: "body" as Hit };
+  };
 
   const handlePointerDown = (event: PointerEvent<HTMLDivElement>) => {
+    dragged.current = false;
+    if (event.button !== 0 || tool === "text" || tool === "image") return;
     const point = pagePoint(event, event.currentTarget, page.width);
-    if (tool === "text") {
-      event.preventDefault(); // Keeps the focus on the new text field
-      setTextInput({ ...point, value: "" });
-      return;
-    }
-    if (tool === "image") {
-      onPickImage(page.id, point);
-      return;
+
+    if (tool === "select") {
+      const found = findAt(point);
+      // A finger on something new may be scrolling, so that waits for a full tap.
+      if (event.pointerType !== "mouse" && found?.target.id !== selectedId) return;
+      onSelect(page.id, found?.target.id ?? null);
+      if (!found) return;
+      action.current = { kind: "edit", hit: found.hit, from: point, start: found.target };
+    } else if (tool === "draw") {
+      action.current = { kind: "path" };
+      setPending({ kind: "path", points: [point], color: drawColor, strokeWidth });
+    } else {
+      action.current = { kind: "shape", from: point };
     }
     event.currentTarget.setPointerCapture(event.pointerId);
+  };
 
-    if (tool === "draw") {
-      action.current = { kind: "path" };
-      setPath([point]);
-      return;
+  const handleClick = (event: React.MouseEvent<HTMLDivElement>) => {
+    if (dragged.current) return;
+    const point = pagePoint(event as PointerEvent<HTMLDivElement>, event.currentTarget, page.width);
+    if (tool === "text") {
+      cancelled.current = false;
+      setText({ ...point, value: "" });
     }
-    if (SHAPES.includes(tool)) {
-      action.current = { kind: "shape", from: point };
-      return;
-    }
-    const topFirst = [...page.annotations].reverse();
-    const selected = topFirst.find((a) => a.id === selectedId);
-    const selectedHit = selected && hitTest(point, selected, true);
-    const target = selectedHit ? selected : topFirst.find((a) => hitTest(point, a, false));
-    onSelect(page.id, target?.id ?? null);
-    if (target) action.current = { kind: "edit", hit: selectedHit || "body", from: point, start: target };
+    if (tool === "image") onPickImage(page.id, point);
+    if (tool === "select") onSelect(page.id, findAt(point)?.target.id ?? null);
   };
 
   const handlePointerMove = (event: PointerEvent<HTMLDivElement>) => {
     const current = action.current;
-    if (!current) return;
     const point = pagePoint(event, event.currentTarget, page.width);
+    if (!current) {
+      if (tool === "select") {
+        const hit = findAt(point)?.hit;
+        event.currentTarget.style.cursor = !hit ? "default" : hit === "body" ? "move" : hit === "rotate" ? "grab" : "nwse-resize";
+      }
+      return;
+    }
     if (current.kind === "path") {
-      setPath((points) => [...points, point]);
+      setPending((prev) => (prev?.kind === "path" ? { ...prev, points: [...prev.points, point] } : prev));
     } else if (current.kind === "shape") {
-      setShapeEnd({ from: current.from, to: point });
+      setPending({ kind: "shape", from: current.from, to: point, round: tool === "circle" });
     } else {
       const { hit, from, start } = current;
       if (hit === "rotate") {
@@ -116,95 +136,114 @@ function PageCanvas({ page, number, tool, toolStyle, selectedId, onSelect, onAdd
   const stop = () => {
     action.current = null;
     setDraft(null);
-    setShapeEnd(null);
-    setPath([]);
+    setPending(null);
   };
 
   const handlePointerUp = () => {
-    const current = action.current;
-    if (current?.kind === "edit" && draft) onReplace(page.id, draft);
-    if (current?.kind === "shape" && shapeEnd && tool !== "select") {
-      const box = boxFromPoints(shapeEnd.from, shapeEnd.to);
-      if (box.width > 5 && box.height > 5) {
-        create({
-          type: tool, ...box,
-          ...(tool === "cover" && { color: "#ffffff", fillColor: "#ffffff", strokeWidth: 0 }),
-        });
-      }
+    dragged.current = Boolean(draft || pending);
+    if (draft) onReplace(page.id, draft);
+    if (pending?.kind === "shape" && isShape(tool)) {
+      const box = boxFromPoints(pending.from, pending.to);
+      if (box.width > 5 && box.height > 5) onAdd(page.id, { type: tool, ...box });
     }
-    if (current?.kind === "path" && path.length > 1) {
+    if (pending?.kind === "path" && pending.points.length > 1) {
       const pad = strokeWidth + 4; // Keeps the handles off the line
-      const xs = path.map((p) => p.x);
-      const ys = path.map((p) => p.y);
+      const xs = pending.points.map((point) => point.x);
+      const ys = pending.points.map((point) => point.y);
       const x = Math.min(...xs) - pad;
       const y = Math.min(...ys) - pad;
       const width = Math.max(...xs) + pad - x;
       const height = Math.max(...ys) + pad - y;
-      create({
+      onAdd(page.id, {
         type: "draw", x, y, width, height,
-        points: path.map((p) => ({ x: (p.x - x) / width, y: (p.y - y) / height })),
+        points: pending.points.map((point) => ({ x: (point.x - x) / width, y: (point.y - y) / height })),
       });
     }
     stop();
   };
 
   const saveText = () => {
-    if (textInput?.value.trim()) {
-      create({
-        type: "text", x: textInput.x, y: textInput.y, ...measureText(textInput.value, fontSize),
-        text: textInput.value, color: textColor, strokeWidth: 0,
-      });
+    if (text?.value.trim() && !cancelled.current) {
+      onAdd(page.id, { type: "text", x: text.x, y: text.y, ...measureText(text.value, fontSize), text: text.value });
     }
-    setTextInput(null);
+    setText(null);
   };
 
-  // A page can still be scrolled by touch while nothing on it is being edited
-  const scrollable = tool === "select" && !selectedId;
+  const drawing = tool === "draw" || isShape(tool);
+  const label = `Page ${number}`;
+  // Half the height of the selection as it looks after turning
+  const reach = selected
+    ? (Math.abs(selected.width * Math.sin(selected.rotation)) + Math.abs(selected.height * Math.cos(selected.rotation))) / 2
+    : 0;
 
   return (
-    <div className="w-full flex flex-col items-center space-y-2">
-      <span className="text-xs font-bold text-gray-500 uppercase tracking-wider">Page {number}</span>
-      <PageStage
-        width={page.width}
-        height={page.height}
-        src={page.url}
-        label={`Page ${number}`}
-        style={{
-          cursor: tool === "select" ? (selectedId ? "move" : "default") : "crosshair",
-          touchAction: scrollable ? "auto" : "none",
-        }}
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={handlePointerUp}
-        onPointerCancel={stop}
-      >
-        <canvas ref={canvasRef} width={page.width} height={page.height} className="absolute inset-0 pointer-events-none" />
-        {tool === "text" && textInput && (
-          <div
-            className="absolute z-20"
-            style={{ left: textInput.x, top: textInput.y }}
-            onPointerDown={(event) => event.stopPropagation()}
+    <div
+      ref={watch} data-page={page.id}
+      className="relative mx-auto flex-none select-none"
+      style={{
+        width: page.width * scale, height: page.height * scale,
+        cursor: tool === "select" ? undefined : tool === "text" ? "text" : "crosshair",
+        touchAction: drawing ? "none" : "manipulation",
+      }}
+      onPointerDown={handlePointerDown} onPointerMove={handlePointerMove} onPointerUp={handlePointerUp}
+      onPointerCancel={stop} onClick={handleClick}
+    >
+      {pdf && page.source.kind === "pdf"
+        ? <PageView pdf={pdf} pageNumber={page.source.index + 1} preview={preview} size={page} scale={scale} label={label} />
+        : <span role="img" aria-label={label}><PagePicture preview={page.picture} className="shadow-card" /></span>}
+      {near && <AnnotationLayer page={page} annotations={shown} scale={scale} selected={selected} pending={pending} />}
+
+      {selected && tool === "select" && (
+        <>
+          {/* A finger on the selection moves it. Everywhere else it scrolls. */}
+          <span
+            aria-hidden className="absolute touch-none"
+            style={{
+              left: selected.x * scale, top: selected.y * scale, width: selected.width * scale, height: selected.height * scale,
+              transform: `rotate(${selected.rotation}rad)`,
+            }}
           >
-            <input
-              autoFocus
-              aria-label="New text"
-              value={textInput.value}
-              onChange={(event) => setTextInput({ ...textInput, value: event.target.value })}
-              onKeyDown={(event) => {
-                if (event.key === "Enter") saveText();
-                if (event.key === "Escape") setTextInput(null);
-              }}
-              className="bg-white border-2 border-indigo-500 shadow-lg px-2 py-1 outline-none"
-              style={{ fontSize, color: textColor, minWidth: 150 }}
-              placeholder="Type and press Enter..."
-            />
-            <div className="flex space-x-1 mt-1">
-              <button onClick={saveText} className="bg-indigo-600 text-white text-xs px-2 py-1 rounded">Save</button>
-              <button onClick={() => setTextInput(null)} className="bg-gray-300 text-gray-700 text-xs px-2 py-1 rounded">Cancel</button>
+            <span className="absolute -inset-4 touch-none" style={{ top: -ROTATE_DISTANCE - 16 }} />
+          </span>
+          {!draft && (
+            <div
+              role="toolbar" aria-label="Selected item"
+              className="absolute z-10 flex -translate-x-1/2 cursor-default rounded-xl border border-line bg-surface p-0.5 shadow-float max-lg:hidden"
+              style={{ left: centerOf(selected).x * scale, top: (centerOf(selected).y + reach) * scale + 16 }}
+              onPointerDown={(event) => event.stopPropagation()} onClick={(event) => event.stopPropagation()}
+            >
+              <IconButton label="Duplicate" icon={Copy} onClick={() => onAction("duplicate")} />
+              <IconButton label="Bring to front" icon={BringToFront} onClick={() => onAction("front")} />
+              <IconButton label="Delete" icon={Trash2} onClick={() => onAction("delete")} className="text-danger" />
             </div>
-          </div>
-        )}
-      </PageStage>
+          )}
+        </>
+      )}
+
+      {text && (
+        <textarea
+          autoFocus aria-label="New text" placeholder="Type, then press Enter" rows={text.value.split("\n").length}
+          value={text.value} onChange={(event) => setText({ ...text, value: event.target.value })}
+          onBlur={saveText}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" && !event.shiftKey) {
+              event.preventDefault();
+              event.currentTarget.blur();
+            }
+            if (event.key === "Escape") {
+              cancelled.current = true;
+              setText(null);
+            }
+          }}
+          onClick={(event) => event.stopPropagation()}
+          className="absolute z-20 min-w-56 resize-none rounded-md bg-white px-1.5 py-0.5 leading-[1.2] outline-2! outline-[#0c6266]! placeholder:text-[#4d6064]"
+          style={{
+            left: Math.min(text.x * scale, page.width * scale - 224), top: text.y * scale, color: textColor,
+            // Phones zoom the whole page in when a field's letters are smaller than 16 pixels.
+            fontSize: Math.max(16, fontSize * scale), fontFamily: "Helvetica, Arial, sans-serif",
+          }}
+        />
+      )}
     </div>
   );
 }

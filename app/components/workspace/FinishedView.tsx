@@ -1,43 +1,53 @@
+import Link from "next/link";
 import { useEffect, useRef } from "react";
-import { CircleCheck, Download } from "lucide-react";
+import { ArrowRight, CircleCheck, Download } from "lucide-react";
 import Button, { buttonClass } from "../ui/Button";
+import ToolIcon from "../ui/ToolIcon";
 import { PagePicture } from "./PageFrame";
 import { ActionBar, mainAction } from "./Workspace";
+import { handFiles } from "../../lib/handedFiles";
 import { count, formatSize } from "../../lib/pageOrder";
 import type { PagePreview } from "../../lib/pdfjs";
+import { findTool, type Tool } from "../../lib/tools";
 
 type FinishedViewProps = {
+  tool: Tool;
   url: string;
+  blob: Blob;
   fileName: string;
-  size: number;
   pageCount: number;
   /** The first pages of the new file, each with its turn in degrees. */
-  pages: { preview?: PagePreview; rotation?: number }[];
+  pages: { preview?: PagePreview; rotation?: number; overlay?: React.ReactNode }[];
+  /** Something to know about the finished file. */
+  children?: React.ReactNode;
   onBack: () => void;
   onNewFile: () => void;
 };
 
 const FAN = ["z-20", "z-10 rotate-[7deg] translate-y-4 -ml-[14%]", "order-first -rotate-[7deg] translate-y-4 -mr-[14%]"];
+const NEXT_TOOLS = ["/sign-pdf", "/compress", "/protect-pdf"].map(findTool);
 
-export default function FinishedView({ url, fileName, size, pageCount, pages, onBack, onNewFile }: FinishedViewProps) {
+export default function FinishedView({ tool, url, blob, fileName, pageCount, pages, children, onBack, onNewFile }: FinishedViewProps) {
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => heading.current?.focus(), []);
+  const size = formatSize(blob.size);
 
   return (
     <>
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto lg:flex-row">
         <div aria-hidden className="flex h-52 flex-none justify-center overflow-hidden bg-tint px-6 pt-7 lg:h-auto lg:flex-1 lg:items-center lg:pt-0">
-          {pages.slice(0, 3).map(({ preview, rotation = 0 }, index) => (
-            <span key={index} className={`w-32 lg:w-[30%] lg:max-w-72 ${FAN[index]}`}>
+          {pages.slice(0, 3).map(({ preview, rotation = 0, overlay }, index) => (
+            <span key={index} className={`relative w-32 lg:w-[30%] lg:max-w-72 ${FAN[index]}`}>
               <PagePicture preview={preview} rotation={rotation} className="shadow-card" />
+              {overlay}
             </span>
           ))}
         </div>
-        <div className="flex flex-col justify-center gap-6 p-5 lg:w-[560px] lg:p-16">
-          <div role="status">
+        <div className="flex flex-col gap-6 p-5 lg:w-[560px] lg:overflow-y-auto lg:px-14 lg:py-10">
+          <div role="status" className="lg:mt-auto">
             <p className="flex items-center gap-2 font-semibold text-success"><CircleCheck aria-hidden className="size-5" />Finished</p>
-            <h2 ref={heading} tabIndex={-1} className="mt-2 outline-none! font-heading text-[28px] font-bold leading-tight tracking-tight lg:text-[44px]">Your PDF is ready</h2>
-            <p className="mt-2 break-words text-muted lg:text-[17px]">{fileName}, {count(pageCount, "page")}, {formatSize(size)}</p>
+            <h2 ref={heading} tabIndex={-1} className="mt-2 font-heading text-[28px] font-bold leading-tight tracking-tight outline-none! lg:text-[44px]">Your PDF is ready</h2>
+            <p className="mt-2 break-words text-muted lg:text-[17px]">{fileName}, {count(pageCount, "page")}, {size}</p>
           </div>
           <div className="flex flex-wrap gap-3">
             <a href={url} download={fileName} className={buttonClass("primary", "min-h-14 px-7 text-[17px] max-lg:hidden")}>
@@ -45,10 +55,31 @@ export default function FinishedView({ url, fileName, size, pageCount, pages, on
             </a>
             <Button onClick={onBack} className="min-h-14">Back to pages</Button>
           </div>
-          <p className="text-sm text-muted">This file was made on your device and was not uploaded. Download it before you close this tab.</p>
+          {children}
+          <div className="lg:mb-auto">
+            <h3 className="font-semibold">Keep working on this file</h3>
+            <ul className="mt-2.5 flex flex-col gap-2">
+              {NEXT_TOOLS.filter((next) => next !== tool).map((next) => (
+                <li key={next.href}>
+                  <Link
+                    href={next.href} onClick={() => handFiles([new File([blob], fileName, { type: blob.type })])}
+                    className="flex items-center gap-3.5 rounded-xl border border-line bg-surface px-3 py-2.5 hover:border-brand"
+                  >
+                    <ToolIcon name={next.icon} size={36} />
+                    <span className="flex-1">
+                      <span className="block font-semibold">{next.name}</span>
+                      <span className="block text-sm text-muted">{next.description}</span>
+                    </span>
+                    <ArrowRight aria-hidden className="size-5 text-brand" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-5 text-sm text-muted">This file was made on your device and was not uploaded. Download it before you close this tab.</p>
+          </div>
         </div>
       </div>
-      <ActionBar name={fileName} detail={formatSize(size)}>
+      <ActionBar name={fileName} detail={size}>
         <Button kind="bar-quiet" onClick={onNewFile} className="min-h-[54px] lg:min-h-12">New file</Button>
         <a href={url} download={fileName} className={buttonClass("bar", `${mainAction} lg:hidden`)}>
           <Download aria-hidden className="size-[18px]" />Download PDF

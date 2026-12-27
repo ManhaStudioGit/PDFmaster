@@ -16,6 +16,7 @@ import Zoom, { FULL_SIZE } from "../components/workspace/Zoom";
 import { loadForSaving } from "../lib/browser";
 import { count, idsBetween, moveItems, pageRanges, pdfFileName, stepItems, withoutExtension, type Step } from "../lib/pageOrder";
 import { extractPages } from "../lib/pdf/pages.ts";
+import { useHandedFiles } from "../lib/handedFiles";
 import { findTool } from "../lib/tools";
 import { useHistory } from "../lib/useHistory";
 import { pageId, usePdfSources } from "../lib/usePdfSources";
@@ -38,6 +39,7 @@ export default function SplitPage() {
   const source = sources[0];
 
   const openFile = async (files: File[], notPdfs: File[]) => {
+    reset();
     const [added] = await add(files, notPdfs);
     if (!added) return;
     history.reset(Array.from({ length: added.pageCount }, (_, index) => ({ id: pageId(added.id, index), index, keep: true })));
@@ -51,6 +53,11 @@ export default function SplitPage() {
     history.reset([]);
     saved.clear();
   };
+
+  useHandedFiles((files) => {
+    startOver();
+    void openFile(files, []);
+  });
 
   // The pages are set just after the file is opened.
   if (!source || pages.length === 0) {
@@ -66,11 +73,11 @@ export default function SplitPage() {
 
   const fileName = pdfFileName(name, "split-document");
   const kept = pages.filter((page) => page.keep);
-  if (saved.url) {
+  if (saved.finished) {
     return (
       <Workspace tool={TOOL}>
         <FinishedView
-          url={saved.url} fileName={fileName} size={saved.size} pageCount={kept.length}
+          tool={TOOL} {...saved.finished} fileName={fileName} pageCount={kept.length}
           pages={kept.slice(0, 3).map((page) => ({ preview: previews[page.id] }))}
           onBack={saved.clear} onNewFile={startOver}
         />

@@ -9,6 +9,7 @@ import ErrorNotice from "../components/ErrorNotice";
 import { NOT_A_PDF, SAVE_FAILED, describeError } from "../lib/pdfErrors";
 import { openPdf } from "../lib/pdfjs";
 import { useDownload } from "../lib/useDownload";
+import { useHandedFiles } from "../lib/handedFiles";
 
 export default function PDFToWord() {
   const [file, setFile] = useState<File | null>(null);
@@ -27,6 +28,8 @@ export default function PDFToWord() {
       setProgress(0);
     }
   }, [setDownload]);
+
+  useHandedFiles(onDrop);
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     onDrop,

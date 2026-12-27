@@ -11,9 +11,8 @@ export function useDownload() {
     setUrl(current.current);
   }, []);
 
-  useEffect(() => () => {
-    if (current.current) URL.revokeObjectURL(current.current);
-  }, []);
+  // Next.js can keep a left page in the background, so the old link must go as well.
+  useEffect(() => () => setDownload(null), [setDownload]);
 
   return [url, setDownload] as const;
 }

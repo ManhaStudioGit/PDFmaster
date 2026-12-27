@@ -1,0 +1,110 @@
+import { Check, Minus, Plus } from "lucide-react";
+import { useId } from "react";
+import { IconButton } from "../components/ui/Button";
+
+const COLORS = [
+  { name: "Black", value: "#000000" },
+  { name: "Blue", value: "#17457a" },
+  { name: "Orange", value: "#c2410c" },
+  { name: "Green", value: "#17693b" },
+  { name: "Red", value: "#b3261e" },
+];
+
+type ColorsProps = {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  /** Adds a choice for no color at all. */
+  none?: boolean;
+  hideLabel?: boolean;
+};
+
+export function Colors({ label, value, onChange, none = false, hideLabel = false }: ColorsProps) {
+  const name = useId();
+  const choices = none ? [{ name: "None", value: "transparent" }, { name: "White", value: "#ffffff" }, ...COLORS.slice(1, 4)] : COLORS;
+  const custom = !choices.some((color) => color.value === value.toLowerCase());
+  const swatch = "relative grid size-8 cursor-pointer place-items-center rounded-[10px] border-3 border-surface outline-2 outline-control lg:size-9 has-checked:outline-brand has-checked:outline-3 has-focus-visible:outline-offset-2";
+  return (
+    <fieldset>
+      <legend className={hideLabel ? "sr-only" : "mb-2.5 text-sm font-semibold"}>{label}</legend>
+      <div className="flex gap-2">
+        {choices.map((color) => (
+          <label key={color.value} title={color.name} className={swatch} style={{ background: color.value }}>
+            <input
+              type="radio" name={name} aria-label={color.name} className="peer absolute inset-0 cursor-pointer opacity-0"
+              checked={value.toLowerCase() === color.value} onChange={() => onChange(color.value)}
+            />
+            {color.value === "transparent" && <span aria-hidden className="absolute h-px w-7 rotate-[-45deg] bg-danger" />}
+            <Check aria-hidden className={`hidden size-[18px] peer-checked:block ${["transparent", "#ffffff"].includes(color.value) ? "text-ink" : "text-white"}`} />
+          </label>
+        ))}
+        <label
+          title="Another color"
+          className={`relative grid size-8 cursor-pointer place-items-center rounded-[10px] border-3 border-surface outline-2 lg:size-9 has-focus-visible:outline-offset-2 ${custom ? "outline-3 outline-brand" : "outline-control"}`}
+          style={{ background: custom ? value : "conic-gradient(#e5484d, #f5d90a, #30a46c, #0091ff, #8e4ec6, #e5484d)" }}
+        >
+          <input
+            type="color" aria-label={`${label}: another color`} className="absolute inset-0 size-full cursor-pointer opacity-0"
+            value={value === "transparent" ? "#ffffff" : value} onChange={(event) => onChange(event.target.value)}
+          />
+        </label>
+      </div>
+    </fieldset>
+  );
+}
+
+type NumberProps = {
+  label: string;
+  value: number;
+  min: number;
+  max: number;
+  onChange: (value: number) => void;
+  suffix?: string;
+};
+
+const keepInside = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
+
+export function NumberField({ label, value, min, max, onChange, suffix = "", small = false }: NumberProps & { small?: boolean }) {
+  return (
+    <span className={`flex items-center rounded-lg border border-control bg-surface px-2.5 focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-brand ${small ? "h-9 w-[74px]" : "h-11"}`}>
+      <input
+        // A new key shows the new value when it changes from outside, without fighting the typing.
+        key={value} type="number" inputMode="decimal" aria-label={label} min={min} max={max} defaultValue={value}
+        onBlur={(event) => {
+          const typed = event.target.valueAsNumber;
+          if (Number.isNaN(typed)) event.target.value = `${value}`;
+          else if (typed !== value) onChange(keepInside(typed, min, max));
+        }}
+        onKeyDown={(event) => event.key === "Enter" && event.currentTarget.blur()}
+        className="min-w-0 flex-1 appearance-none bg-transparent text-base font-medium outline-none! [-moz-appearance:textfield] lg:text-sm [&::-webkit-inner-spin-button]:appearance-none"
+      />
+      {suffix && <span aria-hidden className="text-sm text-muted">{suffix}</span>}
+    </span>
+  );
+}
+
+export function Slider(props: NumberProps) {
+  const { label, value, min, max, onChange } = props;
+  return (
+    <div>
+      <div className="flex items-center justify-between">
+        <span className="text-sm font-semibold">{label}</span>
+        <NumberField {...props} label={`${label}, exact`} small />
+      </div>
+      <input
+        type="range" aria-label={label} min={min} max={max} value={value} onChange={(event) => onChange(event.target.valueAsNumber)}
+        className="mt-1.5 h-7 w-full cursor-pointer accent-brand"
+      />
+    </div>
+  );
+}
+
+export function Stepper({ label, value, min, max, onChange }: NumberProps) {
+  return (
+    <div role="group" aria-label={label} className="flex items-center rounded-[10px] border border-control">
+      <IconButton label={`${label}: smaller`} icon={Minus} disabled={value <= min} onClick={() => onChange(value - 1)} />
+      <span role="status" className="min-w-6 text-center font-semibold">{value}</span>
+      <IconButton label={`${label}: larger`} icon={Plus} disabled={value >= max} onClick={() => onChange(value + 1)} />
+    </div>
+  );
+}

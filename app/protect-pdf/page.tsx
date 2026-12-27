@@ -8,6 +8,7 @@ import { Upload, Download, Loader2, CheckCircle2, Lock, Unlock, Shield, AlertCir
 import { useUsage } from "../components/UsageProvider";
 import ErrorNotice from "../components/ErrorNotice";
 import { useDownload } from "../lib/useDownload";
+import { useHandedFiles } from "../lib/handedFiles";
 
 type Mode = "protect" | "unlock";
 
@@ -39,6 +40,11 @@ export default function ProtectPDF() {
       : { "application/zip": [".zip"] }) as Accept,
   [mode]
 );
+
+  useHandedFiles((files) => {
+    setMode("protect");
+    onDrop(files);
+  });
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     onDrop,

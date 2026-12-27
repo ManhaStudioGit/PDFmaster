@@ -1,9 +1,9 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { WORKSPACE_PATHS } from "../lib/tools";
+import { NEW_DESIGN_PATHS } from "../lib/tools";
 
-/** Hides the site header and footer on tools that fill the whole window. */
+/** Hides the site header and footer on pages that bring their own. */
 export default function SiteOnly({ children }: { children: React.ReactNode }) {
-  return WORKSPACE_PATHS.includes(usePathname()) ? null : children;
+  return NEW_DESIGN_PATHS.includes(usePathname()) ? null : children;
 }

@@ -3,26 +3,20 @@ import { ArrowLeft, ChevronDown, CircleUserRound, HardDrive, Moon, Search, Sun }
 import { SignInButton, UserButton, useAuth } from "@clerk/nextjs";
 import { useEffect, useState } from "react";
 import { IconButton } from "../ui/Button";
+import Logo from "../ui/Logo";
 import ToolIcon from "../ui/ToolIcon";
 import ToolFinder from "./ToolFinder";
 import { isTyping } from "../../lib/keyboard";
 import type { Tool } from "../../lib/tools";
 import { useTheme } from "../../lib/useTheme";
 
-function Logo() {
-  return (
-    <Link href="/" className="flex items-center gap-2.5 rounded font-heading text-[19px] font-bold tracking-tight">
-      <svg aria-hidden="true" width="22" height="26" viewBox="0 0 22 26">
-        <path d="M0 2a2 2 0 0 1 2-2H13L22 9V24a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2Z" fill="var(--ui-brand)" />
-        <path d="M13 0V7a2 2 0 0 0 2 2H22Z" fill="var(--ui-mark)" />
-      </svg>
-      PDFMaster
-    </Link>
-  );
-}
-
 /** `children` are extra buttons for small screens, such as undo. */
-export default function WorkspaceBar({ tool, children }: { tool: Tool; children?: React.ReactNode }) {
+export default function WorkspaceBar({ tool, compact = false, children }: {
+  tool: Tool;
+  /** Leaves out the tool's name on small screens to make room. */
+  compact?: boolean;
+  children?: React.ReactNode;
+}) {
   const { isSignedIn } = useAuth();
   const { theme, toggle } = useTheme();
   const [finderOpen, setFinderOpen] = useState(false);
@@ -45,9 +39,10 @@ export default function WorkspaceBar({ tool, children }: { tool: Tool; children?
       <div className="hidden lg:block"><Logo /></div>
       <span aria-hidden className="ml-1 hidden h-7 w-px bg-line lg:block" />
       <h1 className="min-w-0">
+        {compact && <span className="sr-only lg:hidden">{tool.name}</span>}
         <button
           type="button" aria-haspopup="dialog" onClick={() => setFinderOpen(true)}
-          className="flex h-11 items-center gap-2 rounded-[10px] px-1.5 font-heading text-lg font-bold tracking-tight hover:bg-tint"
+          className={`h-11 items-center gap-2 rounded-[10px] px-1.5 font-heading text-lg font-bold tracking-tight hover:bg-tint ${compact ? "hidden lg:flex" : "flex"}`}
         >
           <ToolIcon name={tool.icon} size={32} />
           <span className="truncate">{tool.name}</span>

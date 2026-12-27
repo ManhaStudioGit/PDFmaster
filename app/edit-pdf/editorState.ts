@@ -1,9 +1,10 @@
 import type { Annotation, EditedPage } from "../lib/pdf/edit.ts";
+import type { PagePreview } from "../lib/pdfjs";
 
 export type EditorPage = EditedPage & {
   id: string;
-  /** Picture of the page before any edits. */
-  url: string;
+  /** How a page made from a picture looks. PDF pages are drawn from their file. */
+  picture?: PagePreview;
 };
 
 type EditorState = {
@@ -30,9 +31,11 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
     case "load":
       return { ...EMPTY_EDITOR, pages: action.pages };
     case "change": {
+      const next = action.update(pages);
+      if (next === pages) return state;
       const sameChange = action.key !== undefined && action.key === state.lastKey;
       return {
-        pages: action.update(pages),
+        pages: next,
         past: sameChange ? past : [...past, pages].slice(-MAX_STEPS),
         future: [],
         lastKey: action.key ?? null,

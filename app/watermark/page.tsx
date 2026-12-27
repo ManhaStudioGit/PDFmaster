@@ -12,6 +12,7 @@ import { WATERMARK_COLOR, addWatermark } from "../lib/pdf/stamps.ts";
 import { LINE_HEIGHT } from "../lib/pdf/text.ts";
 import { useDownload } from "../lib/useDownload";
 import { useStampPosition } from "../lib/useStampPosition";
+import { useHandedFiles } from "../lib/handedFiles";
 
 
 export default function WatermarkPDF() {
@@ -53,6 +54,8 @@ export default function WatermarkPDF() {
       setError(describeError(err, "This PDF couldn't be opened. Try another copy of the file."));
     }
   }, [reset, setCenter]);
+
+  useHandedFiles(onDrop);
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     onDrop,

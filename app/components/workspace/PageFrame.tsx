@@ -33,10 +33,10 @@ export function PageFrame({ size, rotation = 0, className = "", children }: Page
   );
 }
 
-export function PagePicture({ preview, ...props }: { preview?: PagePreview } & Omit<PageFrameProps, "size" | "children">) {
+export function PagePicture({ preview, size = preview, ...props }: { preview?: PagePreview } & Omit<PageFrameProps, "children">) {
   return (
-    <PageFrame size={preview} {...props}>
-      {preview
+    <PageFrame size={size} {...props}>
+      {preview?.url
         // eslint-disable-next-line @next/next/no-img-element
         ? <img src={preview.url} alt="" draggable={false} />
         : <span className="animate-pulse bg-[#dfe6e5]" />}

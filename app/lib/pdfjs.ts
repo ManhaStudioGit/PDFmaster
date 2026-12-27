@@ -67,6 +67,16 @@ export async function renderPage(pdf: PDFDocumentProxy, pageNumber: number, scal
   return { width: viewport.width / scale, height: viewport.height / scale, canvas };
 }
 
+/** The size of every page in points, as displayed. */
+export async function pageSizes(pdf: PDFDocumentProxy) {
+  const sizes: { width: number; height: number }[] = [];
+  for (let number = 1; number <= pdf.numPages; number++) {
+    const { width, height } = (await pdf.getPage(number)).getViewport({ scale: 1 });
+    sizes.push({ width, height });
+  }
+  return sizes;
+}
+
 /** Renders a page as a small picture, whatever its real size is. */
 export async function renderThumbnail(pdf: PDFDocumentProxy, pageNumber: number, longSide = 400): Promise<PagePreview> {
   const { width, height } = (await pdf.getPage(pageNumber)).getViewport({ scale: 1 });

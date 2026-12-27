@@ -15,6 +15,7 @@ import {
 import { loadForSaving } from "../lib/browser";
 import { count, fileLetter, fileOrder, formatSize, moveFile, moveItems, pdfFileName, stepItems, type Step } from "../lib/pageOrder";
 import { combinePages } from "../lib/pdf/pages.ts";
+import { useHandedFiles } from "../lib/handedFiles";
 import { findTool } from "../lib/tools";
 import { useHistory } from "../lib/useHistory";
 import { pageId, usePdfSources, type PdfSource } from "../lib/usePdfSources";
@@ -43,18 +44,22 @@ export default function MergePage() {
   // Small screens show either the files or the pages.
   const [tab, setTab] = useState<"files" | "pages">("files");
 
-  const addFiles = async (files: File[], notPdfs: File[]) => {
+  // Undoing everything still leaves files to work with, so this is only true at the very start.
+  const starting = pages.length === 0 && !history.canUndo;
+
+  const addFiles = async (files: File[], notPdfs: File[], fromStart = starting) => {
+    if (fromStart) reset();
     const added = await add(files, notPdfs);
     const newPages = added.flatMap(pagesOf);
     if (newPages.length === 0) return;
     // The first files are the starting point, so there is nothing to undo yet.
-    if (sources.length === 0) history.reset(newPages);
+    if (fromStart) history.reset(newPages);
     else history.change((prev) => [...prev, ...newPages]);
   };
 
   const { getRootProps, getInputProps, open: chooseFiles, isDragActive } = useDropzone({
     accept: PDF_ONLY, noClick: true, noKeyboard: true, disabled: opening !== null || saved.saving,
-    onDrop: (accepted, rejected) => addFiles(accepted, rejected.map(({ file }) => file)),
+    onDrop: (accepted, rejected) => void addFiles(accepted, rejected.map(({ file }) => file)),
   });
 
   const startOver = () => {
@@ -66,8 +71,12 @@ export default function MergePage() {
     setTab("files");
   };
 
-  // Until every file of the first choice is open, there are no pages to show.
-  if (sources.length === 0 || (opening !== null && pages.length === 0 && !history.canUndo)) {
+  useHandedFiles((files) => {
+    startOver();
+    void addFiles(files, [], true);
+  });
+
+  if (starting) {
     return (
       <Workspace tool={TOOL}>
         <UploadArea
@@ -79,11 +88,11 @@ export default function MergePage() {
   }
 
   const fileName = pdfFileName(name, "merged-document");
-  if (saved.url) {
+  if (saved.finished) {
     return (
       <Workspace tool={TOOL}>
         <FinishedView
-          url={saved.url} fileName={fileName} size={saved.size} pageCount={pages.length}
+          tool={TOOL} {...saved.finished} fileName={fileName} pageCount={pages.length}
           pages={pages.slice(0, 3).map((page) => ({ preview: previews[page.id] }))}
           onBack={saved.clear} onNewFile={startOver}
         />

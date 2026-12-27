@@ -8,6 +8,7 @@ import { Upload, Download, Loader2, Image as ImageIcon, Archive } from "lucide-r
 import ErrorNotice from "../components/ErrorNotice";
 import { NOT_A_PDF, describeError } from "../lib/pdfErrors";
 import { renderPreviews } from "../lib/pdfjs";
+import { useHandedFiles } from "../lib/handedFiles";
 
 
 type ImagePage = {
@@ -49,6 +50,8 @@ export default function PdfToJpg() {
       }
     }
   }, []);
+
+  useHandedFiles(onDrop);
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     onDrop,

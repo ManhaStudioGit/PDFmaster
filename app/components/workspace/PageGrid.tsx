@@ -14,7 +14,10 @@ export type GridPage = {
   /** Read aloud, for example "Page 3, turned 90° right". */
   label: string;
   caption: React.ReactNode;
-  selected: boolean;
+  /** Leave out when the grid shows pages instead of choosing them. */
+  selected?: boolean;
+  /** Drawn on top of the page. */
+  overlay?: React.ReactNode;
   /** Shown faintly, because the page won't be in the new file. */
   faint?: boolean;
   /** The page shown in the middle of the window. */
@@ -54,7 +57,7 @@ function Tile({ page, cards, movable, line, moving, ...button }: {
     <button
       {...button}
       ref={(element) => { draggable.setNodeRef(element); droppable.setNodeRef(element); }}
-      type="button" data-page-id={page.id} aria-label={page.label} aria-pressed={page.selected}
+      type="button" data-page-id={page.id} aria-label={page.label} aria-pressed={page.selected} aria-current={page.selected === undefined && page.current ? "page" : undefined}
       onMouseDown={onMouseDown as React.MouseEventHandler} onTouchStart={onTouchStart as React.TouchEventHandler}
       className={`relative flex min-w-0 touch-manipulation select-none flex-col items-center gap-1.5 border-2 rounded-lg p-1 [-webkit-touch-callout:none] ${page.current ? "border-ink" : "border-transparent"} ${cards ? card : ""}`}
     >
@@ -65,6 +68,7 @@ function Tile({ page, cards, movable, line, moving, ...button }: {
         ? <span className="block aspect-[1/1.414] w-full rounded border-2 border-dashed border-control" />
         : (
           <PageSlot preview={page.preview} rotation={page.rotation} className={`shadow-card ${page.faint ? "opacity-40" : ""}`}>
+            {page.overlay}
             {page.selected && <SelectedCorner />}
           </PageSlot>
         )}
@@ -155,6 +159,7 @@ export default function PageGrid({ label, pages, className, cards = false, onTog
                 style={{ rotate: `${(stack.length - 1 - index) * 5 - 2}deg` }}
               >
                 <PagePicture preview={page.preview} rotation={page.rotation} />
+                {page.overlay}
               </span>
             ))}
             <span className="absolute -left-2 -top-9 whitespace-nowrap rounded-lg bg-brand px-3 py-1.5 text-sm font-semibold text-on-brand">

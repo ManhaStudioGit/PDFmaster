@@ -20,6 +20,7 @@ import { PICTURE_FAILED, pdfBlob } from "../lib/browser";
 import { describeError } from "../lib/pdfErrors";
 import { addImagePage } from "../lib/pdf/images.ts";
 import { useDownload } from "../lib/useDownload";
+import { useHandedFiles } from "../lib/handedFiles";
 
 const MARGIN = 36;
 
@@ -66,6 +67,8 @@ export default function ImagesToPDF() {
     setError(null);
     setDownload(null);
   }, [setDownload]);
+
+  useHandedFiles(onDrop);
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     onDrop, accept: { "image/png": [".png"], "image/jpeg": [".jpg", ".jpeg"] },
