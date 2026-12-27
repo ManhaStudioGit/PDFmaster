@@ -14,7 +14,7 @@ import plan from "./samples/plan.webp";
 import schedule from "./samples/schedule.webp";
 import studio from "./samples/studio.webp";
 
-const POPULAR = ["/merge", "/compress", "/sign-pdf", "/pdf-to-word", "/split", "/rotate", "/edit-pdf", "/pdf-to-jpg"].map(findTool);
+const POPULAR = ["/merge", "/compress", "/sign-pdf", "/pdf-to-word", "/compress-images", "/trim-video", "/video-to-mp3", "/document-ocr"].map(findTool);
 
 // Invented sample pages.
 const SAMPLE = [{ src: cover }, { src: plan, chosen: true }, { src: studio, chosen: true }, { src: schedule }];
@@ -41,7 +41,7 @@ export default function Home() {
         <div className="flex-1">
           <h1 className="font-display text-[43px] font-semibold leading-[1.08] tracking-[-0.03em] md:text-[64px] lg:text-[60px] xl:text-[74px]">All your tools.<br />One platform.</h1>
           <p className="mt-3.5 max-w-[40ch] text-balance text-lg text-muted md:mt-5 md:text-xl">
-            {ALL_TOOLS.length} PDF tools are ready. They run inside your browser, so your files stay with you. Tools for pictures, video and sound are coming.
+            {ALL_TOOLS.length} tools for PDFs, pictures, video, sound and documents. They run inside your browser, so your files stay with you.
           </p>
           <div className="mt-7 flex flex-wrap gap-2.5">
             <a href="#open" className={buttonClass("primary", large)}><FolderOpen aria-hidden className="size-[18px]" />Open a file</a>

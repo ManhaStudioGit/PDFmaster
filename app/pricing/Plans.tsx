@@ -7,6 +7,7 @@ import { useState } from "react";
 import Button, { buttonClass } from "../components/ui/Button";
 import Chip from "../components/ui/Chip";
 import { LogoSymbol } from "../components/ui/Logo";
+import { ALL_TOOLS } from "../lib/tools";
 import { PLANNED, PRO_PRICE, type PlanName } from "../lib/plans";
 
 type Billing = keyof typeof PRO_PRICE;
@@ -57,7 +58,7 @@ export default function Plans() {
         <div className="page-width flex flex-col items-start gap-6 pb-10 pt-7 md:flex-row md:items-end md:pt-11 xl:pb-[150px]">
           <div className="flex-1">
             <h1 className="page-title">Pay only when you need more</h1>
-            <p className="mt-3 max-w-[56ch] text-balance text-lg">The core tools are free. Pro is for bigger jobs, more formats and AI.</p>
+            <p className="mt-3 max-w-[56ch] text-balance text-lg">The core tools are free. Pro is for bigger jobs and AI.</p>
           </div>
           <fieldset className="flex flex-col gap-2 md:items-end">
             <legend className="sr-only">Show the Pro price</legend>
@@ -77,15 +78,15 @@ export default function Plans() {
       <div className="page-width mt-6 xl:-mt-[106px]">
         {/* On phones Pro comes first, as in the comparison. */}
         <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-          <Plan name="Guest" price="$0" per="No account" allowance="25 files in total" features={["All PDF tools", "Most tools have no limit", "Files stay on your device"]} className="max-md:order-3">
+          <Plan name="Guest" price="$0" per="No account" allowance="25 files in total" features={[`All ${ALL_TOOLS.length} tools`, "Most tools have no limit", "Files stay on your device"]} className="max-md:order-3">
             <Link href="/tools" className={buttonClass("secondary", action)}>Start now</Link>
           </Plan>
-          <Plan name="Free" price="$0" per="With an account" allowance="50 files in total" features={["All PDF tools", "Most tools have no limit", "Usage in your dashboard"]} className="max-md:order-2">
+          <Plan name="Free" price="$0" per="With an account" allowance="50 files in total" features={[`All ${ALL_TOOLS.length} tools`, "Most tools have no limit", "Usage in your dashboard"]} className="max-md:order-2">
             {isSignedIn
               ? <Link href="/dashboard" className={buttonClass("secondary", action)}>Open your dashboard</Link>
               : <SignUpButton mode="modal"><Button className={action}>Create account</Button></SignUpButton>}
           </Plan>
-          <Plan name="Pro" {...PRO_PRICE[billing]} allowance="1,000 files a month" features={["All tools, including Office formats", "Batches of up to 50 files", "500 AI credits a month", "Email support"]} className="max-md:order-1">
+          <Plan name="Pro" {...PRO_PRICE[billing]} allowance="1,000 files a month" features={["All tools, with bigger jobs", "500 AI credits a month", "Email support"]} className="max-md:order-1">
             <Button disabled className={action}>Not for sale yet</Button>
           </Plan>
           <Plan name="Business" price="Custom" per="for teams" allowance="Shared allowance" features={["Everything in Pro", "Members and roles", "One invoice for the team", "Priority support"]} className="max-md:order-4">

@@ -6,7 +6,7 @@ import Plans from "./Plans";
 
 export const metadata: Metadata = {
   title: "Pricing",
-  description: "The PDF tools are free, with or without an account. See what Pro and Business will add.",
+  description: "All tools are free today, with or without an account. See what Pro and Business will add.",
 };
 
 const QUESTIONS = [

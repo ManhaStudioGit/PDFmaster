@@ -4,10 +4,12 @@ import Button from "../ui/Button";
 import { Choices, Slider } from "../ui/Controls";
 import FileNameField from "../ui/FileNameField";
 import Notice from "../ui/Notice";
+import { useUsage } from "../UsageProvider";
 import { ActionBar, Fact, PanelTitle, SaveButton, Tip, WorkArea, secondAction } from "./Workspace";
 import ToolStart, { type ToolStartProps } from "./ToolStart";
 import { FILE_KINDS } from "../../lib/fileKinds";
 import { safeFileName } from "../../lib/pageOrder";
+import { countUse } from "../../lib/useActivity";
 import { useOneFile } from "../../lib/useOneFile";
 
 export type PrintPage = {
@@ -59,6 +61,7 @@ export default function PrintTool({ tool, intro, steps, questions, next, uploadT
   const [paper, setPaper] = useState<keyof typeof PAPER>("a4");
   const [sideways, setSideways] = useState(false);
   const [size, setSize] = useState(100);
+  const { owner } = useUsage();
   const [printed, setPrinted] = useState(false);
   const frame = useRef<HTMLIFrameElement>(null);
   const opened = useOneFile({
@@ -126,6 +129,7 @@ body{zoom:${size / 100}}`);
       inside.focus();
       inside.print();
       setPrinted(true);
+      countUse(owner, tool.href);
     } catch (error) {
       console.error(error);
       setErrors(["The print window couldn't be opened. Try another browser, such as Chrome, Edge or Firefox."]);

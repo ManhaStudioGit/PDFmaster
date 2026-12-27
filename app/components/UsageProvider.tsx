@@ -7,6 +7,8 @@ const ANON_LIMIT = 25;
 export const AUTH_LIMIT = 50;
 
 type UsageCtx = {
+  /** Whose counts these are, in this browser. */
+  owner: string;
   used: number;
   limit: number;
   remaining: number;
@@ -58,6 +60,7 @@ export function UsageProvider({ children }: { children: ReactNode }) {
   return (
     <Ctx.Provider
       value={{
+        owner: user?.id ?? "guest",
         used, limit, remaining, isSignedIn, gateOpen,
         enforce, consume,
         openGate: () => setGateOpen(true),

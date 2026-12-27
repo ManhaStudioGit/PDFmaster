@@ -11,7 +11,7 @@ const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 const googleSans = Google_Sans({ subsets: ["latin"], variable: "--font-google-sans", adjustFontFallback: false });
 
 const DESCRIPTION =
-  "Merge, split, compress, convert and edit PDFs in your browser. Your documents are not uploaded.";
+  "Tools for PDFs, pictures, video, sound and documents that run in your browser. Your files are not uploaded.";
 
 export const metadata: Metadata = {
   title: { default: "ManhaTools. All your tools. One platform.", template: "%s | ManhaTools" },

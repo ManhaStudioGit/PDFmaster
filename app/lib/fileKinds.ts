@@ -32,6 +32,12 @@ export const FILE_KINDS = {
   },
 } satisfies Record<string, Accept>;
 
+/** Everything that at least one tool can open. */
+export const ALL_KINDS = Object.values<Accept>(FILE_KINDS).reduce<Record<string, string[]>>((all, kinds) => {
+  for (const [type, endings] of Object.entries(kinds)) all[type] = [...new Set([...all[type] ?? [], ...endings])];
+  return all;
+}, {});
+
 export type FileKind = keyof typeof FILE_KINDS;
 
 const extensionOf = (file: File) => /\.[^.]+$/.exec(file.name)?.[0].toLowerCase() ?? "";

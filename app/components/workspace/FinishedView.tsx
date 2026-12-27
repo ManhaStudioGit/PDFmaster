@@ -8,6 +8,7 @@ import ToolIcon from "../ui/ToolIcon";
 import { useUsage } from "../UsageProvider";
 import { PagePicture } from "./PageFrame";
 import { handFiles } from "../../lib/handedFiles";
+import { countUse } from "../../lib/useActivity";
 import { formatSize } from "../../lib/pageOrder";
 import type { PagePreview } from "../../lib/pdfjs";
 import { findTool, type Tool } from "../../lib/tools";
@@ -50,13 +51,15 @@ function FreeFiles() {
 export default function FinishedView({ tool, url, blob, fileName, contents, kind = "PDF", pages, children, backLabel = "Back to the pages", onBack, onNewFile }: FinishedViewProps) {
   const heading = useRef<HTMLHeadingElement>(null);
   const download = useRef<HTMLAnchorElement>(null);
+  const { owner } = useUsage();
   useEffect(() => {
     window.scrollTo(0, 0);
     heading.current?.focus({ preventScroll: true });
     if (sent.has(blob)) return;
     sent.add(blob);
     download.current?.click();
-  }, [blob]);
+    countUse(owner, tool.href);
+  }, [blob, owner, tool.href]);
   // Only a PDF can go on to another tool.
   const nextTools = blob.type === "application/pdf" ? NEXT_TOOLS.filter((next) => next !== tool).slice(0, 4) : [];
   const first = pages[0];

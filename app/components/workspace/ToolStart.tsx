@@ -2,6 +2,7 @@ import { HardDrive } from "lucide-react";
 import SiteFooter from "../site/SiteFooter";
 import SiteHeader from "../site/SiteHeader";
 import Chip from "../ui/Chip";
+import FavoriteButton from "../ui/FavoriteButton";
 import ToolCard from "../ui/ToolCard";
 import ToolIcon from "../ui/ToolIcon";
 import { UploadPanel, type UploadAreaProps } from "./UploadArea";
@@ -31,6 +32,7 @@ export default function ToolStart({ tool, intro, upload, steps, questions, next,
           <h1 className="font-display text-4xl font-semibold leading-tight tracking-tight md:text-[46px] lg:text-[54px]">{tool.name}</h1>
           <p className="mt-1 text-lg leading-snug text-muted">{intro}</p>
         </div>
+        <FavoriteButton tool={tool} />
         <Chip kind="success" icon={HardDrive} className="max-md:hidden">On your device</Chip>
       </div>
       {children && <div className="page-width pb-5">{children}</div>}

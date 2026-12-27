@@ -20,14 +20,16 @@ export default function TermsOfService() {
         <p>By accessing and using ManhaTools (&quot;the Service&quot;), you accept and agree to be bound by the terms and provisions of this agreement. These Terms apply to all visitors, users, and others who access or use the Service.</p>
       </LegalSection>
       <LegalSection number={2} title="Description of Service">
-        <p>ManhaTools provides browser-based PDF manipulation tools including but not limited to:</p>
+        <p>ManhaTools provides tools that run in your browser, including but not limited to:</p>
         <ul>
-          <li>Merging, splitting, and rotating PDF files</li>
+          <li>Merging, splitting, rotating and repairing PDF files</li>
           <li>Compressing PDFs</li>
-          <li>Converting between PDF and other formats (JPG, Word)</li>
+          <li>Converting between PDF and other formats (JPG, Word, Excel, PowerPoint)</li>
           <li>Editing, annotating, and signing PDFs</li>
           <li>Redacting sensitive information</li>
-          <li>Locking PDFs inside password-protected ZIP files</li>
+          <li>Changing, resizing and converting pictures, video and sound</li>
+          <li>Reading text in scans and photos (OCR), and comparing and converting documents</li>
+          <li>Locking PDFs with a password, and unlocking PDFs whose password you know</li>
         </ul>
         <p>All processing is performed <strong>client-side</strong> in your browser. We do not store or transmit your files to our servers.</p>
       </LegalSection>
@@ -43,7 +45,7 @@ export default function TermsOfService() {
         <ul>
           <li>Process or distribute illegal content</li>
           <li>Violate any applicable local, state, national, or international law</li>
-          <li>Infringe upon the intellectual property rights of others</li>
+          <li>Infringe upon the intellectual property rights of others, for example with videos or recordings you have no permission to use</li>
           <li>Attempt to reverse-engineer, decompile, or disassemble the Service</li>
           <li>Use automated systems (bots, scrapers) to access the Service</li>
           <li>Attempt to bypass usage limits through technical means</li>
@@ -53,17 +55,17 @@ export default function TermsOfService() {
       </LegalSection>
       <LegalSection number={5} title="Intellectual Property">
         <p>The Service and its original content, features, and functionality are and will remain the exclusive property of ManhaTools and its licensors. The Service is protected by copyright, trademark, and other laws.</p>
-        <p>You retain all rights to the PDF files you process using our Service. We claim no ownership over your documents.</p>
+        <p>You retain all rights to the files you process using our Service. We claim no ownership over your documents.</p>
       </LegalSection>
       <LegalSection number={6} title="Disclaimer of Warranties">
         <p>THE SERVICE IS PROVIDED ON AN &quot;AS IS&quot; AND &quot;AS AVAILABLE&quot; BASIS. MANHATOOLS MAKES NO REPRESENTATIONS OR WARRANTIES OF ANY KIND, EXPRESS OR IMPLIED, REGARDING:</p>
         <ul>
           <li>The accuracy or reliability of the Service</li>
-          <li>The quality of PDF processing results</li>
-          <li>The compatibility with all PDF files or devices</li>
+          <li>The quality of the finished files, including text read by OCR</li>
+          <li>The compatibility with all files or devices</li>
           <li>The uninterrupted or error-free operation of the Service</li>
         </ul>
-        <p>We do not guarantee that the Service will meet your specific requirements or that all PDF files will be processed successfully.</p>
+        <p>We do not guarantee that the Service will meet your specific requirements or that all files will be processed successfully.</p>
       </LegalSection>
       <LegalSection number={7} title="Limitation of Liability">
         <p>In no event shall ManhaTools, its directors, employees, partners, agents, suppliers, or affiliates be liable for any:</p>
@@ -71,7 +73,7 @@ export default function TermsOfService() {
           <li>Indirect, incidental, special, consequential, or punitive damages</li>
           <li>Loss of profits, data, use, goodwill, or other intangible losses</li>
           <li>Damages resulting from your access to or use of (or inability to access or use) the Service</li>
-          <li>Damages arising from the loss or corruption of your PDF files</li>
+          <li>Damages arising from the loss or corruption of your files</li>
         </ul>
         <p>Our total liability shall not exceed the amount you paid us (if any) in the 12 months preceding the claim.</p>
       </LegalSection>

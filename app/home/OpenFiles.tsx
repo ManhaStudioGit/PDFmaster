@@ -9,6 +9,7 @@ import Chip from "../components/ui/Chip";
 import DropPanel from "../components/ui/DropPanel";
 import Notice from "../components/ui/Notice";
 import ToolIcon from "../components/ui/ToolIcon";
+import { ALL_KINDS } from "../lib/fileKinds";
 import { filesFor, handFiles } from "../lib/handedFiles";
 import { count, formatSize } from "../lib/pageOrder";
 import { ALL_TOOLS } from "../lib/tools";
@@ -19,11 +20,11 @@ export default function OpenFiles() {
   const [errors, setErrors] = useState<string[]>([]);
   const chosenHeading = useRef<HTMLHeadingElement>(null);
   const { getRootProps, getInputProps, open, isDragActive } = useDropzone({
-    accept: { "application/pdf": [".pdf"], "image/png": [".png"], "image/jpeg": [".jpg", ".jpeg"] },
+    accept: ALL_KINDS,
     noClick: true,
     noKeyboard: true,
     onDrop: (accepted, rejected) => {
-      setErrors(rejected.map(({ file }) => `${file.name} can't be opened here. Choose a PDF, PNG or JPG file.`));
+      setErrors(rejected.map(({ file }) => `${file.name} can't be opened here. No tool works with this kind of file yet.`));
       if (accepted.length > 0) setFiles(accepted);
     },
   });
@@ -38,7 +39,7 @@ export default function OpenFiles() {
   return (
     <section id="open" aria-label="Open a file" className="page-width scroll-mt-4">
       <div {...getRootProps()}>
-        <input {...getInputProps({ "aria-label": "Choose PDFs or images" })} />
+        <input {...getInputProps({ "aria-label": "Choose files" })} />
         {errors.length > 0 && <div className="mb-3"><Notice messages={errors} onClose={() => setErrors([])} /></div>}
         {files.length === 0 ? (
           <DropPanel active={isDragActive} className="flex flex-col gap-4 px-4 py-5 md:flex-row md:items-center md:gap-6 md:px-8 md:py-6">
@@ -46,7 +47,7 @@ export default function OpenFiles() {
               <h2 className="font-display text-[28px] font-semibold leading-tight tracking-tight">{isDragActive ? "Let go to open" : "Drop any file here"}</h2>
               <p className="mt-1 text-[17px] text-bar-soft">You see the tools that work with it.</p>
               <ul aria-label="Kinds of files" className="mt-3 flex flex-wrap gap-1.5">
-                {["PDF", "JPG", "PNG"].map((type) => <li key={type} className="flex"><Chip kind="bar">{type}</Chip></li>)}
+                {["PDF", "Pictures", "Video", "Sound", "Word", "Excel", "PowerPoint"].map((type) => <li key={type} className="flex"><Chip kind="bar">{type}</Chip></li>)}
               </ul>
             </div>
             <Button kind="bar" icon={Upload} onClick={open} className="min-h-14 px-6 text-lg">Choose a file</Button>
