@@ -8,20 +8,20 @@ html {
    Use these names, never raw colors. */
 :root {
   color-scheme: light;
-  --ui-page: #f8f9fe;
-  --ui-canvas: #eceffa;
+  --ui-page: #f8fafb;
+  --ui-canvas: #e9f0f2;
   --ui-surface: #ffffff;
   --ui-ink: #1a192e;
-  --ui-muted: #555a74;
-  --ui-line: #dfe3f2;
-  --ui-control: #7a81a1;
-  --ui-brand: #2141e6;
-  --ui-brand-strong: #1a34bd;
+  --ui-muted: #50596d;
+  --ui-line: #dae4e7;
+  --ui-control: #74839a;
+  --ui-brand: #0f5f62;
+  --ui-brand-strong: #0a4a4d;
   --ui-on-brand: #ffffff;
-  --ui-accent: #2141e6;
-  --ui-tint: #e8ecff;
-  --ui-success: #0f5f62;
-  --ui-success-tint: #d9eeec;
+  --ui-accent: #0f5f62;
+  --ui-tint: #dcf0ee;
+  --ui-success: #17693b;
+  --ui-success-tint: #ddf3e5;
   --ui-warning: #7a5200;
   --ui-warning-tint: #fdf0d3;
   --ui-danger: #a8172f;
@@ -30,9 +30,9 @@ html {
   --ui-shadow: rgb(26 25 46 / 0.1);
   --ui-tip: #1a192e;
   --ui-on-tip: #ffffff;
-  --ui-logo: #2141e6;
-  --ui-glow-a: #dbe3ff;
-  --ui-glow-b: #e9e5fb;
+  --ui-logo: #0f5f62;
+  --ui-glow-a: #cfebe8;
+  --ui-glow-b: #e6e6fa;
 }
 
 :root[data-theme="dark"] {
@@ -44,13 +44,13 @@ html {
   --ui-muted: #b3b8d4;
   --ui-line: #32334f;
   --ui-control: #8187ab;
-  --ui-brand: #4461ff;
-  --ui-brand-strong: #2f4cf0;
+  --ui-brand: #117d81;
+  --ui-brand-strong: #0e6a6e;
   --ui-on-brand: #ffffff;
-  --ui-accent: #a3b4ff;
-  --ui-tint: #282d5c;
-  --ui-success: #86d6d1;
-  --ui-success-tint: #133a3b;
+  --ui-accent: #7fd8d2;
+  --ui-tint: #143f42;
+  --ui-success: #7fd6a0;
+  --ui-success-tint: #17392a;
   --ui-warning: #ebcb6b;
   --ui-warning-tint: #40300f;
   --ui-danger: #ff9fa8;
@@ -59,9 +59,9 @@ html {
   --ui-shadow: rgb(0 0 0 / 0.4);
   --ui-tip: #f2f4ff;
   --ui-on-tip: #1a192e;
-  --ui-logo: #7f95ff;
-  --ui-glow-a: #1f2550;
-  --ui-glow-b: #251f42;
+  --ui-logo: #4fc7c1;
+  --ui-glow-a: #123a40;
+  --ui-glow-b: #231f42;
 }
 
 /* The same dark values, for people whose device is dark and who didn't choose. */
@@ -75,13 +75,13 @@ html {
     --ui-muted: #b3b8d4;
     --ui-line: #32334f;
     --ui-control: #8187ab;
-    --ui-brand: #4461ff;
-    --ui-brand-strong: #2f4cf0;
+    --ui-brand: #117d81;
+    --ui-brand-strong: #0e6a6e;
     --ui-on-brand: #ffffff;
-    --ui-accent: #a3b4ff;
-    --ui-tint: #282d5c;
-    --ui-success: #86d6d1;
-    --ui-success-tint: #133a3b;
+    --ui-accent: #7fd8d2;
+    --ui-tint: #143f42;
+    --ui-success: #7fd6a0;
+    --ui-success-tint: #17392a;
     --ui-warning: #ebcb6b;
     --ui-warning-tint: #40300f;
     --ui-danger: #ff9fa8;
@@ -90,9 +90,9 @@ html {
     --ui-shadow: rgb(0 0 0 / 0.4);
     --ui-tip: #f2f4ff;
     --ui-on-tip: #1a192e;
-    --ui-logo: #7f95ff;
-    --ui-glow-a: #1f2550;
-    --ui-glow-b: #251f42;
+    --ui-logo: #4fc7c1;
+    --ui-glow-a: #123a40;
+    --ui-glow-b: #231f42;
   }
 }
 
@@ -124,7 +124,7 @@ html {
   --color-bar-soft: #c5cae2;
   --color-bar-line: #7f86a8;
   --color-bar-chip: #34335a;
-  --color-bar-brand: #3f5cff;
+  --color-bar-brand: #117d81;
   --color-on-bar-brand: #ffffff;
   /* Large headings, from 28 px. Smaller ones use the text font. */
   --font-display: var(--font-google-sans), var(--font-inter), sans-serif;
@@ -189,7 +189,7 @@ body {
 
 /* The logo on a navy panel is the same in both themes. */
 .on-bar {
-  --ui-logo: #7f95ff;
+  --ui-logo: #4fc7c1;
 }
 
 /* Only inside the pages: the sign-in window marks focus itself. */

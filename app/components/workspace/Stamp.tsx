@@ -35,7 +35,7 @@ export default function Stamp({ text, name, center, size, bold = false, angle = 
     <div
       {...handlers} role="button" tabIndex={tabStop ? 0 : -1} aria-label={`${name} ${text}. Drag it, or use the arrow keys, to move it.`}
       // The invisible edge makes small letters easier to grab.
-      className="absolute cursor-grab touch-none outline-1 outline-offset-4 outline-dashed outline-[#2141e6] before:absolute before:-inset-3 active:cursor-grabbing"
+      className="absolute cursor-grab touch-none outline-1 outline-offset-4 outline-dashed outline-[#0f5f62] before:absolute before:-inset-3 active:cursor-grabbing"
       style={place}
     >
       <span className="block whitespace-pre" style={{ opacity }}>{text}</span>

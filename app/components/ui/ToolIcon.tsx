@@ -14,7 +14,7 @@ const MATERIALS: Record<ToolMaterial, React.ReactNode> = {
 
 const ACTION = { x: 18.5, y: 18.5, width: 24.48, height: 24.48, overflow: "visible" };
 
-/** The material in the text color, and what the tool does to it in blue, with a clear gap between them. */
+/** The material in the text color, and what the tool does to it in teal, with a clear gap between them. */
 export default function ToolIcon({ icon: Action, material = "page", size = 32 }: { icon: LucideIcon; material?: ToolMaterial; size?: number }) {
   const gap = useId();
   return (
