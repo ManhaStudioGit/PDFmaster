@@ -4,13 +4,13 @@ import { SignInButton, SignUpButton, UserButton, useAuth } from "@clerk/nextjs";
 import { ChevronDown, Menu, Moon, Search, Sun } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import Button, { IconButton, buttonClass } from "../components/ui/Button";
-import Dialog from "../components/ui/Dialog";
-import Logo from "../components/ui/Logo";
-import ToolIcon from "../components/ui/ToolIcon";
-import ToolFinder from "../components/workspace/ToolFinder";
-import { TOOL_GROUPS } from "../lib/tools";
-import { useTheme } from "../lib/useTheme";
+import Button, { IconButton, buttonClass } from "../ui/Button";
+import Dialog from "../ui/Dialog";
+import Logo from "../ui/Logo";
+import ToolIcon from "../ui/ToolIcon";
+import ToolFinder from "../workspace/ToolFinder";
+import { TOOL_GROUPS } from "../../lib/tools";
+import { useTheme } from "../../lib/useTheme";
 
 const onDark = "text-white hover:bg-white/10";
 const barLink = `flex min-h-11 items-center rounded-[10px] px-3 font-medium ${onDark}`;
@@ -64,7 +64,7 @@ function ToolMenus() {
   );
 }
 
-export default function HomeHeader() {
+export default function SiteHeader() {
   const { isSignedIn } = useAuth();
   const { theme, toggle } = useTheme();
   const [finderOpen, setFinderOpen] = useState(false);

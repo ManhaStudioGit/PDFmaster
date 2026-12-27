@@ -1,6 +1,6 @@
 import Link from "next/link";
-import Logo from "../components/ui/Logo";
-import { TOOL_GROUPS } from "../lib/tools";
+import Logo from "../ui/Logo";
+import { TOOL_GROUPS } from "../../lib/tools";
 
 const ABOUT = [
   { name: "Privacy", href: "/privacy" },
@@ -8,7 +8,7 @@ const ABOUT = [
   { name: "Contact", href: "/contact" },
 ];
 
-export default function HomeFooter() {
+export default function SiteFooter() {
   const columns = [
     ...TOOL_GROUPS.map(({ title, tools }) => ({ title, links: tools })),
     { title: "About", links: ABOUT },

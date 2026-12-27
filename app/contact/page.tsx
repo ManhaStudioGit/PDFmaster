@@ -1,74 +1,41 @@
-"use client";
+import { Mail, MessageCircle, type LucideIcon } from "lucide-react";
+import type { Metadata } from "next";
+import SitePage from "../components/site/SitePage";
+import { buttonClass } from "../components/ui/Button";
 
-import { Mail, MessageCircle, Briefcase, Send } from "lucide-react";
-import Link from "next/link";
+export const metadata: Metadata = { title: "Contact" };
+
+const EMAIL = "smartdesigner007@gmail.com";
+const WHATSAPP = "8801682651827"; // Without the + for the link
+
+function Way({ icon: Icon, title, text, children }: { icon: LucideIcon; title: string; text: string; children: React.ReactNode }) {
+  return (
+    <section className="flex flex-col items-start rounded-2xl border border-line bg-surface p-5 lg:p-7">
+      <span className="grid size-[52px] place-items-center rounded-[14px] bg-tint text-brand"><Icon aria-hidden className="size-[26px]" /></span>
+      <h2 className="mt-5 font-heading text-[22px] font-bold tracking-tight">{title}</h2>
+      <p className="mb-6 mt-1.5 flex-1 text-base text-muted">{text}</p>
+      {children}
+    </section>
+  );
+}
 
 export default function Contact() {
-  const email = "smartdesigner007@gmail.com";
-  const whatsapp = "8801682651827"; // Format without + for the link
-
   return (
-    <div className="max-w-3xl mx-auto p-6 space-y-8">
-      <div className="text-center space-y-4">
-        <h1 className="text-3xl font-bold text-gray-800">Get in Touch</h1>
-        <p className="text-gray-500">
-          Have a question, found a bug, or want to discuss a business partnership? 
-          I&apos;d love to hear from you.
+    <SitePage title="Get in touch" intro="Have a question, found a bug, or want to discuss a business partnership? I'd love to hear from you.">
+      <div className="grid gap-4 md:grid-cols-2 lg:gap-6">
+        <Way icon={Mail} title="Email support" text="Best for business inquiries, sponsorships, and detailed bug reports.">
+          <a href={`mailto:${EMAIL}?subject=PDFMaster%20Inquiry`} className={buttonClass("primary", "max-sm:w-full")}>Send email</a>
+        </Way>
+        <Way icon={MessageCircle} title="Quick chat" text="Need a quick answer? Message me directly on WhatsApp.">
+          <a href={`https://wa.me/${WHATSAPP}`} target="_blank" rel="noopener noreferrer" className={buttonClass("secondary", "max-sm:w-full")}>Chat on WhatsApp</a>
+        </Way>
+      </div>
+      <section className="mt-10 border-t border-line pt-7 lg:mt-14">
+        <h2 className="font-heading text-[22px] font-bold tracking-tight">Business and sponsorships</h2>
+        <p className="mt-2 max-w-[65ch] text-base text-muted">
+          PDFMaster is a free tool. If you are interested in sponsoring this project, placing ads, or partnering with us, please email us directly with the subject line <strong className="font-semibold text-ink">&quot;Partnership Inquiry&quot;</strong>.
         </p>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {/* Email Card */}
-        <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm space-y-4 hover:shadow-md transition-shadow">
-          <div className="bg-indigo-100 p-3 rounded-full w-fit">
-            <Mail className="w-6 h-6 text-indigo-600" />
-          </div>
-          <h2 className="text-xl font-bold text-gray-800">Email Support</h2>
-          <p className="text-sm text-gray-500">
-            Best for business inquiries, sponsorships, and detailed bug reports.
-          </p>
-          <a 
-            href={`mailto:${email}?subject=PDFMaster Inquiry`}
-            className="flex items-center justify-center space-x-2 w-full bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-2 px-4 rounded-lg transition-colors"
-          >
-            <Send className="w-4 h-4" />
-            <span>Send Email</span>
-          </a>
-        </div>
-
-        {/* WhatsApp Card */}
-        <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm space-y-4 hover:shadow-md transition-shadow">
-          <div className="bg-green-100 p-3 rounded-full w-fit">
-            <MessageCircle className="w-6 h-6 text-green-600" />
-          </div>
-          <h2 className="text-xl font-bold text-gray-800">Quick Chat</h2>
-          <p className="text-sm text-gray-500">
-            Need a quick answer? Message me directly on WhatsApp.
-          </p>
-          <a 
-            href={`https://wa.me/${whatsapp}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex items-center justify-center space-x-2 w-full bg-green-600 hover:bg-green-700 text-white font-medium py-2 px-4 rounded-lg transition-colors"
-          >
-            <MessageCircle className="w-4 h-4" />
-            <span>Chat on WhatsApp</span>
-          </a>
-        </div>
-      </div>
-
-      {/* Business Section */}
-      <div className="bg-slate-50 p-6 rounded-2xl border border-slate-200 space-y-4">
-        <div className="flex items-center space-x-2 text-slate-800">
-          <Briefcase className="w-5 h-5" />
-          <h3 className="text-lg font-bold">Business & Sponsorships</h3>
-        </div>
-        <p className="text-sm text-slate-600">
-          PDFMaster is a free tool. If you are interested in 
-          sponsoring this project, placing ads, or partnering with us, please 
-          email us directly with the subject line <strong>&quot;Partnership Inquiry&quot;</strong>.
-        </p>
-      </div>
-    </div>
+      </section>
+    </SitePage>
   );
 }

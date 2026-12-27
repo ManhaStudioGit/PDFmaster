@@ -1,7 +1,7 @@
 import { Download, FilePenLine, FolderOpen } from "lucide-react";
 import Image, { type StaticImageData } from "next/image";
-import HomeFooter from "./home/HomeFooter";
-import HomeHeader from "./home/HomeHeader";
+import SiteFooter from "./components/site/SiteFooter";
+import SiteHeader from "./components/site/SiteHeader";
 import OpenFiles from "./home/OpenFiles";
 import ToolList from "./home/ToolList";
 import costs from "./home/costs.webp";
@@ -25,10 +25,10 @@ const STEPS = [
 
 export default function Home() {
   return (
-    <div className="ui bg-page text-[15px] leading-normal text-ink">
+    <>
       <div className="on-bar overflow-x-clip bg-bar-ink text-white">
         <div className="mx-auto max-w-[1296px] px-4 lg:px-6">
-          <HomeHeader />
+          <SiteHeader />
           <div className="relative h-[500px] pt-6 lg:h-[484px] lg:pt-12">
             <h1 className="max-w-[640px] text-balance font-heading text-[38px] font-extrabold leading-[1.03] tracking-[-0.035em] lg:text-[60px]">
               Work on your PDF without uploading it
@@ -72,7 +72,7 @@ export default function Home() {
           </p>
         </div>
       </section>
-      <HomeFooter />
-    </div>
+      <SiteFooter />
+    </>
   );
 }

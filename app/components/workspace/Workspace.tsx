@@ -28,7 +28,7 @@ export function Workspace({ tool, children, barButtons, compact }: {
   barButtons?: React.ReactNode;
 }) {
   return (
-    <div className="ui relative flex h-screen flex-col overflow-hidden bg-page text-[15px] leading-normal text-ink supports-[height:100dvh]:h-dvh">
+    <div className="relative flex h-screen flex-col overflow-hidden bg-page supports-[height:100dvh]:h-dvh">
       <WorkspaceBar tool={tool} compact={compact}>{barButtons}</WorkspaceBar>
       {children}
     </div>

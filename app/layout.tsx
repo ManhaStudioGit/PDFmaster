@@ -2,11 +2,9 @@ import type { Metadata } from "next";
 import { Inter, Schibsted_Grotesk } from "next/font/google";
 import "./globals.css";
 import { ClerkProvider } from "@clerk/nextjs";
-import Header from "./components/Header";
-import Footer from "./Footer";
 import { UsageProvider } from "./components/UsageProvider";
 import InlineScript from "./components/InlineScript";
-import SiteOnly from "./components/SiteOnly";
+import { SIGN_IN_STYLE } from "./lib/signInStyle";
 import { THEME_SCRIPT } from "./lib/themeScript";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
@@ -36,23 +34,12 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <ClerkProvider>
+    <ClerkProvider appearance={SIGN_IN_STYLE}>
       <UsageProvider>
         <html lang="en" className={`${inter.variable} ${schibsted.variable}`} suppressHydrationWarning>
-          <body 
-            className={`${inter.className} bg-gray-50 text-slate-900 min-h-screen flex flex-col`} 
-            suppressHydrationWarning
-          >
+          <body className={`${inter.className} bg-page text-[15px] leading-normal text-ink`} suppressHydrationWarning>
             <InlineScript html={THEME_SCRIPT} />
-            <SiteOnly>
-              <Header />
-            </SiteOnly>
-            <main className="flex-grow w-full">
-              {children}
-            </main>
-            <SiteOnly>
-              <Footer />
-            </SiteOnly>
+            <main>{children}</main>
           </body>
         </html>
       </UsageProvider>

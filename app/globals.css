@@ -1,52 +1,12 @@
 @import "tailwindcss";
 
-/* Base body styling */
-body {
-  background-color: #f9fafb;
-  color: #0f172a;
-}
-
 html {
   scroll-behavior: smooth;
 }
 
-/* Full-width utilities */
-.container-full {
-  width: 100%;
-  padding-left: 1rem;
-  padding-right: 1rem;
-}
-
-@media (min-width: 640px) {
-  .container-full {
-    padding-left: 1.5rem;
-    padding-right: 1.5rem;
-  }
-}
-
-@media (min-width: 1024px) {
-  .container-full {
-    padding-left: 2rem;
-    padding-right: 2rem;
-  }
-}
-
-/* Responsive text */
-.text-responsive {
-  font-size: clamp(1rem, 2vw, 1.5rem);
-}
-
-/* Better mobile touch targets */
-@media (max-width: 768px) {
-  /* The new design sets its own touch sizes. */
-  :is(button, a):not(.ui *) {
-    min-height: 44px;
-  }
-}
-
 /* ---------- Design system ----------
-   Tools that use the new design sit inside `.ui`. Use these names, never raw colors. */
-.ui {
+   Use these names, never raw colors. */
+:root {
   color-scheme: light;
   --ui-page: #f6f8f7;
   --ui-canvas: #e6ebea;
@@ -70,7 +30,7 @@ html {
   --ui-shadow: rgba(12,32,35,.16);
 }
 
-:root[data-theme="dark"] .ui {
+:root[data-theme="dark"] {
   color-scheme: dark;
   --ui-page: #0c1a1d;
   --ui-canvas: #071214;
@@ -96,7 +56,7 @@ html {
 
 /* The same dark values, for people whose device is dark and who didn't choose. */
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme]) .ui {
+  :root:not([data-theme]) {
     color-scheme: dark;
     --ui-page: #0c1a1d;
     --ui-canvas: #071214;
@@ -153,22 +113,27 @@ html {
   --shadow-float: 0 12px 30px var(--ui-shadow);
 }
 
-.ui :focus-visible {
+/* Only inside the pages: the sign-in window marks focus itself. */
+main :focus-visible {
   outline: 3px solid var(--ui-brand);
   outline-offset: 2px;
 }
 
-.ui .on-bar :focus-visible {
+main .on-bar :focus-visible {
   outline-color: #ffffff;
 }
 
-.ui dialog::backdrop {
+dialog::backdrop {
   background: rgb(6 20 22 / 0.55);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ui *,
-  .ui ::before {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  ::before {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }

@@ -53,9 +53,6 @@ export const TOOL_GROUPS: { title: string; description: string; tools: Tool[] }[
 
 export const ALL_TOOLS = TOOL_GROUPS.flatMap((group) => group.tools);
 
-/** Pages on the new design, which bring their own header. */
-export const NEW_DESIGN_PATHS = ["/", ...ALL_TOOLS.map((tool) => tool.href)];
-
 /** Groups with only the tools that match every typed word. */
 export function searchTools(query: string) {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
