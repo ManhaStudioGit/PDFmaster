@@ -84,17 +84,24 @@ export async function copyPagesCleanly(target: PDFDocument, source: PDFDocument,
   return target.copyPages(source, indices);
 }
 
-export async function mergePdfs(
+/** Points at one page of one of the files being combined. */
+export type PageRef = { file: number; index: number };
+
+/** Builds one file from pages of several files, in the given order. Each page may be used once. */
+export async function combinePages(
   files: (() => Promise<PDFDocument>)[],
+  order: PageRef[],
   onProgress?: (done: number) => void,
 ) {
   const merged = await PDFDocument.create();
-  for (let i = 0; i < files.length; i++) {
-    const source = await files[i]();
-    const pages = await merged.copyPages(source, source.getPageIndices());
-    pages.forEach((page) => merged.addPage(page));
-    onProgress?.(i + 1);
+  const copied: Map<number, PDFPage>[] = [];
+  for (let file = 0; file < files.length; file++) {
+    const indices = order.filter((ref) => ref.file === file).map((ref) => ref.index);
+    const pages = indices.length ? await copyPagesCleanly(merged, await files[file](), indices) : [];
+    copied.push(new Map(indices.map((index, position) => [index, pages[position]])));
+    onProgress?.(file + 1);
   }
+  order.forEach(({ file, index }) => merged.addPage(copied[file].get(index)!));
   return merged.save();
 }
 

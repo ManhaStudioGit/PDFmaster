@@ -67,6 +67,13 @@ export async function renderPage(pdf: PDFDocumentProxy, pageNumber: number, scal
   return { width: viewport.width / scale, height: viewport.height / scale, canvas };
 }
 
+/** Renders a page as a small picture, whatever its real size is. */
+export async function renderThumbnail(pdf: PDFDocumentProxy, pageNumber: number, longSide = 400): Promise<PagePreview> {
+  const { width, height } = (await pdf.getPage(pageNumber)).getViewport({ scale: 1 });
+  const page = await renderPage(pdf, pageNumber, longSide / Math.max(width, height));
+  return { width, height, url: page.canvas.toDataURL("image/jpeg", 0.75) };
+}
+
 export type PagePreview = { width: number; height: number; url: string };
 export type Progress = { current: number; total: number };
 

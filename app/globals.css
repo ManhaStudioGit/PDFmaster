@@ -38,7 +38,135 @@ html {
 
 /* Better mobile touch targets */
 @media (max-width: 768px) {
-  button, a {
+  /* The new design sets its own touch sizes. */
+  :is(button, a):not(.ui *) {
     min-height: 44px;
+  }
+}
+
+/* ---------- Design system ----------
+   Tools that use the new design sit inside `.ui`. Use these names, never raw colors. */
+.ui {
+  color-scheme: light;
+  --ui-page: #f6f8f7;
+  --ui-canvas: #e6ebea;
+  --ui-surface: #ffffff;
+  --ui-ink: #0c2023;
+  --ui-muted: #4d6064;
+  --ui-line: #d3dcda;
+  --ui-control: #74868a;
+  --ui-brand: #0c6266;
+  --ui-brand-strong: #084a4d;
+  --ui-on-brand: #ffffff;
+  --ui-tint: #d8eeeb;
+  --ui-mark: #b8400f;
+  --ui-success: #17693b;
+  --ui-success-tint: #ddf3e5;
+  --ui-warning: #875200;
+  --ui-warning-tint: #fcefd3;
+  --ui-danger: #b3261e;
+  --ui-danger-tint: #fbe5e3;
+  --ui-bar: #0c2023;
+  --ui-shadow: rgba(12,32,35,.16);
+}
+
+:root[data-theme="dark"] .ui {
+  color-scheme: dark;
+  --ui-page: #0c1a1d;
+  --ui-canvas: #071214;
+  --ui-surface: #122427;
+  --ui-ink: #e7efee;
+  --ui-muted: #a0b2b4;
+  --ui-line: #26393d;
+  --ui-control: #71878b;
+  --ui-brand: #62d2c8;
+  --ui-brand-strong: #8be0d8;
+  --ui-on-brand: #06201f;
+  --ui-tint: #143a3c;
+  --ui-mark: #ff9b73;
+  --ui-success: #7fd6a0;
+  --ui-success-tint: #133222;
+  --ui-warning: #f2c06b;
+  --ui-warning-tint: #36270c;
+  --ui-danger: #ff9f97;
+  --ui-danger-tint: #3e1a17;
+  --ui-bar: #1c3338;
+  --ui-shadow: rgba(0,0,0,.5);
+}
+
+/* The same dark values, for people whose device is dark and who didn't choose. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .ui {
+    color-scheme: dark;
+    --ui-page: #0c1a1d;
+    --ui-canvas: #071214;
+    --ui-surface: #122427;
+    --ui-ink: #e7efee;
+    --ui-muted: #a0b2b4;
+    --ui-line: #26393d;
+    --ui-control: #71878b;
+    --ui-brand: #62d2c8;
+    --ui-brand-strong: #8be0d8;
+    --ui-on-brand: #06201f;
+    --ui-tint: #143a3c;
+    --ui-mark: #ff9b73;
+    --ui-success: #7fd6a0;
+    --ui-success-tint: #133222;
+    --ui-warning: #f2c06b;
+    --ui-warning-tint: #36270c;
+    --ui-danger: #ff9f97;
+    --ui-danger-tint: #3e1a17;
+    --ui-bar: #1c3338;
+    --ui-shadow: rgba(0,0,0,.5);
+  }
+}
+
+@theme inline {
+  --color-page: var(--ui-page);
+  --color-canvas: var(--ui-canvas);
+  --color-surface: var(--ui-surface);
+  --color-ink: var(--ui-ink);
+  --color-muted: var(--ui-muted);
+  --color-line: var(--ui-line);
+  --color-control: var(--ui-control);
+  --color-brand: var(--ui-brand);
+  --color-brand-strong: var(--ui-brand-strong);
+  --color-on-brand: var(--ui-on-brand);
+  --color-tint: var(--ui-tint);
+  --color-mark: var(--ui-mark);
+  --color-success: var(--ui-success);
+  --color-success-tint: var(--ui-success-tint);
+  --color-warning: var(--ui-warning);
+  --color-warning-tint: var(--ui-warning-tint);
+  --color-danger: var(--ui-danger);
+  --color-danger-tint: var(--ui-danger-tint);
+  --color-bar: var(--ui-bar);
+  --color-bar-muted: #a9bcbe;
+  --color-bar-line: #6f878a;
+  --color-bar-brand: #62d2c8;
+  --color-on-bar-brand: #06201f;
+  --font-heading: var(--font-schibsted), var(--font-inter), sans-serif;
+  --shadow-card: 0 1px 3px var(--ui-shadow), 0 6px 16px var(--ui-shadow);
+  --shadow-float: 0 12px 30px var(--ui-shadow);
+}
+
+.ui :focus-visible {
+  outline: 3px solid var(--ui-brand);
+  outline-offset: 2px;
+}
+
+.ui .on-bar :focus-visible {
+  outline-color: #ffffff;
+}
+
+.ui dialog::backdrop {
+  background: rgb(6 20 22 / 0.55);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui *,
+  .ui ::before {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
   }
 }

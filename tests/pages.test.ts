@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { PDFDocument, PDFName, degrees } from "pdf-lib";
-import { extractPages, mergePdfs, rotatePages } from "../app/lib/pdf/pages.ts";
+import { combinePages, extractPages, rotatePages } from "../app/lib/pdf/pages.ts";
 import { PNG, everythingIn, hex, linkTo, makePdf, readText, reload, textOf } from "./helpers.ts";
 
 test("split keeps the chosen pages in the chosen order", async () => {
@@ -48,10 +48,33 @@ test("a picture that is only on a removed page is not kept", async () => {
   assert.equal(images.length, 1);
 });
 
+const everyPage = (counts: number[]) =>
+  counts.flatMap((count, file) => Array.from({ length: count }, (_, index) => ({ file, index })));
+
 test("merge keeps every page in order", async () => {
   const files = [await makePdf({ pages: 2 }), await makePdf({ pages: 1 })];
-  const saved = await mergePdfs(files.map((file) => () => reload(file)));
+  const saved = await combinePages(files.map((file) => () => reload(file)), everyPage([2, 1]));
   assert.deepEqual(textOf(await readText(saved)), ["Page 1 SECRET1", "Page 2 SECRET2", "Page 1 SECRET1"]);
+});
+
+test("merge can mix pages of different files", async () => {
+  const files = [await makePdf({ pages: 3 }), await makePdf({ pages: 2, size: [300, 300] })];
+  const saved = await combinePages(files.map((file) => () => reload(file)), [
+    { file: 0, index: 2 }, { file: 1, index: 1 }, { file: 0, index: 0 },
+  ]);
+  const doc = await PDFDocument.load(saved);
+  assert.deepEqual(doc.getPages().map((page) => page.getWidth()), [600, 300, 600]);
+  assert.equal(textOf(await readText(saved))[0], "Page 3 SECRET3");
+});
+
+test("a page left out of a merge is not hidden in the file", async () => {
+  const doc = await makePdf();
+  linkTo(doc, 0, 1);
+  const other = await makePdf({ pages: 1 });
+  const saved = await combinePages([() => reload(doc), () => reload(other)], [
+    { file: 0, index: 0 }, { file: 0, index: 2 }, { file: 1, index: 0 },
+  ]);
+  assert.ok(!(await everythingIn(saved)).includes(hex("SECRET2")));
 });
 
 test("rotate adds to the rotation a page already has", async () => {

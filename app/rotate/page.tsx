@@ -1,258 +1,244 @@
 "use client";
 
-import { useState, useCallback } from "react";
-import { useDropzone } from "react-dropzone";
-import { Upload, Download, Loader2, RotateCw, RotateCcw, RefreshCw } from "lucide-react";
-import ErrorNotice from "../components/ErrorNotice";
-import { loadForSaving, pdfBlob } from "../lib/browser";
-import { NOT_A_PDF, SAVE_FAILED, describeError } from "../lib/pdfErrors";
-import { renderPreviews } from "../lib/pdfjs";
+import { LoaderCircle, RefreshCw, RotateCcw, RotateCw, Undo2 } from "lucide-react";
+import { useState } from "react";
+import Button, { IconButton } from "../components/ui/Button";
+import FileNameField from "../components/ui/FileNameField";
+import Notice from "../components/ui/Notice";
+import FinishedView from "../components/workspace/FinishedView";
+import { PagePicture } from "../components/workspace/PageFrame";
+import PageGrid from "../components/workspace/PageGrid";
+import PageView from "../components/workspace/PageView";
+import UploadArea from "../components/workspace/UploadArea";
+import {
+  ActionBar, CanvasBar, FloatingTools, HistoryButtons, PanelTitle, WorkArea, Workspace, mainAction, secondAction,
+} from "../components/workspace/Workspace";
+import Zoom, { FULL_SIZE } from "../components/workspace/Zoom";
+import { loadForSaving } from "../lib/browser";
+import { count, pdfFileName, withoutExtension } from "../lib/pageOrder";
 import { rotatePages } from "../lib/pdf/pages.ts";
-import { useDownload } from "../lib/useDownload";
+import type { PagePreview } from "../lib/pdfjs";
+import { findTool } from "../lib/tools";
+import { useHistory } from "../lib/useHistory";
+import { pageId, usePdfSources } from "../lib/usePdfSources";
+import { useSavedFile } from "../lib/useSavedFile";
+import { useSelection } from "../lib/useSelection";
+import { useSize } from "../lib/useSize";
 
-type PageItem = {
-  id: number;
-  thumbnail: string | null;
-  rotation: number; // Added to the rotation the page already has: 0, 90, 180, or 270
-};
+const TOOL = findTool("/rotate");
+const TURN_NAMES: Record<number, string> = { 90: "90° right", 180: "Half turn", 270: "90° left" };
+const TURNS = [
+  { label: "Left", degrees: 270, icon: RotateCcw },
+  { label: "Right", degrees: 90, icon: RotateCw },
+  { label: "Half turn", degrees: 180, icon: RefreshCw },
+];
 
-export default function RotatePDF() {
-  const [file, setFile] = useState<File | null>(null);
-  const [pages, setPages] = useState<PageItem[]>([]);
-  const [thumbProgress, setThumbProgress] = useState({ current: 0, total: 0 });
-  const [isProcessing, setIsProcessing] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [downloadUrl, setDownload] = useDownload();
+export default function RotatePage() {
+  const { sources, previews, opening, errors, setErrors, add, reset } = usePdfSources();
+  /** How far each page is turned clockwise, in degrees. */
+  const history = useHistory<number[]>([]);
+  const turns = history.value;
+  const saved = useSavedFile(setErrors);
+  const [name, setName] = useState("");
+  const [zoom, setZoom] = useState<number | null>(null);
+  const [stageRef, stage] = useSize<HTMLDivElement>();
+  const source = sources[0];
+  const pages = source ? turns.map((turn, index) => ({ id: pageId(source.id, index), index, turn })) : [];
+  const { selected, toggle, select } = useSelection(pages.map((page) => page.id));
 
-  const reset = useCallback(() => {
-    setFile(null);
-    setPages([]);
-    setThumbProgress({ current: 0, total: 0 });
-    setDownload(null);
-  }, [setDownload]);
+  const openFile = async (files: File[], notPdfs: File[]) => {
+    const [added] = await add(files, notPdfs);
+    if (!added) return;
+    history.reset(new Array(added.pageCount).fill(0));
+    setName(`${withoutExtension(added.file.name)}-rotated`);
+    setZoom(null);
+  };
 
-  const onDrop = useCallback(async (acceptedFiles: File[]) => {
-    if (acceptedFiles.length === 0) return;
-    const pdfFile = acceptedFiles[0];
+  const startOver = () => {
     reset();
-    setError(null);
-    setFile(pdfFile);
-    try {
-      const previews = await renderPreviews(pdfFile, {
-        scale: 0.3, jpegQuality: 0.6, forEditing: true, onProgress: setThumbProgress,
-      });
-      setPages(previews.map((preview, index) => ({ id: index + 1, thumbnail: preview.url, rotation: 0 })));
-    } catch (err) {
-      reset();
-      setError(describeError(err, "This PDF couldn't be opened. Try another copy of the file."));
-    }
-  }, [reset]);
-
-  const { getRootProps, getInputProps, isDragActive } = useDropzone({
-    onDrop,
-    onDropRejected: () => setError(NOT_A_PDF),
-    accept: { "application/pdf": [".pdf"] },
-    maxFiles: 1,
-  });
-
-  // Any change makes the finished file out of date, so it is cleared
-  const changePages = (update: (pages: PageItem[]) => PageItem[]) => {
-    setPages(update);
-    setDownload(null);
+    history.reset([]);
+    select([]);
+    saved.clear();
   };
 
-  // Rotate a single page
-  const rotatePage = (id: number, direction: "left" | "right") => {
-    changePages((prev) =>
-      prev.map((p) => {
-        if (p.id !== id) return p;
-        const change = direction === "right" ? 90 : -90;
-        let newRotation = p.rotation + change;
-        // Keep rotation between 0 and 360
-        if (newRotation < 0) newRotation = 270;
-        if (newRotation >= 360) newRotation = 0;
-        return { ...p, rotation: newRotation };
-      })
+  // The pages are set just after the file is opened.
+  if (!source || pages.length === 0) {
+    return (
+      <Workspace tool={TOOL}>
+        <UploadArea
+          title="Drop a PDF to rotate" description="Turn one page, a few, or the whole file."
+          opening={opening} errors={errors} onFiles={openFile} onCancel={startOver}
+        />
+      </Workspace>
     );
-  };
+  }
 
-  // Global controls
-  const rotateAll = (direction: "left" | "right") => {
-    changePages((prev) =>
-      prev.map((p) => {
-        const change = direction === "right" ? 90 : -90;
-        let newRotation = p.rotation + change;
-        if (newRotation < 0) newRotation = 270;
-        if (newRotation >= 360) newRotation = 0;
-        return { ...p, rotation: newRotation };
-      })
+  const fileName = pdfFileName(name, "rotated-document");
+  if (saved.url) {
+    return (
+      <Workspace tool={TOOL}>
+        <FinishedView
+          url={saved.url} fileName={fileName} size={saved.size} pageCount={pages.length}
+          pages={pages.slice(0, 3).map((page) => ({ preview: previews[page.id], rotation: page.turn }))}
+          onBack={saved.clear} onNewFile={startOver}
+        />
+      </Workspace>
     );
+  }
+
+  const chosen = selected.length ? pages.filter((page) => selected.includes(page.id)) : pages;
+  const turned = pages.filter((page) => page.turn);
+  const selectWhere = (rule: (page: (typeof pages)[number]) => boolean) => select(pages.filter(rule).map((page) => page.id));
+  const isSideways = (preview: PagePreview | undefined, turn: number) =>
+    preview !== undefined && preview.width !== preview.height && (preview.width > preview.height) !== (turn % 180 !== 0);
+
+  const change = (targets: typeof pages, next: (turn: number) => number) => {
+    const indices = new Set(targets.map((page) => page.index));
+    history.change((prev) => {
+      const after = prev.map((turn, index) => (indices.has(index) ? next(turn) : turn));
+      return after.some((turn, index) => turn !== prev[index]) ? after : prev;
+    });
+  };
+  const turnBy = (degrees: number) => change(chosen, (turn) => (turn + degrees) % 360);
+  const target = selected.length ? count(selected.length, "page") : "all pages";
+  const allSelected = selected.length === pages.length;
+
+  // One page fills the view. Several sit two in a row.
+  const columns = chosen.length === 1 ? 1 : 2;
+  const fitBox = { width: (stage.width - 64 - (columns - 1) * 48) / columns, height: stage.height - (columns === 1 ? 160 : 200) };
+  const fitScale = (page: (typeof pages)[number]) => {
+    const preview = previews[page.id];
+    if (!preview || !stage.width) return 0;
+    const [width, height] = page.turn % 180 ? [preview.height, preview.width] : [preview.width, preview.height];
+    return Math.max(0.1, Math.min(fitBox.width / width, fitBox.height / height));
   };
 
-  const resetAll = () => {
-    changePages((prev) => prev.map((p) => ({ ...p, rotation: 0 })));
-  };
-
-  // Save the rotated PDF
-  const handleSave = async () => {
-    if (!file) return;
-    setIsProcessing(true);
-    setError(null);
-    setDownload(null);
-    try {
-      const source = await loadForSaving(file);
-      setDownload(pdfBlob(await rotatePages(source, pages.map((p) => p.rotation))));
-    } catch (err) {
-      setError(describeError(err, SAVE_FAILED));
-    } finally {
-      setIsProcessing(false);
-    }
-  };
-
-  const hasChanges = pages.some((p) => p.rotation !== 0);
+  const settings = (
+    <>
+      <div>
+        <PanelTitle>Select pages</PanelTitle>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <Button className="px-3.5" onClick={() => selectWhere(() => true)}>All</Button>
+          <Button className="px-3.5" onClick={() => selectWhere((page) => page.index % 2 === 0)}>Odd</Button>
+          <Button className="px-3.5" onClick={() => selectWhere((page) => page.index % 2 === 1)}>Even</Button>
+          <Button
+            className="px-3.5" disabled={!pages.some((page) => isSideways(previews[page.id], page.turn))}
+            onClick={() => selectWhere((page) => isSideways(previews[page.id], page.turn))}
+          >
+            Sideways
+          </Button>
+        </div>
+      </div>
+      <div className="border-t border-line pt-5">
+        <div className="flex min-h-11 items-center justify-between gap-2">
+          <PanelTitle>Turned so far</PanelTitle>
+          {turned.length > 1 && <Button kind="quiet" className="px-3" onClick={() => change(pages, () => 0)}>Put all back</Button>}
+        </div>
+        {turned.length === 0
+          ? <p className="text-sm text-muted">Nothing yet.</p>
+          : (
+            <ul className="mt-2 max-h-72 divide-y divide-line overflow-y-auto border-y border-line">
+              {turned.map((page) => (
+                <li key={page.id} className="flex items-center gap-2.5 py-0.5 pl-3">
+                  <span className="font-semibold">Page {page.index + 1}</span>
+                  <span className="flex-1 text-sm text-muted">{TURN_NAMES[page.turn]}</span>
+                  <IconButton label={`Put page ${page.index + 1} back`} icon={Undo2} onClick={() => change([page], () => 0)} />
+                </li>
+              ))}
+            </ul>
+          )}
+      </div>
+      <FileNameField value={name} onChange={setName} />
+      <p className="text-sm text-muted">Turning a page does not lower its quality.</p>
+      <Button onClick={startOver} className="self-start lg:hidden">Use another file</Button>
+    </>
+  );
 
   return (
-    <div className="max-w-5xl mx-auto p-6 space-y-6">
-      <h1 className="text-3xl font-bold text-center text-gray-800">Rotate PDF</h1>
-      <p className="text-center text-gray-500">
-        Rotate specific pages or your entire PDF permanently.
-      </p>
-      <ErrorNotice message={error} />
-
-      {/* Dropzone */}
-      {!file && (
-        <div
-          {...getRootProps()}
-          className={`border-2 border-dashed rounded-xl p-10 text-center cursor-pointer transition-colors ${
-            isDragActive ? "border-blue-500 bg-blue-50" : "border-gray-300 hover:border-blue-400"
-          }`}
-        >
-          <input {...getInputProps()} />
-          <Upload className="w-10 h-10 mx-auto text-gray-400 mb-2" />
-          <p className="text-base font-medium text-gray-700">
-            {isDragActive ? "Drop PDF here..." : "Drag & drop a PDF here, or click to select"}
-          </p>
-        </div>
+    <WorkArea
+      tool={TOOL} history={history} settings={settings} saving={saved.saving}
+      actions={(
+        <ActionBar name={source.file.name} detail={turned.length ? `${turned.length} of ${count(pages.length, "page")} turned` : "No pages turned yet"}>
+          <Button kind="bar-quiet" onClick={startOver} disabled={saved.saving} className={secondAction}>Use another file</Button>
+          <Button
+            kind="bar" icon={saved.saving ? undefined : RotateCw} disabled={turned.length === 0 || saved.saving} className={mainAction}
+            onClick={() => saved.save(async () => rotatePages(await loadForSaving(source.file), turns))}
+          >
+            {saved.saving ? <><LoaderCircle aria-hidden className="size-5 animate-spin" />Saving</> : "Save rotated PDF"}
+          </Button>
+        </ActionBar>
       )}
-
-      {/* Thumbnail Generation Progress */}
-      {thumbProgress.total > 0 && pages.length < thumbProgress.total && (
-        <div className="text-center space-y-2">
-          <p className="text-sm text-gray-600">Loading pages... {thumbProgress.current} / {thumbProgress.total}</p>
-          <div className="w-full bg-gray-200 rounded-full h-2 overflow-hidden max-w-md mx-auto">
-            <div className="bg-blue-500 h-2 rounded-full transition-all" style={{ width: `${(thumbProgress.current / thumbProgress.total) * 100}%` }} />
-          </div>
+    >
+      <section aria-label="Pages" className="flex min-w-0 flex-1 flex-col lg:w-[276px] lg:flex-none lg:border-r lg:border-line lg:bg-surface">
+        <div className="flex min-h-16 flex-none items-center border-b border-line bg-surface px-4 lg:border-0">
+          <h2 className="flex-1 font-heading text-[17px] font-bold tracking-tight">
+            {selected.length ? `${count(selected.length, "page")} selected` : "Pages"}
+          </h2>
+          <Button kind="quiet" className="px-3" onClick={() => selectWhere(() => !allSelected)}>{allSelected ? "Select none" : "Select all"}</Button>
         </div>
-      )}
-
-      {/* Controls Toolbar */}
-      {pages.length > 0 && (
-        <div className="flex flex-wrap justify-between items-center bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
-          <p className="text-sm font-medium text-gray-700">
-            {pages.length} pages loaded
-          </p>
-          <div className="flex space-x-2 mt-2 sm:mt-0">
-            <button 
-              onClick={() => rotateAll("left")} 
-              className="flex items-center space-x-1 text-sm text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 px-3 py-2 rounded-lg transition-colors"
+        {errors.length > 0 && <div className="p-4 lg:hidden"><Notice messages={errors} onClose={() => setErrors([])} /></div>}
+        <div className="min-h-0 flex-1 overflow-y-auto bg-canvas p-4 lg:bg-surface lg:pt-1">
+          <PageGrid
+            label="Pages to turn" className="grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-2 lg:gap-3" cards
+            pages={pages.map((page) => ({
+              id: page.id,
+              preview: previews[page.id],
+              rotation: page.turn,
+              selected: selected.includes(page.id),
+              label: `Page ${page.index + 1}${page.turn ? `, turned: ${TURN_NAMES[page.turn]}` : ""}`,
+              caption: <>{page.index + 1}{page.turn !== 0 && <span className="text-mark">{TURN_NAMES[page.turn]}</span>}</>,
+            }))}
+            onToggle={toggle}
+          />
+        </div>
+        <div role="toolbar" aria-label={`Turn ${target}`} className="flex flex-none gap-2.5 border-t border-line bg-surface p-4 py-3 lg:hidden">
+          {TURNS.map(({ label, degrees, icon: Icon }) => (
+            <button
+              key={label} type="button" onClick={() => turnBy(degrees)}
+              className="flex min-h-16 flex-1 flex-col items-center justify-center gap-1 rounded-xl border border-control font-semibold hover:bg-tint"
             >
-              <RotateCcw className="w-4 h-4" /> <span>Rotate All Left</span>
+              <Icon aria-hidden className="size-[22px] text-brand" />{label}
             </button>
-            <button 
-              onClick={() => rotateAll("right")} 
-              className="flex items-center space-x-1 text-sm text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 px-3 py-2 rounded-lg transition-colors"
-            >
-              <RotateCw className="w-4 h-4" /> <span>Rotate All Right</span>
-            </button>
-            {hasChanges && (
-              <button 
-                onClick={resetAll} 
-                className="flex items-center space-x-1 text-sm text-red-600 hover:text-red-800 bg-red-50 hover:bg-red-100 px-3 py-2 rounded-lg transition-colors"
-              >
-                <RefreshCw className="w-4 h-4" /> <span>Reset</span>
-              </button>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* Pages Grid */}
-      {pages.length > 0 && (
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
-          {pages.map((page) => (
-            <div key={page.id} className="bg-white border border-gray-200 rounded-xl p-3 shadow-sm flex flex-col items-center space-y-3">
-              <p className="text-xs font-bold text-gray-500 w-full text-center">Page {page.id}</p>
-              
-              {/* Thumbnail Container */}
-              <div className="w-full aspect-[3/4] bg-gray-100 rounded-lg flex items-center justify-center overflow-hidden border border-gray-100">
-                {page.thumbnail ? (
-                  <img 
-                    src={page.thumbnail} 
-                    alt={`Page ${page.id}`} 
-                    className="max-w-full max-h-full object-contain transition-transform duration-300 ease-in-out"
-                    style={{ transform: `rotate(${page.rotation}deg)` }}
-                  />
-                ) : (
-                  <Loader2 className="w-6 h-6 animate-spin text-gray-400" />
-                )}
-              </div>
-
-              {/* Rotation Buttons */}
-              <div className="flex space-x-2 w-full">
-                <button 
-                  onClick={() => rotatePage(page.id, "left")}
-                  className="flex-1 flex justify-center items-center py-2 bg-slate-100 hover:bg-slate-200 rounded-lg text-slate-700 transition-colors"
-                  title="Rotate Left"
-                >
-                  <RotateCcw className="w-4 h-4" />
-                </button>
-                <button 
-                  onClick={() => rotatePage(page.id, "right")}
-                  className="flex-1 flex justify-center items-center py-2 bg-slate-100 hover:bg-slate-200 rounded-lg text-slate-700 transition-colors"
-                  title="Rotate Right"
-                >
-                  <RotateCw className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
           ))}
         </div>
-      )}
+      </section>
 
-      {/* Action Buttons */}
-      {pages.length > 0 && (
-      <div className="flex flex-col items-center space-y-4 pt-4">
-        {!downloadUrl ? (
-          <button
-            onClick={handleSave}
-            disabled={!hasChanges || isProcessing}
-            className="flex items-center space-x-2 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed text-white font-semibold py-3 px-8 rounded-lg transition-all shadow-md hover:shadow-lg"
-          >
-            {isProcessing ? (
-              <>
-                <Loader2 className="w-5 h-5 animate-spin" />
-                <span>Saving...</span>
-              </>
-            ) : (
-              <>
-                <RotateCw className="w-5 h-5" />
-                <span>Apply Rotation</span>
-              </>
-            )}
-          </button>
-        ) : (
-          <a
-            href={downloadUrl}
-            download="rotated-document.pdf"
-            className="flex items-center space-x-2 bg-green-600 hover:bg-green-700 text-white font-semibold py-3 px-8 rounded-lg transition-all shadow-md hover:shadow-lg"
-          >
-            <Download className="w-5 h-5" />
-            <span>Download Rotated PDF</span>
-          </a>
-        )}
-        <button onClick={reset} className="text-sm text-blue-600 hover:underline">Choose another file</button>
-      </div>
-      )}
-    </div>
+      <section aria-label="Preview" className="relative hidden min-w-0 flex-1 flex-col bg-canvas lg:flex">
+        <CanvasBar>
+          <PanelTitle>{selected.length ? "Selected pages" : "All pages"}</PanelTitle>
+          <span className="flex-1" />
+          <HistoryButtons history={history} />
+          <Zoom value={zoom} fit={fitScale(chosen[0]) / FULL_SIZE} onChange={setZoom} />
+        </CanvasBar>
+        {errors.length > 0 && <div className="px-6 pb-3"><Notice messages={errors} onClose={() => setErrors([])} /></div>}
+        <div ref={stageRef} tabIndex={0} role="region" aria-label="Page preview" className="min-h-0 flex-1 overflow-auto -outline-offset-4!">
+          <ul className={`flex flex-wrap items-center justify-center gap-x-12 gap-y-8 px-8 pb-28 pt-3 ${zoom === null ? "" : "w-max min-w-full max-w-none flex-col"}`}>
+            {chosen.map((page) => (
+              <li key={page.id} className="relative flex flex-col items-center gap-3">
+                <PageView
+                  pdf={source.pdf} pageNumber={page.index + 1} preview={previews[page.id]} rotation={page.turn}
+                  scale={zoom === null ? fitScale(page) : zoom * FULL_SIZE} label={`Page ${page.index + 1}`}
+                />
+                {page.turn !== 0 && (
+                  <span className="absolute -left-3 bottom-5 w-20 rounded-[10px] bg-surface p-2 text-[13px] text-muted shadow-card">
+                    <span className="mb-1 block border border-line"><PagePicture preview={previews[page.id]} /></span>
+                    Before
+                  </span>
+                )}
+                <span className="text-sm font-semibold">Page {page.index + 1}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div className="pointer-events-none absolute inset-x-3 bottom-5 flex justify-center">
+          <FloatingTools label={`Turn ${target}`}>
+            {TURNS.map(({ label, degrees, icon }) => (
+              <Button key={label} kind="quiet" icon={icon} onClick={() => turnBy(degrees)}>{label}</Button>
+            ))}
+            <Button kind="quiet" icon={Undo2} disabled={!chosen.some((page) => page.turn)} onClick={() => change(chosen, () => 0)}>Put back</Button>
+          </FloatingTools>
+        </div>
+      </section>
+    </WorkArea>
   );
 }

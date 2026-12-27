@@ -1,299 +1,233 @@
 "use client";
 
-import { useState, useCallback } from "react";
-import { useDropzone } from "react-dropzone";
+import { ArrowLeft, ArrowRight, Check, ChevronLeft, ChevronRight, LoaderCircle, Minus, Scissors } from "lucide-react";
+import { useState } from "react";
+import Button, { IconButton } from "../components/ui/Button";
+import FileNameField from "../components/ui/FileNameField";
+import Notice from "../components/ui/Notice";
+import FinishedView from "../components/workspace/FinishedView";
+import PageGrid from "../components/workspace/PageGrid";
+import PageView from "../components/workspace/PageView";
+import UploadArea from "../components/workspace/UploadArea";
 import {
-  DndContext,
-  closestCenter,
-  PointerSensor,
-  useSensor,
-  useSensors,
-  DragEndEvent,
-} from "@dnd-kit/core";
-import {
-  SortableContext,
-  useSortable,
-  horizontalListSortingStrategy,
-  arrayMove,
-} from "@dnd-kit/sortable";
-import { CSS } from "@dnd-kit/utilities";
-import { Upload, Download, Loader2, Check, Square, CheckSquare, Scissors } from "lucide-react";
-import ErrorNotice from "../components/ErrorNotice";
-import { loadForSaving, pdfBlob } from "../lib/browser";
-import { NOT_A_PDF, SAVE_FAILED, describeError } from "../lib/pdfErrors";
-import { renderPreviews } from "../lib/pdfjs";
+  ActionBar, CanvasBar, HistoryButtons, PanelTitle, WorkArea, Workspace, mainAction, secondAction,
+} from "../components/workspace/Workspace";
+import Zoom, { FULL_SIZE } from "../components/workspace/Zoom";
+import { loadForSaving } from "../lib/browser";
+import { count, idsBetween, moveItems, pageRanges, pdfFileName, stepItems, withoutExtension, type Step } from "../lib/pageOrder";
 import { extractPages } from "../lib/pdf/pages.ts";
-import { useDownload } from "../lib/useDownload";
+import { findTool } from "../lib/tools";
+import { useHistory } from "../lib/useHistory";
+import { pageId, usePdfSources } from "../lib/usePdfSources";
+import { useSavedFile } from "../lib/useSavedFile";
+import { useSize } from "../lib/useSize";
 
-type PageItem = {
-  id: string;
-  originalIndex: number;
-  thumbnail: string | null;
-  isSelected: boolean;
-};
+const TOOL = findTool("/split");
 
-// ---------- Sortable Page Card ----------
-function SortablePageCard({
-  item,
-  onToggle,
-}: {
-  item: PageItem;
-  onToggle: (id: string) => void;
-}) {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
-    useSortable({ id: item.id });
+type SplitPage = { id: string; index: number; keep: boolean };
 
-  const style = {
-    transform: CSS.Transform.toString(transform),
-    transition,
-    opacity: isDragging ? 0.5 : 1,
+export default function SplitPage() {
+  const { sources, previews, opening, errors, setErrors, add, reset } = usePdfSources();
+  const history = useHistory<SplitPage[]>([]);
+  const pages = history.value;
+  const saved = useSavedFile(setErrors);
+  const [currentId, setCurrentId] = useState("");
+  const [name, setName] = useState("");
+  const [zoom, setZoom] = useState<number | null>(null);
+  const [stageRef, stage] = useSize<HTMLDivElement>();
+  const source = sources[0];
+
+  const openFile = async (files: File[], notPdfs: File[]) => {
+    const [added] = await add(files, notPdfs);
+    if (!added) return;
+    history.reset(Array.from({ length: added.pageCount }, (_, index) => ({ id: pageId(added.id, index), index, keep: true })));
+    setCurrentId(pageId(added.id, 0));
+    setName(`${withoutExtension(added.file.name)}-pages`);
+    setZoom(null);
   };
 
-  return (
-    <div
-      ref={setNodeRef}
-      style={style}
-      className={`relative flex flex-col items-center bg-white border rounded-lg p-2 shadow-sm transition-all ${
-        item.isSelected ? "border-blue-300" : "border-gray-200 opacity-60 grayscale"
-      }`}
-    >
-      {/* Drag Handle (Top Left) */}
-      <div
-        {...attributes}
-        {...listeners}
-        className="absolute top-1 left-1 cursor-grab active:cursor-grabbing text-gray-400 hover:text-gray-700 z-10"
-        title="Drag to reorder"
-      >
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-          <circle cx="9" cy="5" r="1" fill="currentColor"/><circle cx="9" cy="12" r="1" fill="currentColor"/><circle cx="9" cy="19" r="1" fill="currentColor"/>
-          <circle cx="15" cy="5" r="1" fill="currentColor"/><circle cx="15" cy="12" r="1" fill="currentColor"/><circle cx="15" cy="19" r="1" fill="currentColor"/>
-        </svg>
-      </div>
-
-      {/* Selection Toggle (Top Right) */}
-      <button
-        onClick={() => onToggle(item.id)}
-        className={`absolute top-1 right-1 z-10 p-1 rounded-full transition-colors ${
-          item.isSelected ? "bg-blue-500 text-white" : "bg-gray-200 text-gray-500 hover:bg-gray-300"
-        }`}
-        title={item.isSelected ? "Deselect page" : "Select page"}
-      >
-        {item.isSelected ? <Check className="w-3 h-3" /> : <X className="w-3 h-3" />}
-      </button>
-
-      {/* Thumbnail */}
-      <div className="w-20 h-28 bg-gray-100 rounded flex items-center justify-center overflow-hidden border mt-4">
-        {item.thumbnail ? (
-          <img src={item.thumbnail} alt={`Page ${item.originalIndex + 1}`} className="w-full h-full object-contain" />
-        ) : (
-          <Loader2 className="w-5 h-5 animate-spin text-gray-400" />
-        )}
-      </div>
-
-      {/* Page Number */}
-      <p className="text-xs font-medium text-gray-700 mt-2">Page {item.originalIndex + 1}</p>
-    </div>
-  );
-}
-
-// Helper to render an X icon for the deselect button
-function X(props: React.SVGProps<SVGSVGElement>) {
-  return (
-    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}>
-      <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
-    </svg>
-  );
-}
-
-// ---------- Main Component ----------
-export default function SplitPDF() {
-  const [file, setFile] = useState<File | null>(null);
-  const [pages, setPages] = useState<PageItem[]>([]);
-  const [thumbProgress, setThumbProgress] = useState({ current: 0, total: 0 });
-  const [isProcessing, setIsProcessing] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [downloadUrl, setDownload] = useDownload();
-
-  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }));
-
-  const reset = useCallback(() => {
-    setFile(null);
-    setPages([]);
-    setThumbProgress({ current: 0, total: 0 });
-    setDownload(null);
-  }, [setDownload]);
-
-  const onDrop = useCallback(async (acceptedFiles: File[]) => {
-    if (acceptedFiles.length === 0) return;
-    const pdfFile = acceptedFiles[0];
+  const startOver = () => {
     reset();
-    setError(null);
-    setFile(pdfFile);
-    try {
-      // A small scale keeps large PDFs from freezing the browser
-      const previews = await renderPreviews(pdfFile, {
-        scale: 0.3, jpegQuality: 0.6, forEditing: true, onProgress: setThumbProgress,
-      });
-      setPages(previews.map((preview, index) => ({
-        id: `page-${index + 1}`,
-        originalIndex: index,
-        thumbnail: preview.url,
-        isSelected: true, // All pages selected by default
-      })));
-    } catch (err) {
-      reset();
-      setError(describeError(err, "This PDF couldn't be opened. Try another copy of the file."));
-    }
-  }, [reset]);
+    history.reset([]);
+    saved.clear();
+  };
 
-  const { getRootProps, getInputProps, isDragActive } = useDropzone({
-    onDrop,
-    onDropRejected: () => setError(NOT_A_PDF),
-    accept: { "application/pdf": [".pdf"] },
-    maxFiles: 1, // Only allow 1 file for splitting
+  // The pages are set just after the file is opened.
+  if (!source || pages.length === 0) {
+    return (
+      <Workspace tool={TOOL}>
+        <UploadArea
+          title="Drop a PDF to split" description="Pick the pages you need and save them as a new file."
+          opening={opening} errors={errors} onFiles={openFile} onCancel={startOver}
+        />
+      </Workspace>
+    );
+  }
+
+  const fileName = pdfFileName(name, "split-document");
+  const kept = pages.filter((page) => page.keep);
+  if (saved.url) {
+    return (
+      <Workspace tool={TOOL}>
+        <FinishedView
+          url={saved.url} fileName={fileName} size={saved.size} pageCount={kept.length}
+          pages={kept.slice(0, 3).map((page) => ({ preview: previews[page.id] }))}
+          onBack={saved.clear} onNewFile={startOver}
+        />
+      </Workspace>
+    );
+  }
+
+  const position = Math.max(0, pages.findIndex((page) => page.id === currentId));
+  const current = pages[position];
+  const number = current.index + 1;
+  const preview = previews[current.id];
+  const fitScale = preview && stage.width
+    ? Math.min((stage.width - 64) / preview.width, (stage.height - 112) / preview.height)
+    : 0;
+  const summary = `${kept.length} of ${count(pages.length, "page")}`;
+
+  const setKeep = (rule: (page: SplitPage) => boolean) => history.change((prev) => {
+    const next = prev.map((page) => ({ ...page, keep: rule(page) }));
+    return next.some((page, index) => page.keep !== prev[index].keep) ? next : prev;
   });
-
-  // Any change makes the finished file out of date, so it is cleared
-  const changePages = (update: (pages: PageItem[]) => PageItem[]) => {
-    setPages(update);
-    setDownload(null);
+  const toggle = (id: string, range: boolean) => {
+    // Shift does to every page in between what it does to this one.
+    const ids = new Set(range ? idsBetween(pages.map((page) => page.id), current.id, id) : [id]);
+    const keep = !pages.find((page) => page.id === id)!.keep;
+    setKeep((page) => (ids.has(page.id) ? keep : page.keep));
+    setCurrentId(id);
+  };
+  const step = (id: string, where: Step) => {
+    history.change((prev) => stepItems(prev, [id], where));
+    setCurrentId(id);
   };
 
-  const togglePage = (id: string) => {
-    changePages((prev) => prev.map((p) => (p.id === id ? { ...p, isSelected: !p.isSelected } : p)));
-  };
-
-  const selectAll = () => changePages((prev) => prev.map((p) => ({ ...p, isSelected: true })));
-  const deselectAll = () => changePages((prev) => prev.map((p) => ({ ...p, isSelected: false })));
-
-  const handleDragEnd = (event: DragEndEvent) => {
-    const { active, over } = event;
-    if (over && active.id !== over.id) {
-      changePages((prev) => {
-        const oldIndex = prev.findIndex((p) => p.id === active.id);
-        const newIndex = prev.findIndex((p) => p.id === over.id);
-        return arrayMove(prev, oldIndex, newIndex);
-      });
-    }
-  };
-
-  const handleSplit = async () => {
-    const selectedPages = pages.filter((p) => p.isSelected);
-    if (!file || selectedPages.length === 0) return;
-
-    setIsProcessing(true);
-    setError(null);
-    setDownload(null);
-    try {
-      const source = await loadForSaving(file);
-      setDownload(pdfBlob(await extractPages(source, selectedPages.map((p) => p.originalIndex))));
-    } catch (err) {
-      setError(describeError(err, SAVE_FAILED));
-    } finally {
-      setIsProcessing(false);
-    }
-  };
-
-  const selectedCount = pages.filter((p) => p.isSelected).length;
+  const strip = (
+    <div aria-hidden className="flex gap-1 overflow-hidden">
+      {pages.length <= 40
+        ? pages.map((page) => <span key={page.id} className={`h-2.5 min-w-0 flex-1 rounded lg:h-8 lg:rounded-md ${page.keep ? "bg-brand" : "bg-line"}`} />)
+        : (
+          <span className="h-2.5 flex-1 overflow-hidden rounded bg-line lg:h-8">
+            <span className="block h-full bg-brand" style={{ width: `${(kept.length / pages.length) * 100}%` }} />
+          </span>
+        )}
+    </div>
+  );
+  const ranges = pageRanges(kept.map((page) => page.index + 1)) || "None";
+  const moveButtons = (
+    <div className="flex gap-2">
+      <Button icon={ArrowLeft} disabled={position === 0} onClick={() => step(current.id, "earlier")} className="flex-1 px-3">Earlier</Button>
+      <Button icon={ArrowRight} disabled={position === pages.length - 1} onClick={() => step(current.id, "later")} className="flex-1 px-3">Later</Button>
+    </div>
+  );
+  const settings = (
+    <>
+      <div className="max-lg:hidden">
+        <PanelTitle>Pages to keep</PanelTitle>
+        <div className="mt-5">{strip}</div>
+        <p className="mt-3 max-h-40 overflow-y-auto break-words font-heading text-[28px] font-bold leading-tight tracking-tight">{ranges}</p>
+        <p className="mt-1 text-sm text-muted">{summary} will be in the new file</p>
+      </div>
+      <div>
+        <h3 className="mb-2 text-sm font-semibold">Quick picks</h3>
+        <div className="flex flex-wrap gap-2">
+          <Button className="px-3.5" onClick={() => setKeep((page) => page.index % 2 === 0)}>Odd</Button>
+          <Button className="px-3.5" onClick={() => setKeep((page) => page.index % 2 === 1)}>Even</Button>
+          <Button className="px-3.5" onClick={() => setKeep((page) => !page.keep)}>Swap</Button>
+        </div>
+      </div>
+      <div>
+        <h3 className="mb-2 text-sm font-semibold">Move page {number}</h3>
+        {moveButtons}
+        <p className="mt-2 text-sm text-muted">You can also drag pages into a new order.</p>
+      </div>
+      <FileNameField value={name} onChange={setName} />
+      <p className="text-sm text-muted">Your original file does not change.</p>
+      <Button onClick={startOver} className="self-start lg:hidden">Use another file</Button>
+    </>
+  );
 
   return (
-    <div className="max-w-5xl mx-auto p-6 space-y-6">
-      <h1 className="text-3xl font-bold text-center text-gray-800">Split PDF</h1>
-      <p className="text-center text-gray-500">
-        Select the pages you want to keep, drag to reorder, and download them as one new PDF.
-      </p>
-      <ErrorNotice message={error} />
-
-      {/* Dropzone */}
-      {!file && (
-        <div
-          {...getRootProps()}
-          className={`border-2 border-dashed rounded-xl p-10 text-center cursor-pointer transition-colors ${
-            isDragActive ? "border-blue-500 bg-blue-50" : "border-gray-300 hover:border-blue-400"
-          }`}
-        >
-          <input {...getInputProps()} />
-          <Upload className="w-10 h-10 mx-auto text-gray-400 mb-2" />
-          <p className="text-base font-medium text-gray-700">
-            {isDragActive ? "Drop PDF here..." : "Drag & drop a PDF here, or click to select"}
-          </p>
-          <p className="text-xs text-gray-500 mt-1">Only 1 file allowed</p>
-        </div>
+    <WorkArea
+      tool={TOOL} history={history} settings={settings} saving={saved.saving}
+      actions={(
+        <ActionBar name={source.file.name} detail={kept.length ? `${summary} kept` : "Keep at least one page"}>
+          <Button kind="bar-quiet" onClick={startOver} disabled={saved.saving} className={secondAction}>Use another file</Button>
+          <Button
+            kind="bar" icon={saved.saving ? undefined : Scissors} disabled={kept.length === 0 || saved.saving} className={mainAction}
+            onClick={() => saved.save(async () => extractPages(await loadForSaving(source.file), kept.map((page) => page.index)))}
+          >
+            {saved.saving ? <><LoaderCircle aria-hidden className="size-5 animate-spin" />Saving</> : `Save ${count(kept.length, "page")}`}
+          </Button>
+        </ActionBar>
       )}
-
-      {/* Thumbnail Generation Progress */}
-      {thumbProgress.total > 0 && pages.length < thumbProgress.total && (
-        <div className="text-center space-y-2">
-          <p className="text-sm text-gray-600">Generating previews... {thumbProgress.current} / {thumbProgress.total}</p>
-          <div className="w-full bg-gray-200 rounded-full h-2 overflow-hidden max-w-md mx-auto">
-            <div className="bg-blue-500 h-2 rounded-full transition-all" style={{ width: `${(thumbProgress.current / thumbProgress.total) * 100}%` }} />
+    >
+      <section aria-label="Pages" className="flex min-w-0 flex-1 flex-col lg:w-[276px] lg:flex-none lg:border-r lg:border-line lg:bg-surface">
+        <div className="flex-none border-b border-line bg-surface px-4 pb-1 pt-4 lg:border-0 lg:pt-3">
+          <div className="lg:hidden">{strip}</div>
+          <div className="flex min-h-14 items-center">
+            <h2 className="min-w-0 flex-1 truncate font-heading text-xl font-bold tracking-tight lg:text-[17px]">
+              <span className="lg:hidden">{kept.length ? `Pages ${ranges}` : "No pages kept"}</span>
+              <span className="max-lg:hidden">Pages</span>
+            </h2>
+            <Button kind="quiet" className="px-3" onClick={() => setKeep(() => true)}>All</Button>
+            <Button kind="quiet" className="px-3" onClick={() => setKeep(() => false)}>None</Button>
           </div>
         </div>
-      )}
-
-      {/* Controls & Grid */}
-      {pages.length > 0 && (
-        <div className="space-y-4">
-          <div className="flex justify-between items-center bg-gray-50 p-3 rounded-lg border">
-            <p className="text-sm font-medium text-gray-700">
-              {selectedCount} of {pages.length} pages selected
-            </p>
-            <div className="flex space-x-2">
-              <button onClick={selectAll} className="flex items-center space-x-1 text-sm text-blue-600 hover:text-blue-800">
-                <CheckSquare className="w-4 h-4" /> <span>Select All</span>
-              </button>
-              <button onClick={deselectAll} className="flex items-center space-x-1 text-sm text-gray-600 hover:text-gray-800">
-                <Square className="w-4 h-4" /> <span>Deselect All</span>
-              </button>
-            </div>
-          </div>
-
-          <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
-            <SortableContext items={pages.map((p) => p.id)} strategy={horizontalListSortingStrategy}>
-              <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-10 gap-3">
-                {pages.map((page) => (
-                  <SortablePageCard key={page.id} item={page} onToggle={togglePage} />
-                ))}
-              </div>
-            </SortableContext>
-          </DndContext>
+        {errors.length > 0 && <div className="p-4 lg:hidden"><Notice messages={errors} onClose={() => setErrors([])} /></div>}
+        <div className="min-h-0 flex-1 overflow-y-auto bg-canvas p-4 lg:bg-surface lg:pt-1">
+          <PageGrid
+            label="Pages to keep" className="grid-cols-3 gap-x-3 gap-y-3 sm:grid-cols-5 lg:grid-cols-2"
+            pages={pages.map((page) => ({
+              id: page.id,
+              preview: previews[page.id],
+              selected: page.keep,
+              faint: !page.keep,
+              current: page.id === current.id,
+              label: `Page ${page.index + 1} ${page.keep ? "Keep" : "Leave out"}`,
+              caption: <>{page.index + 1}{" "}<span className="font-normal text-muted">{page.keep ? "Keep" : "Leave out"}</span></>,
+            }))}
+            onToggle={toggle}
+            move={{
+              group: (id) => [id],
+              onDrop: (id, overId) => {
+                history.change((prev) => moveItems(prev, [id], id, overId));
+                setCurrentId(id);
+              },
+              onStep: step,
+            }}
+          />
         </div>
-      )}
+      </section>
 
-      {/* Action Buttons */}
-      {pages.length > 0 && (
-      <div className="flex flex-col items-center space-y-4">
-        {!downloadUrl ? (
-          <button
-            onClick={handleSplit}
-            disabled={selectedCount === 0 || isProcessing}
-            className="flex items-center space-x-2 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-300 text-white font-semibold py-3 px-8 rounded-lg transition-all"
+      <section aria-label={`Page ${number}`} className="relative hidden min-w-0 flex-1 flex-col bg-canvas lg:flex">
+        <CanvasBar>
+          <IconButton label="Previous page" icon={ChevronLeft} disabled={position === 0} onClick={() => setCurrentId(pages[position - 1].id)} />
+          <span role="status" className="min-w-24 text-center font-semibold">Page {number} of {pages.length}</span>
+          <IconButton label="Next page" icon={ChevronRight} disabled={position === pages.length - 1} onClick={() => setCurrentId(pages[position + 1].id)} />
+          <span className="flex-1" />
+          <HistoryButtons history={history} />
+          <Zoom value={zoom} fit={fitScale / FULL_SIZE} onChange={setZoom} />
+        </CanvasBar>
+        {errors.length > 0 && <div className="px-6 pb-3"><Notice messages={errors} onClose={() => setErrors([])} /></div>}
+        <div ref={stageRef} tabIndex={0} role="region" aria-label="Page preview" className="min-h-0 flex-1 overflow-auto -outline-offset-4!">
+          <div className="flex min-h-full w-max min-w-full items-start justify-center px-8 pb-24 pt-3">
+            <PageView
+              key={current.id} pdf={source.pdf} pageNumber={number} preview={preview}
+              scale={zoom === null ? fitScale : zoom * FULL_SIZE} label={`Page ${number}`}
+            />
+          </div>
+        </div>
+        <div className="pointer-events-none absolute inset-x-0 bottom-5 flex justify-center">
+          <Button
+            kind={current.keep ? "secondary" : "primary"} icon={current.keep ? Minus : Check}
+            onClick={() => toggle(current.id, false)} className="pointer-events-auto min-h-12 shadow-float"
           >
-            {isProcessing ? (
-              <>
-                <Loader2 className="w-5 h-5 animate-spin" />
-                <span>Splitting...</span>
-              </>
-            ) : (
-              <>
-                <Scissors className="w-5 h-5" />
-                <span>Split PDF ({selectedCount} {selectedCount === 1 ? "page" : "pages"})</span>
-              </>
-            )}
-          </button>
-        ) : (
-          <a
-            href={downloadUrl}
-            download="split-document.pdf"
-            className="flex items-center space-x-2 bg-green-600 hover:bg-green-700 text-white font-semibold py-3 px-8 rounded-lg transition-all"
-          >
-            <Download className="w-5 h-5" />
-            <span>Download Split PDF</span>
-          </a>
-        )}
-        <button onClick={reset} className="text-sm text-blue-600 hover:underline">Choose another file</button>
-      </div>
-      )}
-    </div>
+            {current.keep ? "Leave this page out" : "Keep this page"}
+          </Button>
+        </div>
+      </section>
+    </WorkArea>
   );
 }

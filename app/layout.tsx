@@ -1,12 +1,16 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import { Inter, Schibsted_Grotesk } from "next/font/google";
 import "./globals.css";
 import { ClerkProvider } from "@clerk/nextjs";
 import Header from "./components/Header";
 import Footer from "./Footer";
 import { UsageProvider } from "./components/UsageProvider";
+import InlineScript from "./components/InlineScript";
+import SiteOnly from "./components/SiteOnly";
+import { THEME_SCRIPT } from "./lib/themeScript";
 
-const inter = Inter({ subsets: ["latin"] });
+const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
+const schibsted = Schibsted_Grotesk({ subsets: ["latin"], variable: "--font-schibsted" });
 
 export const metadata: Metadata = {
   title: {
@@ -34,16 +38,21 @@ export default function RootLayout({
   return (
     <ClerkProvider>
       <UsageProvider>
-        <html lang="en">
+        <html lang="en" className={`${inter.variable} ${schibsted.variable}`} suppressHydrationWarning>
           <body 
             className={`${inter.className} bg-gray-50 text-slate-900 min-h-screen flex flex-col`} 
             suppressHydrationWarning
           >
-            <Header />
+            <InlineScript html={THEME_SCRIPT} />
+            <SiteOnly>
+              <Header />
+            </SiteOnly>
             <main className="flex-grow w-full">
               {children}
             </main>
-            <Footer />
+            <SiteOnly>
+              <Footer />
+            </SiteOnly>
           </body>
         </html>
       </UsageProvider>
