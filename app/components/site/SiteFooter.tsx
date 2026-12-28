@@ -20,7 +20,9 @@ export default function SiteFooter() {
           <p className="mt-3 text-bar-soft">
             A product by <a href="https://manhastudio.com" className="inline-flex min-h-11 items-center font-semibold text-white underline underline-offset-2">Manha Studio</a>
           </p>
-          <a href={FACEBOOK_URL} className="inline-flex min-h-11 items-center font-semibold text-white underline underline-offset-2">Follow us on Facebook</a>
+          <a href={FACEBOOK_URL} aria-label="ManhaTools on Facebook" className="mt-5 grid size-11 place-items-center rounded-xl bg-bar-chip text-white hover:bg-bar-brand hover:text-on-bar-brand">
+            <svg aria-hidden viewBox="0 0 24 24" className="size-5" fill="currentColor"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" /></svg>
+          </a>
         </div>
         <div className="grid grid-cols-2 gap-x-8 gap-y-10 md:flex lg:gap-x-20">
           {COLUMNS.map(({ title, links }) => (
