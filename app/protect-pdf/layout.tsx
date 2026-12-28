@@ -1,10 +1,7 @@
-import type { Metadata } from "next";
+import ToolPage, { toolMetadata } from "../components/site/ToolPage";
 
-export const metadata: Metadata = {
-  title: "Protect PDF",
-  description: "Lock a PDF in an encrypted ZIP file with a password. Your file and password stay on your device.",
-};
+export const metadata = toolMetadata("/protect-pdf");
 
 export default function Layout({ children }: { children: React.ReactNode }) {
-  return children;
+  return <ToolPage href="/protect-pdf">{children}</ToolPage>;
 }

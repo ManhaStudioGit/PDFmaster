@@ -1,10 +1,7 @@
-import type { Metadata } from "next";
+import ToolPage, { toolMetadata } from "../components/site/ToolPage";
 
-export const metadata: Metadata = {
-  title: "Resize images",
-  description: "Change the size of pictures in pixels, percent or file size. Free, and your pictures stay on your device.",
-};
+export const metadata = toolMetadata("/resize-images");
 
 export default function Layout({ children }: { children: React.ReactNode }) {
-  return children;
+  return <ToolPage href="/resize-images">{children}</ToolPage>;
 }

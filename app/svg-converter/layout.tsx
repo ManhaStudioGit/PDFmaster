@@ -1,10 +1,7 @@
-import type { Metadata } from "next";
+import ToolPage, { toolMetadata } from "../components/site/ToolPage";
 
-export const metadata: Metadata = {
-  title: "SVG converter",
-  description: "Turn SVG drawings into PNG, JPG or WebP in any size. Free, and your pictures stay on your device.",
-};
+export const metadata = toolMetadata("/svg-converter");
 
 export default function Layout({ children }: { children: React.ReactNode }) {
-  return children;
+  return <ToolPage href="/svg-converter">{children}</ToolPage>;
 }

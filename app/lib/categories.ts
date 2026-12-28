@@ -13,3 +13,11 @@ export const CATEGORIES: Category[] = [
 ];
 
 export const categoryHref = (slug: CategorySlug) => `/tools/${slug}`;
+
+/** A page that the current one is part of. */
+export type Crumb = { name: string; href: string };
+
+export const categoryCrumbs = (slug: CategorySlug): Crumb[] => [
+  { name: "All tools", href: "/tools" },
+  { name: `${CATEGORIES.find((category) => category.slug === slug)!.name} tools`, href: categoryHref(slug) },
+];

@@ -1,10 +1,7 @@
-import type { Metadata } from "next";
+import ToolPage, { toolMetadata } from "../components/site/ToolPage";
 
-export const metadata: Metadata = {
-  title: "Remove pages from a PDF",
-  description: "Take pages out of a PDF and save the rest. Free, and your file stays on your device.",
-};
+export const metadata = toolMetadata("/remove-pages");
 
 export default function Layout({ children }: { children: React.ReactNode }) {
-  return children;
+  return <ToolPage href="/remove-pages">{children}</ToolPage>;
 }

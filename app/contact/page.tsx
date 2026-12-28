@@ -2,10 +2,13 @@ import { Mail, MessageCircle, type LucideIcon } from "lucide-react";
 import type { Metadata } from "next";
 import SitePage from "../components/site/SitePage";
 import { buttonClass } from "../components/ui/Button";
+import { SUPPORT_EMAIL } from "../lib/site";
 
-export const metadata: Metadata = { title: "Contact" };
+export const metadata: Metadata = {
+  title: "Contact and Support",
+  description: "Ask a question, report a bug or suggest a tool. Write to ManhaTools by email or on WhatsApp.",
+};
 
-const EMAIL = "smartdesigner007@gmail.com";
 const WHATSAPP = "8801682651827"; // Without the + for the link
 
 function Way({ icon: Icon, title, text, children }: { icon: LucideIcon; title: string; text: string; children: React.ReactNode }) {
@@ -24,7 +27,7 @@ export default function Contact() {
     <SitePage title="Get in touch" intro="Have a question, found a bug, or want to discuss a business partnership? I'd love to hear from you.">
       <div className="grid gap-5 md:grid-cols-2 lg:gap-8">
         <Way icon={Mail} title="Email support" text="Best for business inquiries, sponsorships, and detailed bug reports.">
-          <a href={`mailto:${EMAIL}?subject=ManhaTools%20Inquiry`} className={buttonClass("primary", "max-sm:w-full")}>Send email</a>
+          <a href={`mailto:${SUPPORT_EMAIL}?subject=ManhaTools%20Inquiry`} className={buttonClass("primary", "max-sm:w-full")}>Send email</a>
         </Way>
         <Way icon={MessageCircle} title="Quick chat" text="Need a quick answer? Message me directly on WhatsApp.">
           <a href={`https://wa.me/${WHATSAPP}`} target="_blank" rel="noopener noreferrer" className={buttonClass("secondary", "max-sm:w-full")}>Chat on WhatsApp</a>

@@ -1,10 +1,7 @@
-import type { Metadata } from "next";
+import ToolPage, { toolMetadata } from "../components/site/ToolPage";
 
-export const metadata: Metadata = {
-  title: "Add page numbers to a PDF",
-  description: "Number the pages of a PDF, where and how you want. Free, and your file stays on your device.",
-};
+export const metadata = toolMetadata("/page-numbers");
 
 export default function Layout({ children }: { children: React.ReactNode }) {
-  return children;
+  return <ToolPage href="/page-numbers">{children}</ToolPage>;
 }

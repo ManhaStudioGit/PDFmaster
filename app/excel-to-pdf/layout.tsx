@@ -1,10 +1,7 @@
-import type { Metadata } from "next";
+import ToolPage, { toolMetadata } from "../components/site/ToolPage";
 
-export const metadata: Metadata = {
-  title: "Excel to PDF",
-  description: "Turn an .xlsx or .csv file into a PDF. Free, and your file stays on your device.",
-};
+export const metadata = toolMetadata("/excel-to-pdf");
 
 export default function Layout({ children }: { children: React.ReactNode }) {
-  return children;
+  return <ToolPage href="/excel-to-pdf">{children}</ToolPage>;
 }

@@ -1,11 +1,14 @@
 import { HardDrive } from "lucide-react";
+import Breadcrumbs from "../site/Breadcrumbs";
 import SiteFooter from "../site/SiteFooter";
 import SiteHeader from "../site/SiteHeader";
 import Chip from "../ui/Chip";
 import FavoriteButton from "../ui/FavoriteButton";
 import ToolCard from "../ui/ToolCard";
 import ToolIcon from "../ui/ToolIcon";
+import { GuideSlot } from "./GuideSlot";
 import { UploadPanel, type UploadAreaProps } from "./UploadArea";
+import { categoryCrumbs } from "../../lib/categories";
 import { findTool, type Tool } from "../../lib/tools";
 
 export type ToolStartProps = {
@@ -25,7 +28,8 @@ export default function ToolStart({ tool, intro, upload, steps, questions, next,
   return (
     <div className="flex min-h-screen flex-col">
       <SiteHeader current={tool.category} />
-      <div className="page-width flex items-center gap-5 py-10 lg:gap-7 lg:pb-14 lg:pt-16">
+      <Breadcrumbs crumbs={categoryCrumbs(tool.category)} className="page-width pt-4 lg:pt-8" />
+      <div className="page-width flex items-center gap-5 pb-10 pt-4 lg:gap-7 lg:pb-14 lg:pt-6">
         <span className="flex max-md:hidden"><ToolIcon icon={tool.icon} material={tool.material} size={72} /></span>
         <span className="flex md:hidden"><ToolIcon icon={tool.icon} material={tool.material} size={56} /></span>
         <div className="min-w-0 flex-1">
@@ -60,6 +64,7 @@ export default function ToolStart({ tool, intro, upload, steps, questions, next,
           ))}
         </div>
       </section>
+      <GuideSlot />
       <section aria-labelledby="next" className="page-width flex-1 py-16 lg:py-28">
         <h2 id="next" className="font-display text-[28px] font-semibold leading-tight tracking-tight">Often used next</h2>
         <ul className="mt-8 grid gap-4 md:grid-cols-2 lg:gap-6 xl:grid-cols-4">

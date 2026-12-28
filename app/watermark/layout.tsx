@@ -1,10 +1,7 @@
-import type { Metadata } from "next";
+import ToolPage, { toolMetadata } from "../components/site/ToolPage";
 
-export const metadata: Metadata = {
-  title: "Watermark PDF",
-  description: "Put words such as DRAFT across every page of a PDF. Free, and your file stays on your device.",
-};
+export const metadata = toolMetadata("/watermark");
 
 export default function Layout({ children }: { children: React.ReactNode }) {
-  return children;
+  return <ToolPage href="/watermark">{children}</ToolPage>;
 }

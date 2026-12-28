@@ -1,10 +1,7 @@
-import type { Metadata } from "next";
+import ToolPage, { toolMetadata } from "../components/site/ToolPage";
 
-export const metadata: Metadata = {
-  title: "JPG to PNG",
-  description: "Turn JPG pictures into PNG. Free, and your pictures stay on your device.",
-};
+export const metadata = toolMetadata("/jpg-to-png");
 
 export default function Layout({ children }: { children: React.ReactNode }) {
-  return children;
+  return <ToolPage href="/jpg-to-png">{children}</ToolPage>;
 }

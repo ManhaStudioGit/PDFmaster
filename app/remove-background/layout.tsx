@@ -1,10 +1,7 @@
-import type { Metadata } from "next";
+import ToolPage, { toolMetadata } from "../components/site/ToolPage";
 
-export const metadata: Metadata = {
-  title: "Remove background",
-  description: "Make a plain background transparent. Free, and your pictures stay on your device.",
-};
+export const metadata = toolMetadata("/remove-background");
 
 export default function Layout({ children }: { children: React.ReactNode }) {
-  return children;
+  return <ToolPage href="/remove-background">{children}</ToolPage>;
 }

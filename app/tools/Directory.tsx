@@ -26,7 +26,11 @@ const INTROS: Record<CategorySlug, string> = {
 const everything = CATEGORIES.flatMap(({ slug }) => CATALOG[slug]);
 
 /** Every tool of one category, or of all of them. A search always looks through all. */
-export default function Directory({ category }: { category?: CategorySlug }) {
+export default function Directory({ category, guide }: {
+  category?: CategorySlug;
+  /** Help with choosing, below the tools. */
+  guide?: React.ReactNode;
+}) {
   const search = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
   const searching = query.trim() !== "";
@@ -103,6 +107,7 @@ export default function Directory({ category }: { category?: CategorySlug }) {
           ))}
         </div>
       </div>
+      {guide}
       <SiteFooter />
     </div>
   );

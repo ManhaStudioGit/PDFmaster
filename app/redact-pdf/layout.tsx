@@ -1,10 +1,7 @@
-import type { Metadata } from "next";
+import ToolPage, { toolMetadata } from "../components/site/ToolPage";
 
-export const metadata: Metadata = {
-  title: "Redact PDF",
-  description: "Remove names, numbers and other private details from a PDF for good. Your file stays on your device.",
-};
+export const metadata = toolMetadata("/redact-pdf");
 
 export default function Layout({ children }: { children: React.ReactNode }) {
-  return children;
+  return <ToolPage href="/redact-pdf">{children}</ToolPage>;
 }

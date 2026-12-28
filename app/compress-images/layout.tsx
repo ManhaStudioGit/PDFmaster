@@ -1,10 +1,7 @@
-import type { Metadata } from "next";
+import ToolPage, { toolMetadata } from "../components/site/ToolPage";
 
-export const metadata: Metadata = {
-  title: "Compress images",
-  description: "Make JPG, PNG and WebP pictures smaller. Free, and your pictures stay on your device.",
-};
+export const metadata = toolMetadata("/compress-images");
 
 export default function Layout({ children }: { children: React.ReactNode }) {
-  return children;
+  return <ToolPage href="/compress-images">{children}</ToolPage>;
 }

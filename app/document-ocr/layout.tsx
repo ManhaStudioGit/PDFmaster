@@ -1,10 +1,7 @@
-import type { Metadata } from "next";
+import ToolPage, { toolMetadata } from "../components/site/ToolPage";
 
-export const metadata: Metadata = {
-  title: "Document OCR",
-  description: "Read the text in photos and scans, in English and Bangla. Free, and your file stays on your device.",
-};
+export const metadata = toolMetadata("/document-ocr");
 
 export default function Layout({ children }: { children: React.ReactNode }) {
-  return children;
+  return <ToolPage href="/document-ocr">{children}</ToolPage>;
 }

@@ -1,10 +1,7 @@
-import type { Metadata } from "next";
+import ToolPage, { toolMetadata } from "../components/site/ToolPage";
 
-export const metadata: Metadata = {
-  title: "Extract audio",
-  description: "Save only the sound of a video. Free, and your file stays on your device.",
-};
+export const metadata = toolMetadata("/extract-audio");
 
 export default function Layout({ children }: { children: React.ReactNode }) {
-  return children;
+  return <ToolPage href="/extract-audio">{children}</ToolPage>;
 }

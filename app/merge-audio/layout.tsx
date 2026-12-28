@@ -1,10 +1,7 @@
-import type { Metadata } from "next";
+import ToolPage, { toolMetadata } from "../components/site/ToolPage";
 
-export const metadata: Metadata = {
-  title: "Merge audio",
-  description: "Join recordings into one file. Free, and your file stays on your device.",
-};
+export const metadata = toolMetadata("/merge-audio");
 
 export default function Layout({ children }: { children: React.ReactNode }) {
-  return children;
+  return <ToolPage href="/merge-audio">{children}</ToolPage>;
 }

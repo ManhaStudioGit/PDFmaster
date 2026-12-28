@@ -1,10 +1,7 @@
-import type { Metadata } from "next";
+import ToolPage, { toolMetadata } from "../components/site/ToolPage";
 
-export const metadata: Metadata = {
-  title: "Audio to FLAC",
-  description: "Turn recordings into FLAC files. Free, and your file stays on your device.",
-};
+export const metadata = toolMetadata("/audio-to-flac");
 
 export default function Layout({ children }: { children: React.ReactNode }) {
-  return children;
+  return <ToolPage href="/audio-to-flac">{children}</ToolPage>;
 }

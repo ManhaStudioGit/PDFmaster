@@ -5,7 +5,7 @@ import ComparePlans from "./ComparePlans";
 import Plans from "./Plans";
 
 export const metadata: Metadata = {
-  title: "Pricing",
+  title: "Pricing: Free Today, With or Without Account",
   description: "All tools are free today, with or without an account. See what Pro and Business will add.",
 };
 

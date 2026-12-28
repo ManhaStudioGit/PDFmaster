@@ -1,10 +1,7 @@
-import type { Metadata } from "next";
+import ToolPage, { toolMetadata } from "../components/site/ToolPage";
 
-export const metadata: Metadata = {
-  title: "Compare documents",
-  description: "See which words changed between two documents. Free, and your files stay on your device.",
-};
+export const metadata = toolMetadata("/compare-documents");
 
 export default function Layout({ children }: { children: React.ReactNode }) {
-  return children;
+  return <ToolPage href="/compare-documents">{children}</ToolPage>;
 }

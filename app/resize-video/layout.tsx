@@ -1,10 +1,7 @@
-import type { Metadata } from "next";
+import ToolPage, { toolMetadata } from "../components/site/ToolPage";
 
-export const metadata: Metadata = {
-  title: "Resize video",
-  description: "Change the width and height of a video. Free, and your file stays on your device.",
-};
+export const metadata = toolMetadata("/resize-video");
 
 export default function Layout({ children }: { children: React.ReactNode }) {
-  return children;
+  return <ToolPage href="/resize-video">{children}</ToolPage>;
 }

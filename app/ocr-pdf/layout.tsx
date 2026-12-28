@@ -1,10 +1,7 @@
-import type { Metadata } from "next";
+import ToolPage, { toolMetadata } from "../components/site/ToolPage";
 
-export const metadata: Metadata = {
-  title: "OCR PDF",
-  description: "Make the text in scanned PDFs searchable, in English and Bangla. Free, and your file stays on your device.",
-};
+export const metadata = toolMetadata("/ocr-pdf");
 
 export default function Layout({ children }: { children: React.ReactNode }) {
-  return children;
+  return <ToolPage href="/ocr-pdf">{children}</ToolPage>;
 }

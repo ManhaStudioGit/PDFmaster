@@ -1,10 +1,7 @@
-import type { Metadata } from "next";
+import ToolPage, { toolMetadata } from "../components/site/ToolPage";
 
-export const metadata: Metadata = {
-  title: "PowerPoint to PDF",
-  description: "Turn a .pptx file into a PDF with one slide on each page. Free, and your file stays on your device.",
-};
+export const metadata = toolMetadata("/powerpoint-to-pdf");
 
 export default function Layout({ children }: { children: React.ReactNode }) {
-  return children;
+  return <ToolPage href="/powerpoint-to-pdf">{children}</ToolPage>;
 }

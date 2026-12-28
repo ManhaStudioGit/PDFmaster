@@ -1,10 +1,7 @@
-import type { Metadata } from "next";
+import ToolPage, { toolMetadata } from "../components/site/ToolPage";
 
-export const metadata: Metadata = {
-  title: "Rotate PDF",
-  description: "Turn one page or all pages of a PDF and save it. Free, and your file stays on your device.",
-};
+export const metadata = toolMetadata("/rotate");
 
 export default function Layout({ children }: { children: React.ReactNode }) {
-  return children;
+  return <ToolPage href="/rotate">{children}</ToolPage>;
 }

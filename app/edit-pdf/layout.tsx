@@ -1,10 +1,7 @@
-import type { Metadata } from "next";
+import ToolPage, { toolMetadata } from "../components/site/ToolPage";
 
-export const metadata: Metadata = {
-  title: "Edit PDF",
-  description: "Add text, pictures, shapes and drawings to a PDF, and change its pages. Your file stays on your device.",
-};
+export const metadata = toolMetadata("/edit-pdf");
 
 export default function Layout({ children }: { children: React.ReactNode }) {
-  return children;
+  return <ToolPage href="/edit-pdf">{children}</ToolPage>;
 }

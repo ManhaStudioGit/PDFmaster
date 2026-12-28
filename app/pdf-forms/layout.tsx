@@ -1,10 +1,7 @@
-import type { Metadata } from "next";
+import ToolPage, { toolMetadata } from "../components/site/ToolPage";
 
-export const metadata: Metadata = {
-  title: "PDF forms",
-  description: "Fill in the fields of a PDF form and save it. Free, and your file stays on your device.",
-};
+export const metadata = toolMetadata("/pdf-forms");
 
 export default function Layout({ children }: { children: React.ReactNode }) {
-  return children;
+  return <ToolPage href="/pdf-forms">{children}</ToolPage>;
 }

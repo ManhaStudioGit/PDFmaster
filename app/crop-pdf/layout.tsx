@@ -1,10 +1,7 @@
-import type { Metadata } from "next";
+import ToolPage, { toolMetadata } from "../components/site/ToolPage";
 
-export const metadata: Metadata = {
-  title: "Crop PDF",
-  description: "Cut away the edges of PDF pages. Free, and your file stays on your device.",
-};
+export const metadata = toolMetadata("/crop-pdf");
 
 export default function Layout({ children }: { children: React.ReactNode }) {
-  return children;
+  return <ToolPage href="/crop-pdf">{children}</ToolPage>;
 }

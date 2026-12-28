@@ -1,10 +1,7 @@
-import type { Metadata } from "next";
+import ToolPage, { toolMetadata } from "../components/site/ToolPage";
 
-export const metadata: Metadata = {
-  title: "Video to MP4",
-  description: "Turn WebM, MOV and MKV videos into MP4. Free, and your file stays on your device.",
-};
+export const metadata = toolMetadata("/video-to-mp4");
 
 export default function Layout({ children }: { children: React.ReactNode }) {
-  return children;
+  return <ToolPage href="/video-to-mp4">{children}</ToolPage>;
 }

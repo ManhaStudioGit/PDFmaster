@@ -4,10 +4,12 @@ import Link from "next/link";
 import Magnet from "./components/site/Magnet";
 import SiteFooter from "./components/site/SiteFooter";
 import SiteHeader from "./components/site/SiteHeader";
+import StructuredData from "./components/site/StructuredData";
 import { buttonClass } from "./components/ui/Button";
 import Chip from "./components/ui/Chip";
 import ToolCard from "./components/ui/ToolCard";
 import OpenFiles from "./home/OpenFiles";
+import { siteData } from "./lib/structuredData";
 import { ALL_TOOLS, findTool } from "./lib/tools";
 import cover from "./samples/cover.webp";
 import plan from "./samples/plan.webp";
@@ -36,6 +38,7 @@ const large = "min-h-[54px] px-6 text-lg";
 export default function Home() {
   return (
     <>
+      <StructuredData data={siteData} />
       <SiteHeader />
       <div className="page-width flex flex-col items-start gap-12 pb-16 pt-12 md:pb-20 md:pt-16 lg:flex-row lg:items-center lg:justify-between lg:gap-16 lg:pb-28 lg:pt-20">
         <div className="flex-1">

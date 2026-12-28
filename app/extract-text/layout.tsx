@@ -1,10 +1,7 @@
-import type { Metadata } from "next";
+import ToolPage, { toolMetadata } from "../components/site/ToolPage";
 
-export const metadata: Metadata = {
-  title: "Extract text",
-  description: "Copy the words out of a PDF, Word or text file. Free, and your file stays on your device.",
-};
+export const metadata = toolMetadata("/extract-text");
 
 export default function Layout({ children }: { children: React.ReactNode }) {
-  return children;
+  return <ToolPage href="/extract-text">{children}</ToolPage>;
 }

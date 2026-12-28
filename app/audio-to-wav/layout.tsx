@@ -1,10 +1,7 @@
-import type { Metadata } from "next";
+import ToolPage, { toolMetadata } from "../components/site/ToolPage";
 
-export const metadata: Metadata = {
-  title: "Audio to WAV",
-  description: "Turn recordings into WAV files. Free, and your file stays on your device.",
-};
+export const metadata = toolMetadata("/audio-to-wav");
 
 export default function Layout({ children }: { children: React.ReactNode }) {
-  return children;
+  return <ToolPage href="/audio-to-wav">{children}</ToolPage>;
 }

@@ -76,7 +76,7 @@ export function UploadPanel({ title, description, multiple = false, accept = PDF
           : (
             <div aria-hidden className="relative h-[260px] w-[370px] flex-none max-lg:-my-6 max-lg:-mx-8 max-lg:scale-[.82]">
               {FAN.map(({ src, className }) => (
-                <Image key={src.src} src={src} alt="" unoptimized className={`absolute h-auto rounded-[3px] shadow-[0_8px_24px_rgb(0_0_0/0.35)] ${className}`} />
+                <Image key={src.src} src={src} alt="" unoptimized loading="eager" className={`absolute h-auto rounded-[3px] shadow-[0_8px_24px_rgb(0_0_0/0.35)] ${className}`} />
               ))}
             </div>
           )}

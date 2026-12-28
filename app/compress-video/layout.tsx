@@ -1,10 +1,7 @@
-import type { Metadata } from "next";
+import ToolPage, { toolMetadata } from "../components/site/ToolPage";
 
-export const metadata: Metadata = {
-  title: "Compress video",
-  description: "Make videos smaller. Free, and your file stays on your device.",
-};
+export const metadata = toolMetadata("/compress-video");
 
 export default function Layout({ children }: { children: React.ReactNode }) {
-  return children;
+  return <ToolPage href="/compress-video">{children}</ToolPage>;
 }

@@ -1,10 +1,7 @@
-import type { Metadata } from "next";
+import ToolPage, { toolMetadata } from "../components/site/ToolPage";
 
-export const metadata: Metadata = {
-  title: "Sign PDF",
-  description: "Draw, type or add a picture of your signature and place it on a PDF. Your file stays on your device.",
-};
+export const metadata = toolMetadata("/sign-pdf");
 
 export default function Layout({ children }: { children: React.ReactNode }) {
-  return children;
+  return <ToolPage href="/sign-pdf">{children}</ToolPage>;
 }

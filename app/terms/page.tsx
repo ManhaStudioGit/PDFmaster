@@ -2,7 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import LegalPage, { LegalSection } from "../components/site/LegalPage";
 
-export const metadata: Metadata = { title: "Terms of Service" };
+export const metadata: Metadata = {
+  title: "Terms of Service",
+  description: "The rules for using ManhaTools: what you may do with the tools, the free limits, accounts, and who is responsible for what.",
+};
 
 export default function TermsOfService() {
   return (

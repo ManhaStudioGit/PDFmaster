@@ -8,21 +8,22 @@ import VisitorCounter from "./components/VisitorCounter";
 import { SIGN_IN_STYLE } from "./lib/signInStyle";
 import { SITE_URL } from "./lib/site";
 import { THEME_SCRIPT } from "./lib/themeScript";
+import { ALL_TOOLS } from "./lib/tools";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 const googleSans = Google_Sans({ subsets: ["latin"], variable: "--font-google-sans", adjustFontFallback: false });
 
 const DESCRIPTION =
-  "Tools for PDFs, pictures, video, sound and documents that run in your browser. Your files are not uploaded.";
+  `${ALL_TOOLS.length} free tools to merge, compress, convert, edit and sign PDFs, pictures, video and sound. They run in your browser, so your files are not uploaded.`;
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   // "./" is the address of the page itself.
   alternates: { canonical: "./" },
-  title: { default: "ManhaTools. All your tools. One platform.", template: "%s | ManhaTools" },
+  title: { default: "ManhaTools: Free PDF, Image and Video Tools, No Upload", template: "%s | ManhaTools" },
   description: DESCRIPTION,
   applicationName: "ManhaTools",
-  openGraph: { siteName: "ManhaTools", type: "website" },
+  openGraph: { siteName: "ManhaTools", type: "website", url: "./" },
   twitter: { card: "summary_large_image" },
 };
 

@@ -1,10 +1,7 @@
-import type { Metadata } from "next";
+import ToolPage, { toolMetadata } from "../components/site/ToolPage";
 
-export const metadata: Metadata = {
-  title: "Images to PDF",
-  description: "Turn JPG and PNG pictures into one PDF. Free, and your pictures stay on your device.",
-};
+export const metadata = toolMetadata("/images-to-pdf");
 
 export default function Layout({ children }: { children: React.ReactNode }) {
-  return children;
+  return <ToolPage href="/images-to-pdf">{children}</ToolPage>;
 }

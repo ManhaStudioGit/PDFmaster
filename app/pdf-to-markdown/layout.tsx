@@ -1,10 +1,7 @@
-import type { Metadata } from "next";
+import ToolPage, { toolMetadata } from "../components/site/ToolPage";
 
-export const metadata: Metadata = {
-  title: "PDF to Markdown",
-  description: "Turn a PDF into clean Markdown text. Free, and your file stays on your device.",
-};
+export const metadata = toolMetadata("/pdf-to-markdown");
 
 export default function Layout({ children }: { children: React.ReactNode }) {
-  return children;
+  return <ToolPage href="/pdf-to-markdown">{children}</ToolPage>;
 }

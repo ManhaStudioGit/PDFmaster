@@ -1,10 +1,7 @@
-import type { Metadata } from "next";
+import ToolPage, { toolMetadata } from "../components/site/ToolPage";
 
-export const metadata: Metadata = {
-  title: "PDF to Word",
-  description: "Move the text and pictures of a PDF into a Word file you can edit. Your file stays on your device.",
-};
+export const metadata = toolMetadata("/pdf-to-word");
 
 export default function Layout({ children }: { children: React.ReactNode }) {
-  return children;
+  return <ToolPage href="/pdf-to-word">{children}</ToolPage>;
 }

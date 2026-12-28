@@ -1,10 +1,7 @@
-import type { Metadata } from "next";
+import ToolPage, { toolMetadata } from "../components/site/ToolPage";
 
-export const metadata: Metadata = {
-  title: "Extract pages from a PDF",
-  description: "Save chosen pages of a PDF as one new file or as separate files. Free, and your file stays on your device.",
-};
+export const metadata = toolMetadata("/extract-pages");
 
 export default function Layout({ children }: { children: React.ReactNode }) {
-  return children;
+  return <ToolPage href="/extract-pages">{children}</ToolPage>;
 }

@@ -2,7 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import LegalPage, { LegalSection } from "../components/site/LegalPage";
 
-export const metadata: Metadata = { title: "Privacy Policy" };
+export const metadata: Metadata = {
+  title: "Privacy Policy",
+  description: "What ManhaTools knows about you, and what it doesn't. Your files are never uploaded, visits are counted without cookies, and your data is not sold.",
+};
 
 export default function PrivacyPolicy() {
   return (

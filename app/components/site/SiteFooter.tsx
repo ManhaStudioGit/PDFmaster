@@ -5,8 +5,8 @@ import Logo from "../ui/Logo";
 
 const COLUMNS = [
   { title: "Tools", links: CATEGORIES.map(({ slug, name }) => ({ name: `${name} tools`, href: categoryHref(slug) })) },
-  { title: "Popular", links: [{ name: "All tools", href: "/tools" }, ...["/merge", "/split", "/rotate", "/compress", "/sign-pdf"].map(findTool)] },
-  { title: "Company", links: [{ name: "Pricing", href: "/pricing" }, { name: "Contact", href: "/contact" }, { name: "Privacy Policy", href: "/privacy" }, { name: "Terms of Service", href: "/terms" }] },
+  { title: "Popular", links: [{ name: "All tools", href: "/tools" }, ...["/merge", "/split", "/rotate", "/compress", "/sign-pdf", "/pdf-to-word", "/ocr-pdf"].map(findTool)] },
+  { title: "Company", links: [{ name: "About", href: "/about" }, { name: "Pricing", href: "/pricing" }, { name: "Contact", href: "/contact" }, { name: "Privacy Policy", href: "/privacy" }, { name: "Terms of Service", href: "/terms" }] },
 ];
 
 export default function SiteFooter() {

@@ -1,10 +1,7 @@
-import type { Metadata } from "next";
+import ToolPage, { toolMetadata } from "../components/site/ToolPage";
 
-export const metadata: Metadata = {
-  title: "Remove metadata from images",
-  description: "Take place, camera and other hidden details out of pictures without changing their quality. Free, and your pictures stay on your device.",
-};
+export const metadata = toolMetadata("/remove-metadata");
 
 export default function Layout({ children }: { children: React.ReactNode }) {
-  return children;
+  return <ToolPage href="/remove-metadata">{children}</ToolPage>;
 }
