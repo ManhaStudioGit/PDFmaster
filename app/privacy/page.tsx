@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "Privacy Policy" };
 export default function PrivacyPolicy() {
   return (
     <LegalPage
-      title="Privacy Policy" updated="December 27, 2026"
+      title="Privacy Policy" updated="December 28, 2026"
       intro={<>Your privacy is our priority. Here&apos;s exactly how we handle your data.</>}
       summary={(
         <>
@@ -21,7 +21,7 @@ export default function PrivacyPolicy() {
         <ul>
           <li><strong>Account Information:</strong> When you sign up via Clerk, we receive your email address and basic profile information (name, avatar). This is stored securely by Clerk.</li>
           <li><strong>Usage Data:</strong> We count the files you finish in Edit, Sign, Redact, Protect and PDF to Word to apply our free limits (25 files for guests, 50 for signed-in users). For your dashboard we also count how many files you save with each tool on each day. These counts never hold file names or contents. They are stored only in your browser, are not sent to us and are not shared between your devices. You can switch the dashboard counts off or delete them under Preferences.</li>
-          <li><strong>Technical Data:</strong> We do not run analytics in the app. Our hosting provider and Clerk may log technical details, such as IP address and browser type, when pages load or you sign in.</li>
+          <li><strong>Technical Data:</strong> We count visits with Vercel Web Analytics, without cookies. For each page view it records the time, the page, the website you came from, your approximate location, and your device type, operating system and browser. It never records your files, their names or their contents, and the figures are not linked to your account. Our hosting provider and Clerk may log technical details, such as IP address and browser type, when pages load or you sign in.</li>
         </ul>
       </LegalSection>
       <LegalSection number={2} title="How We Use Your Information">
@@ -30,6 +30,7 @@ export default function PrivacyPolicy() {
           <li>Provide and maintain our tools</li>
           <li>Enforce usage limits and prevent abuse</li>
           <li>Authenticate your account</li>
+          <li>See how many people visit and which pages they use</li>
         </ul>
       </LegalSection>
       <LegalSection number={3} title="Data Security">
@@ -52,7 +53,7 @@ export default function PrivacyPolicy() {
         <p>We use the following third-party services:</p>
         <ul>
           <li><strong>Clerk:</strong> Handles user authentication and account management. Clerk has its own privacy policy at <a href="https://clerk.com/privacy" target="_blank" rel="noopener noreferrer">clerk.com/privacy</a>.</li>
-          <li><strong>Vercel:</strong> Hosts our application. Vercel may collect server logs for operational purposes. See <a href="https://vercel.com/legal/privacy-policy" target="_blank" rel="noopener noreferrer">vercel.com/legal/privacy-policy</a>.</li>
+          <li><strong>Vercel:</strong> Hosts our application and counts visits. Vercel may collect server logs for operational purposes. See <a href="https://vercel.com/legal/privacy-policy" target="_blank" rel="noopener noreferrer">vercel.com/legal/privacy-policy</a>.</li>
         </ul>
         <p>We do <strong>not</strong> sell, trade, or rent your personal information to third parties.</p>
       </LegalSection>
