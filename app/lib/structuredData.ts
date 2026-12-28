@@ -1,6 +1,6 @@
 import { categoryCrumbs, type CategorySlug, type Crumb } from "./categories";
 import { SEARCH_TEXTS } from "./searchTexts";
-import { SITE_URL, SUPPORT_EMAIL } from "./site";
+import { FACEBOOK_URL, SITE_URL, SUPPORT_EMAIL } from "./site";
 import type { Tool } from "./tools";
 
 const ORGANIZATION = `${SITE_URL}/#organization`;
@@ -22,7 +22,7 @@ export function breadcrumbs(crumbs: Crumb[]) {
 export const siteData = [
   {
     "@type": "Organization", "@id": ORGANIZATION, name: "ManhaTools", url: SITE_URL, logo: `${SITE_URL}/icons/icon-512.png`,
-    email: SUPPORT_EMAIL, slogan: "All your tools. One platform.",
+    email: SUPPORT_EMAIL, slogan: "All your tools. One platform.", sameAs: [FACEBOOK_URL],
     parentOrganization: { "@type": "Organization", name: "Manha Studio", url: "https://manhastudio.com" },
   },
   { "@type": "WebSite", "@id": WEBSITE, name: "ManhaTools", url: SITE_URL, inLanguage: "en", publisher: { "@id": ORGANIZATION } },

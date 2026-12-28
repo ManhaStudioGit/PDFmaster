@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { CATEGORIES, categoryHref } from "../../lib/categories";
+import { FACEBOOK_URL } from "../../lib/site";
 import { findTool } from "../../lib/tools";
 import Logo from "../ui/Logo";
 
@@ -19,6 +20,7 @@ export default function SiteFooter() {
           <p className="mt-3 text-bar-soft">
             A product by <a href="https://manhastudio.com" className="inline-flex min-h-11 items-center font-semibold text-white underline underline-offset-2">Manha Studio</a>
           </p>
+          <a href={FACEBOOK_URL} className="inline-flex min-h-11 items-center font-semibold text-white underline underline-offset-2">Follow us on Facebook</a>
         </div>
         <div className="grid grid-cols-2 gap-x-8 gap-y-10 md:flex lg:gap-x-20">
           {COLUMNS.map(({ title, links }) => (
