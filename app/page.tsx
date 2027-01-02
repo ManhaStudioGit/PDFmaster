@@ -8,6 +8,7 @@ import StructuredData from "./components/site/StructuredData";
 import { buttonClass } from "./components/ui/Button";
 import Chip from "./components/ui/Chip";
 import ToolCard from "./components/ui/ToolCard";
+import AllTools from "./home/AllTools";
 import OpenFiles from "./home/OpenFiles";
 import { siteData } from "./lib/structuredData";
 import { ALL_TOOLS, findTool } from "./lib/tools";
@@ -48,7 +49,7 @@ export default function Home() {
           </p>
           <div className="mt-10 flex flex-wrap gap-3">
             <a href="#open" className={buttonClass("primary", large)}><FolderOpen aria-hidden className="size-[18px]" />Open a file</a>
-            <Link href="/tools" className={buttonClass("secondary", large)}>See all tools</Link>
+            <a href="#all-tools" className={buttonClass("secondary", large)}>See all tools</a>
           </div>
         </div>
         <div className="flex w-full justify-center lg:w-[42%] lg:flex-none lg:justify-end"><Magnet /></div>
@@ -59,12 +60,13 @@ export default function Home() {
       <section aria-labelledby="popular" className="page-width pt-20 lg:pt-32">
         <div className="mb-8 flex items-end lg:mb-12 justify-between gap-4">
           <h2 id="popular" className="section-title">Popular tools</h2>
-          <Link href="/tools" className="flex min-h-11 items-center font-semibold text-accent underline underline-offset-2">See all tools</Link>
         </div>
         <ul className="grid gap-4 md:grid-cols-2 lg:gap-6 xl:grid-cols-4">
           {POPULAR.map((tool) => <li key={tool.href}><ToolCard tool={tool} tall /></li>)}
         </ul>
       </section>
+
+      <AllTools />
 
       <section aria-labelledby="result" className="page-width flex flex-col gap-10 pt-20 lg:flex-row lg:items-center lg:gap-20 lg:pt-36">
         <div className="flex-1">
