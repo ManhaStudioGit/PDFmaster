@@ -1,6 +1,6 @@
 import {
-  Activity, Code, Columns2, Combine, Crop, Droplet, Eraser, FileOutput, FileType, FileType2, FileX, Film, Gem, Globe, Hash, Heading, Headphones,
-  Image, ImageDown, ImagePlay, Images, LayoutGrid, Lock, LockOpen, Minimize2, MonitorDown, Music, Pencil, Presentation, RefreshCw, Replace,
+  Activity, Code, Columns2, Combine, Crop, DraftingCompass, Droplet, Eraser, FileOutput, FileType, FileType2, FileX, Film, Gem, Globe, Hash, Heading, Headphones,
+  Image, ImageDown, ImagePlay, ImageUp, Images, LayoutGrid, Lock, LockOpen, Minimize2, MonitorDown, Music, Pencil, Presentation, RefreshCw, Replace,
   RotateCw, Scaling, ScanLine, ScanText, Scissors, Sheet, Signature, Spline, Table, Tag, TextCursorInput, TextSelect, VolumeX, WandSparkles,
   Wrench,
   type LucideIcon,
@@ -21,6 +21,8 @@ export type Tool = {
   category: CategorySlug;
   /** What the tool opens. PDF is the default. */
   opens?: FileKind;
+  /** Other words people search for. */
+  words?: string;
   /** Saving uses one of the free files. */
   limited?: boolean;
   /** Takes several files at once. */
@@ -82,6 +84,7 @@ export const TOOL_GROUPS = [
     { name: "JPG to PNG", description: "Change the format", href: "/jpg-to-png", icon: Replace, opens: "jpg", multiple: true },
     { name: "PNG to JPG", description: "Change the format", href: "/png-to-jpg", icon: RefreshCw, opens: "png", multiple: true },
     { name: "WebP converter", description: "To and from WebP", href: "/webp-converter", icon: Globe, opens: "photos", multiple: true },
+    { name: "Image to WebP", description: "Turn JPG and PNG into smaller files", href: "/image-to-webp", icon: ImageUp, opens: "pictures", multiple: true, words: "jpeg convert converter" },
     { name: "SVG converter", description: "Turn drawings into pictures", href: "/svg-converter", icon: Spline, opens: "svg", multiple: true },
     { name: "Watermark images", description: "Put text or a picture on top", href: "/watermark-images", icon: Droplet, opens: "images", multiple: true },
     { name: "Remove metadata", description: "Take out place and camera details", href: "/remove-metadata", icon: Tag, opens: "photos", multiple: true },
@@ -112,6 +115,7 @@ export const TOOL_GROUPS = [
   ]),
   group("Document tools", "document", "page", [
     { name: "Convert documents", description: "Between Word, text and more", href: "/convert-documents", icon: RefreshCw, opens: "documents" },
+    { name: "AutoCAD to PDF & JPG", description: "Convert DWG and DXF drawings", href: "/autocad-to-pdf", icon: DraftingCompass, opens: "drawings", words: "cad jpeg autodesk converter plan to" },
     { name: "Extract text", description: "Copy the words out of a file", href: "/extract-text", icon: TextSelect, opens: "documents" },
     { name: "Document OCR", description: "Read the text in photos and scans", href: "/document-ocr", icon: ScanText, opens: "scans" },
     { name: "Compare documents", description: "See what changed", href: "/compare-documents", icon: Columns2, opens: "documents" },
@@ -126,12 +130,12 @@ export const ALL_TOOLS = TOOL_GROUPS.flatMap((group) => group.tools);
 export const findTool = (href: string) => ALL_TOOLS.find((tool) => tool.href === href)!;
 
 /** Groups with only the tools that match every typed word. */
-export function searchGroups<T extends { name: string; description: string }>(groups: { title: string; tools: T[] }[], query: string) {
+export function searchGroups<T extends { name: string; description: string; words?: string }>(groups: { title: string; tools: T[] }[], query: string) {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   return groups.map((group) => ({
     ...group,
     tools: group.tools.filter((tool) => {
-      const text = `${group.title} ${tool.name} ${tool.description}`.toLowerCase();
+      const text = `${group.title} ${tool.name} ${tool.description} ${tool.words ?? ""}`.toLowerCase();
       return words.every((word) => text.includes(word));
     }),
   })).filter((group) => group.tools.length > 0);

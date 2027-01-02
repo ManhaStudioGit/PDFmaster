@@ -1,4 +1,4 @@
-import { Check, Minus, Plus } from "lucide-react";
+import { Check, ChevronDown, Minus, Plus } from "lucide-react";
 import { useId } from "react";
 import { IconButton } from "./Button";
 
@@ -151,6 +151,25 @@ export function Choices<T extends string>({ label, value, options, onChange, col
         ))}
       </div>
     </fieldset>
+  );
+}
+
+/** Pick one of many, in less room than `Choices`. */
+export function SelectField<T extends string>({ label, value, options, onChange }: Pick<ChoicesProps<T>, "label" | "value" | "onChange"> & { options: { value: T; label: string }[] }) {
+  const id = useId();
+  return (
+    <div>
+      <label htmlFor={id} className="mb-1.5 block text-sm font-semibold">{label}</label>
+      <div className="relative">
+        <select
+          id={id} value={value} onChange={(event) => onChange(event.target.value as T)}
+          className="h-11 w-full cursor-pointer appearance-none truncate rounded-[10px] border border-control bg-surface pl-3 pr-10 text-base font-medium lg:text-[15px]"
+        >
+          {options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+        </select>
+        <ChevronDown aria-hidden className="pointer-events-none absolute right-3 top-3 size-5 text-muted" />
+      </div>
+    </div>
   );
 }
 

@@ -19,6 +19,8 @@ export const FILE_KINDS = {
   word: { [WORD]: [".docx"] },
   excel: { "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": [".xlsx"], "text/csv": [".csv"] },
   slides: { "application/vnd.openxmlformats-officedocument.presentationml.presentation": [".pptx"] },
+  /** Browsers know no type for these, so the ending has to do. */
+  drawings: { "image/vnd.dwg": [".dwg"], "image/vnd.dxf": [".dxf"] },
   web: { "text/html": [".html", ".htm"] },
   documents: {
     "application/pdf": [".pdf"], [WORD]: [".docx"], "text/plain": [".txt"], "text/markdown": [".md"], "text/html": [".html", ".htm"],

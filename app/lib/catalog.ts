@@ -4,7 +4,7 @@ import type { CategorySlug } from "./categories";
 import { findTool, toolsIn, type Tool } from "./tools";
 
 /** A tool that is planned but can't be used yet. It has no address, so nothing can link to it. */
-export type PlannedTool = Pick<Tool, "name" | "description" | "icon" | "material"> & { href?: undefined };
+export type PlannedTool = Pick<Tool, "name" | "description" | "icon" | "material"> & { href?: undefined; words?: undefined };
 export type CatalogTool = Tool | PlannedTool;
 type Group = { title: string; tools: CatalogTool[] };
 
@@ -13,15 +13,15 @@ const pdf = soon("page");
 const image = soon("picture");
 const ai = soon("text");
 
-/** The ready tools of a group, followed by the planned ones. */
-const group = (title: string, ...planned: PlannedTool[]): Group => ({ title, tools: [...toolsIn(title), ...planned] });
+/** The ready tools of a group, followed by planned ones and ones from other groups. */
+const group = (title: string, ...planned: CatalogTool[]): Group => ({ title, tools: [...toolsIn(title), ...planned] });
 
 /** Every tool of ManhaTools, ready or planned. */
 export const CATALOG: Record<CategorySlug, Group[]> = {
   pdf: [
     group("Organize"),
     group("Optimize"),
-    group("Convert to PDF"),
+    group("Convert to PDF", findTool("/autocad-to-pdf")),
     group("Convert from PDF", pdf("PDF to PDF/A", "For long storage", Archive)),
     group("Edit"),
     group("Security"),

@@ -1,0 +1,118 @@
+--- a/src/render/tess.rs
++++ b/src/render/tess.rs
+@@ -159,6 +159,9 @@
+     }
+ }
+ 
++/// ManhaTools: see `triangulate_parameters`.
++const LINES_ONLY: bool = true;
++
+ /// Facet `document` with a chord tolerance derived from the model diagonal,
+ /// two thousandths of that diagonal.
+ #[cfg(test)]
+@@ -253,8 +256,10 @@
+         tess.face_ranges
+             .push((first, tess.triangles.len() / 3, derivative_normals));
+     }
+-    orient_triangles(&mut tess);
+-    orient_closed_shell(&mut tess);
++    if !LINES_ONLY {
++        orient_triangles(&mut tess);
++        orient_closed_shell(&mut tess);
++    }
+     // A surface descriptor stands in for the whole triangle fill. Only trust it
+     // when there is exactly one face; a mixed solid keeps its per-face mesh.
+     if tess.face_count != 1 {
+@@ -1438,6 +1443,11 @@
+     tolerance: f64,
+     source_loops: Option<&[Vec<Vector3>]>,
+ ) -> Option<(Vec<(f64, f64)>, Vec<[usize; 3]>, Vec<Option<Vector3>>)> {
++    // ManhaTools: only the lines of solids are drawn, so the triangles that
++    // shade them, which can take minutes to compute, are left out.
++    if LINES_ONLY {
++        return Some((Vec::new(), Vec::new(), Vec::new()));
++    }
+     let area = |ring: &Vec<(f64, f64)>| {
+         (0..ring.len())
+             .map(|index| {
+--- a/src/render/compile.rs
++++ b/src/render/compile.rs
+@@ -7045,12 +7045,20 @@
+     } else {
+         filter.boundary_points.clone()
+     };
++    let to_clip = &filter.clip_bound_transform.m;
++    let turned_back = Matrix3 {
++        m: [0, 1, 2].map(|row| [to_clip[row][0], to_clip[row][1], to_clip[row][2]]),
++    }
++    .inverse()?;
++    let moved = Vector3::new(to_clip[0][3], to_clip[1][3], to_clip[2][3]);
+     let mut polygon: Vec<Vector2> = local
+         .into_iter()
+         .map(|point| {
+-            let placed = filter
+-                .clip_bound_transform
+-                .transform_point(Vector3::new(point.x, point.y, 0.0));
++            // ManhaTools: the boundary is in clip coordinates, so it goes
++            // back to the drawing first and from there into the block.
++            let placed = filter.inverse_block_transform.transform_point(
++                turned_back * (Vector3::new(point.x, point.y, 0.0) - moved),
++            );
+             let world = parent.apply(placed);
+             Vector2::new(world.x, world.y)
+         })
+--- a/src/render/curves.rs
++++ b/src/render/curves.rs
+@@ -295,21 +295,39 @@
+                 }
+             }
+             crate::entities::BoundaryEdge::Spline(spline) => {
+-                let source: Vec<Vector3> = if spline.fit_points.len() >= 2 {
+-                    spline
+-                        .fit_points
+-                        .iter()
+-                        .map(|point| Vector3::new(point.x, point.y, hatch.elevation))
+-                        .collect()
++                // ManhaTools: follow the curve, not its control points.
++                let control: Vec<Vector3> = spline
++                    .control_points
++                    .iter()
++                    .map(|point| Vector3::new(point.x, point.y, hatch.elevation))
++                    .collect();
++                let fit: Vec<Vector3> = spline
++                    .fit_points
++                    .iter()
++                    .map(|point| Vector3::new(point.x, point.y, hatch.elevation))
++                    .collect();
++                let curves = if control.len() >= 2 {
++                    let weights: Vec<f64> = if spline.rational {
++                        spline.control_points.iter().map(|point| point.z).collect()
++                    } else {
++                        Vec::new()
++                    };
++                    let degree = usize::try_from(spline.degree).unwrap_or(3).max(1);
++                    nurbs_curves(degree, &control, &weights, &spline.knots)
++                } else if fit.len() >= 2 {
++                    fit_cubics(&fit, spline.periodic)
+                 } else {
+-                    spline
+-                        .control_points
+-                        .iter()
+-                        .map(|point| Vector3::new(point.x, point.y, hatch.elevation))
+-                        .collect()
++                    Vec::new()
+                 };
+-                for point in source {
+-                    push_unique(&mut raw, point);
++                if curves.is_empty() {
++                    for point in if fit.len() >= 2 { fit } else { control } {
++                        push_unique(&mut raw, point);
++                    }
++                }
++                for curve in &curves {
++                    for point in sample_curve(curve, 16) {
++                        push_unique(&mut raw, point);
++                    }
+                 }
+             }
+         }

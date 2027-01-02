@@ -27,7 +27,7 @@ export const CATEGORY_TEXTS: Record<CategorySlug, { title: (ready: number) => st
       parts: [
         { title: "JPG for photos", text: <>Small files that open everywhere. It has no see-through places. Use {to("/png-to-jpg")} to make one.</> },
         { title: "PNG for logos and screenshots", text: <>Sharp edges and see-through places, but large files for photos. Use {to("/jpg-to-png")} when a program asks for PNG.</> },
-        { title: "WebP for websites", text: <>Looks the same in a smaller file, and all browsers show it. Use {to("/webp-converter")} to change to it or back.</> },
+        { title: "WebP for websites", text: <>Looks the same in a smaller file, and all browsers show it. Use {to("/image-to-webp")} to make one, or {to("/webp-converter")} to change it back.</> },
         { title: "Before you post a photo", text: <>Photos can say where they were taken. {to("/remove-metadata")} takes that out.</> },
       ],
     },
@@ -60,12 +60,13 @@ export const CATEGORY_TEXTS: Record<CategorySlug, { title: (ready: number) => st
   },
   document: {
     title: (ready) => `${ready} Free Document Tools, No Upload`,
-    description: "Convert Word, text, Markdown and HTML files, read text in photos and compare two versions. Free, no sign-up, and nothing is uploaded.",
+    description: "Convert Word, text and AutoCAD files, read text in photos and compare two versions. Free, no sign-up, and nothing is uploaded.",
     guide: {
       title: "Which document tool do I need?",
       parts: [
         { title: "Get the words out of a file", text: <>{to("/extract-text")} works for PDF and Word files. For photos and scans, use {to("/document-ocr")}.</> },
         { title: "See what somebody changed", text: <>{to("/compare-documents")} marks every new and removed word, even between a Word file and a PDF.</> },
+        { title: "Open a drawing without AutoCAD", text: <>{to("/autocad-to-pdf")} shows DWG and DXF files and saves them as PDF or JPG.</> },
         { title: "Change the kind of file", text: <>{to("/convert-documents")} moves text between Word, Markdown, web pages and plain text. To make a PDF, use {to("/word-to-pdf")}.</> },
       ],
     },

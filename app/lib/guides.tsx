@@ -10,7 +10,7 @@ export type ToolGuide = {
 };
 
 /** Change this only together with the words below. */
-export const GUIDES_UPDATED = { date: "2026-12-28", words: "December 28, 2026" };
+export const GUIDES_UPDATED = { date: "2027-01-02", words: "January 2, 2027" };
 
 const to = (href: string) => <Link href={href}>{findTool(href).name}</Link>;
 
@@ -130,6 +130,29 @@ export const GUIDES: Record<string, ToolGuide> = {
       { title: "Photos that are PNG files", text: "PNG is made for drawings, logos and screenshots. A photo stored as PNG is often many times larger than it has to be. Switch on \"Save as WebP\" for those." },
       { title: "For websites", text: "Switch on \"Shrink very large pictures\" too. A phone photo has far more pixels than any page shows, and it slows the page down." },
       { title: "You need an exact file size?", text: <>{to("/resize-images")} can aim for a largest size, such as 100 KB. That helps with application forms that have a limit.</> },
+    ],
+  },
+  "/image-to-webp": {
+    title: "Good to know about WebP",
+    saves: "WebP, or a ZIP with several",
+    parts: [
+      { title: "JPG to WebP", text: "WebP needs less space than JPG for the same look, so pages load faster. How much you save depends on the picture, and you see the real number for each one. A JPG that was made very small already may not get any smaller." },
+      { title: "PNG to WebP", text: "Photos and screenshots stored as PNG shrink the most. See-through places stay see-through. Choose 100 percent when every pixel has to stay the same, for example in a logo." },
+      { title: "Many pictures at once", text: "Add as many as you like. The quality counts for all of them. Press a small picture below the large one to check it, and save it alone or save all in a ZIP file." },
+      { title: "Do you need the other way?", text: <>{to("/webp-converter")} turns WebP back into JPG or PNG. To change the width and height too, use {to("/resize-images")}.</> },
+    ],
+  },
+  "/autocad-to-pdf": {
+    title: "Good to know about AutoCAD drawings",
+    saves: "PDF, JPG, or a ZIP with several",
+    parts: [
+      { title: "PDF or JPG?", text: "Choose PDF for printing and for sending plans. Its lines stay sharp however far you zoom in. Choose JPG for a chat, a website or a report. 300 dpi is right for most prints, and 600 for very fine lines." },
+      { title: "Model and sheets", text: "The model is the drawing itself. Sheets, which AutoCAD calls layouts, are pages somebody set up for printing, often with a frame and a title. You can save one view, or all sheets together." },
+      { title: "Print to scale", text: "Switch off \"Fit to page\" and choose a scale, such as 1:100. Then print the PDF at its actual size, without \"fit to paper\" in the print window." },
+      { title: "Black only", text: "Lines and text turn black, which prints well on any printer. Filled areas turn gray, so you still see the lines on top of them." },
+      { title: "What can look different", text: "Text is drawn in similar fonts, so words can be a little wider or narrower. Letters outside Latin, Greek and Cyrillic may be missing. 3D objects are shown from above, as lines. Pictures and drawings that are only linked are not in your file, so they can't be shown." },
+      { title: "Files that end in .cad", text: "These don't come from AutoCAD. Programs such as BobCAD-CAM and QuickCAD use the ending, each in its own way. Export the drawing there as DXF, then open that file here." },
+      { title: "About the names and the software", text: <>AutoCAD, DWG and DXF are names of Autodesk, which has nothing to do with this tool. It is built with <a href="/licenses/drawings.txt">open source software</a>.</> },
     ],
   },
   "/resize-images": {

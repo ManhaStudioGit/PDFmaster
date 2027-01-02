@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, Camera, ImagePlus, LoaderCircle, Trash2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, Camera, Download, ImagePlus, LoaderCircle, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useDropzone } from "react-dropzone";
 import Button, { buttonClass } from "../ui/Button";
@@ -20,7 +20,7 @@ import { zipFiles } from "../../lib/zipFiles";
 type ImageToolProps = Pick<ToolStartProps, "tool" | "intro" | "steps" | "questions" | "next"> & {
   /** What can be added, such as "JPG, PNG or WebP". */
   kinds: string;
-  settings: (image: Picture, all: { images: Picture[]; made?: Made }) => React.ReactNode;
+  settings: (image: Picture, all: { images: Picture[]; made?: Made; /** The size of several pictures together, once all are made. */ total?: { before: number; after: number } }) => React.ReactNode;
   /** What the new picture depends on. */
   keyOf: (image: Picture) => string;
   convert: (image: Picture) => Promise<Blob>;
@@ -34,6 +34,8 @@ type ImageToolProps = Pick<ToolStartProps, "tool" | "intro" | "steps" | "questio
   combine?: { kind: string; ending: string; make: (pictures: File[]) => Promise<Blob | Uint8Array> };
   /** Offers the camera of a phone. */
   camera?: boolean;
+  /** Also saves the shown picture alone when there are several. */
+  single?: boolean;
   history?: History;
   /** Something to know about the finished files. */
   note?: React.ReactNode;
@@ -44,7 +46,7 @@ type ImageToolProps = Pick<ToolStartProps, "tool" | "intro" | "steps" | "questio
 const SQUARES = "bg-[conic-gradient(#d9dee3_25%,#fff_0_50%,#d9dee3_0_75%,#fff_0)] bg-size-[18px_18px]";
 
 /** A whole tool that changes one or more pictures: add them, see the real result, save. */
-export default function ImageTool({ tool, intro, steps, questions, next, kinds, settings, keyOf, convert, suffix = "", overlay, compare = false, combine, camera = false, history, note, onClose }: ImageToolProps) {
+export default function ImageTool({ tool, intro, steps, questions, next, kinds, settings, keyOf, convert, suffix = "", overlay, compare = false, combine, camera = false, single = false, history, note, onClose }: ImageToolProps) {
   const pictures = useImages(kinds);
   const { images, current, show, add, opening, errors, setErrors } = pictures;
   const { madeOf, latestOf, problemOf, finish } = useConverted(images, current, keyOf, convert);
@@ -53,6 +55,7 @@ export default function ImageTool({ tool, intro, steps, questions, next, kinds, 
   const [shown, setShown] = useState<"new" | "original">(overlay ? "original" : "new");
   const [typedName, setTypedName] = useState<string | null>(null);
   const [fileName, setFileName] = useState("");
+  const [savedCount, setSavedCount] = useState(0);
   const accept = FILE_KINDS[tool.opens ?? "images"];
   const { getRootProps, getInputProps, open: chooseFiles, isDragActive } = useDropzone({
     accept, noClick: true, noKeyboard: true, disabled: opening !== null || saved.saving,
@@ -92,12 +95,13 @@ export default function ImageTool({ tool, intro, steps, questions, next, kinds, 
   const name = typedName ?? (several ? "pictures" : withoutEnding(images[0].file.name)) + suffix;
   const words = count(images.length, "picture");
   if (saved.finished) {
+    const zipped = savedCount > 1 && !combine;
     return (
       <FinishedView
-        tool={tool} {...saved.finished} kind={combine?.kind ?? (several ? "ZIP file" : "picture")} fileName={fileName} contents={words}
+        tool={tool} {...saved.finished} kind={combine?.kind ?? (zipped ? "ZIP file" : "picture")} fileName={fileName} contents={count(savedCount, "picture")}
         pages={[]} backLabel="Back to the pictures" onBack={saved.clear} onNewFile={close}
       >
-        {several && !combine && <p className="text-muted">Open the ZIP file to get your pictures.</p>}
+        {zipped && <p className="text-muted">Open the ZIP file to get your pictures.</p>}
         {note}
       </FinishedView>
     );
@@ -115,8 +119,9 @@ export default function ImageTool({ tool, intro, steps, questions, next, kinds, 
   const scale = Math.min((stage.width - 32) / picture.width, (stage.height - 32) / picture.height, Math.max(1, 240 / Math.max(picture.width, picture.height)));
   const working = !currentMade && !problemOf(current);
 
-  const save = () => saved.save(async (report) => {
-    const all = await finish(report);
+  const save = (chosen = images) => saved.save(async (report) => {
+    setSavedCount(chosen.length);
+    const all = await finish(report, chosen);
     const failed = all.flatMap(({ image, result }) => ("problem" in result ? [`${image.file.name}: ${result.problem}`] : []));
     if (failed.length) {
       setErrors(failed);
@@ -128,7 +133,7 @@ export default function ImageTool({ tool, intro, steps, questions, next, kinds, 
       return combine.make(files.map((file) => new File([file.data], file.name, { type: file.data.type })));
     }
     if (files.length === 1) {
-      setFileName(safeFileName(name, "picture", endingOf(files[0].data)));
+      setFileName(several ? files[0].name : safeFileName(name, "picture", endingOf(files[0].data)));
       return files[0].data;
     }
     setFileName(safeFileName(name, "pictures", ".zip"));
@@ -141,7 +146,7 @@ export default function ImageTool({ tool, intro, steps, questions, next, kinds, 
       tool={tool} history={history} saving={saved.saving} settingsBelow
       settings={(
         <>
-          {settings(current, { images, made: currentMade })}
+          {settings(current, { images, made: currentMade, total: several && done === images.length ? { before, after } : undefined })}
           <div>
             <PanelTitle>{combine ? `Your new ${combine.kind}` : several ? "Your new pictures" : "Your new picture"}</PanelTitle>
             <div className="mt-3"><FileNameField value={name} onChange={setTypedName} extension={combine ? combine.ending : several ? ".zip" : currentMade ? endingOf(currentMade.blob) : ""} /></div>
@@ -149,6 +154,9 @@ export default function ImageTool({ tool, intro, steps, questions, next, kinds, 
               <Fact label="This picture">{currentMade ? `${currentMade.width} × ${currentMade.height}` : `${current.width} × ${current.height}`}</Fact>
               <Fact label="File">{formatSize(current.file.size)} {currentMade && <>to {formatSize(currentMade.blob.size)}</>}</Fact>
             </dl>
+            {single && several && (
+              <Button icon={Download} className="mt-4 w-full" disabled={!currentMade} onClick={() => void save([current])}>Save only this picture</Button>
+            )}
           </div>
           <Button onClick={close} className="self-start md:hidden">Start over</Button>
         </>

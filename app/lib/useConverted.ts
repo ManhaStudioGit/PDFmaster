@@ -83,8 +83,8 @@ export function useConverted(images: Picture[], current: Picture | undefined, ke
     const result = results[image.id];
     return result && "blob" in result ? result : undefined;
   };
-  /** Makes what is still missing, and gives all of it. */
-  const finish = async (report: Report) => {
+  /** Makes what is still missing of these pictures, and gives all of it. */
+  const finish = async (report: Report, images: Picture[]) => {
     const all: { image: Picture; result: Result }[] = [];
     for (const [index, image] of images.entries()) {
       report(index + 1, images.length);
