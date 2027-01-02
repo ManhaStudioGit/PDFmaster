@@ -47,6 +47,10 @@ function addSheet(doc: PDFDocument, shapes: Shapes, place: Placement, blackOnly:
   const x = (value: number) => number((place.x + value * place.scale) * POINTS);
   const y = (value: number) => number((place.height - place.y + value * place.scale) * POINTS);
 
+  if (shapes.clip) {
+    const { left, right, bottom, top } = shapes.clip;
+    out.add(`${x(left)} ${y(bottom)} ${number((right - left) * place.scale * POINTS)} ${number((top - bottom) * place.scale * POINTS)} re W n`);
+  }
   out.add("1 J 1 j");
   let before = { ink: "", width: "", strength: 1 };
   let finish = "";

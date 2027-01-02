@@ -36,6 +36,12 @@ export function paintSheet(context: CanvasRenderingContext2D, shapes: Shapes, pl
   context.clip();
   const scale = place.scale * zoom;
   context.transform(scale, 0, 0, -scale, left + place.x * zoom, top + place.y * zoom);
+  if (shapes.clip) {
+    const { left: from, right, bottom, top: to } = shapes.clip;
+    context.beginPath();
+    context.rect(from, bottom, right - from, to - bottom);
+    context.clip();
+  }
   context.lineCap = "round";
   context.lineJoin = "round";
   for (const { paint, look, path } of pathsOf(shapes)) {

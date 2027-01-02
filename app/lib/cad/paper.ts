@@ -34,7 +34,7 @@ export type Placement = {
   y: number;
   /** Some of the drawing is outside the paper. */
   cut: boolean;
-  /** Makes lines thinner on small paper. */
+  /** Makes lines thinner on small paper, as a smaller print would. */
   weight: number;
 };
 
@@ -50,8 +50,19 @@ export const knowsUnits = (units: number) => units in UNITS;
 
 const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
 
+/** What is known about the lines of a view. */
+export type Lines = {
+  /** The long side of one page of the drawing, in its units. Several pages can stand side by side. */
+  page: number;
+  /** A sheet that was prepared for printing. The width of its lines belongs to its own size. */
+  sheet: boolean;
+};
+
+/** Sheets are between A4 and A0. Others were drawn in another scale. */
+const SHEET_SIDES = [297, 1189] as const;
+
 /** `real` is how many millimeters one unit of the drawing stands for. */
-export function placeOnPaper({ left, right, bottom, top }: Bounds, real: number, { paper, direction, fit, ratio }: PaperSettings): Placement {
+export function placeOnPaper({ left, right, bottom, top }: Bounds, real: number, { paper, direction, fit, ratio }: PaperSettings, lines?: Lines): Placement {
   const wide = right - left;
   const high = top - bottom;
   const [short, long] = PAPERS[paper].sides;
@@ -62,12 +73,17 @@ export function placeOnPaper({ left, right, bottom, top }: Bounds, real: number,
   // A single straight line has no height, and a point has no size at all.
   const largest = Math.min(wide > 0 ? room.width / wide : Infinity, high > 0 ? room.height / high : Infinity);
   const scale = !fit ? real / ratio : Number.isFinite(largest) ? largest : 1;
+  const usual = clamp(long / USUAL_SIDE, 0.6, 1.6);
+  const whole = Math.max(wide, high);
+  const weight = !lines || !(lines.page > 0) || !(whole > 0) ? usual
+    : lines.sheet ? (lines.page * scale) / clamp(lines.page * real, ...SHEET_SIDES)
+    : usual * Math.min(1, lines.page / whole);
   return {
     width, height, scale,
     x: width / 2 - ((left + right) / 2) * scale,
     y: height / 2 + ((bottom + top) / 2) * scale,
     cut: wide * scale > width + 0.01 || high * scale > height + 0.01,
-    weight: clamp(long / USUAL_SIDE, 0.6, 1.6),
+    weight,
   };
 }
 

@@ -32,6 +32,8 @@ export type Shapes = {
   paths: Uint32Array;
   steps: Uint8Array;
   coords: Float32Array;
+  /** Nothing outside of this is shown. */
+  clip?: Bounds;
 };
 
 /** Reads what `to_bytes` in `shapes.rs` packed. */

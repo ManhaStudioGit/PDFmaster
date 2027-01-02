@@ -148,6 +148,7 @@ export const GUIDES: Record<string, ToolGuide> = {
     parts: [
       { title: "PDF or JPG?", text: "Choose PDF for printing and for sending plans. Its lines stay sharp however far you zoom in. Choose JPG for a chat, a website or a report. 300 dpi is right for most prints, and 600 for very fine lines." },
       { title: "Model and sheets", text: "The model is the drawing itself. Sheets, which AutoCAD calls layouts, are pages somebody set up for printing, often with a frame and a title. You can save one view, or all sheets together." },
+      { title: "Many pages side by side", text: "Some drawings keep all their pages next to each other in one view. The tool finds them and saves each on its own, as pages of one PDF or as separate files. If a drawing was split and shouldn't be, switch off \"Separate the pages\"." },
       { title: "Print to scale", text: "Switch off \"Fit to page\" and choose a scale, such as 1:100. Then print the PDF at its actual size, without \"fit to paper\" in the print window." },
       { title: "Black only", text: "Lines and text turn black, which prints well on any printer. Filled areas turn gray, so you still see the lines on top of them." },
       { title: "What can look different", text: "Text is drawn in similar fonts, so words can be a little wider or narrower. Letters outside Latin, Greek and Cyrillic may be missing. 3D objects are shown from above, as lines. Pictures and drawings that are only linked are not in your file, so they can't be shown." },

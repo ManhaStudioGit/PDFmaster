@@ -4,6 +4,7 @@ import { test } from "node:test";
 import { PDFDocument } from "@cantoo/pdf-lib";
 import { withDensity } from "../app/lib/cad/density.ts";
 import { lineWidth, pixelsFor, placeOnPaper, ratioThatFits, type PaperSettings } from "../app/lib/cad/paper.ts";
+import { cutPage, findPages, longSide } from "../app/lib/cad/pages.ts";
 import { sheetsToPdf } from "../app/lib/cad/pdf.ts";
 import { startReader } from "../app/lib/cad/reader.ts";
 import { PAINT, STEP, inkOf, unpackShapes } from "../app/lib/cad/shapes.ts";
@@ -99,4 +100,36 @@ test("makes a PDF with one page of the right size for each sheet", async () => {
   assert.ok(lineWidth(0, pages[0].place) > 0);
   const pdf = await PDFDocument.load(await sheetsToPdf(pages, false, "Plan"));
   assert.deepEqual(pdf.getPages().map((page) => [page.getWidth(), page.getHeight()].map((points) => Math.round((points / 72) * 25.4))), [[297, 210], [420, 297]]);
+});
+
+/** A page without a left border, like many title blocks: a frame line above and below, one on the right, and things inside. */
+const pageAt = (x: number, color: number) => [
+  line(x, 0, x + 420, 0, color), line(x, 297, x + 420, 297, color), line(x + 420, 0, x + 420, 297, color), line(x + 370, 0, x + 370, 297, color),
+  ...Array.from({ length: 15 }, (_, index) => line(x + 370, index * 18, x + 420, index * 18, color)),
+  line(x + 100, 150, x + 200, 150, color),
+];
+
+test("finds the pages that stand side by side, and cuts one out", () => {
+  const shapes = shapesOf(dxf(...pageAt(0, 1), ...pageAt(500, 3), ...pageAt(1010, 5)));
+  const pages = findPages(shapes);
+  assert.deepEqual(pages.map(sizeOf), [[420, 297], [420, 297], [420, 297]]);
+  assert.deepEqual(pages.map(({ left }) => Math.round(left - pages[0].left)), [0, 500, 1010]);
+  const second = cutPage(shapes, pages[1]);
+  assert.deepEqual(sizeOf(second.bounds), [420, 297]);
+  assert.ok(second.steps.length > 0 && second.steps.length < shapes.steps.length / 2);
+});
+
+test("leaves a single drawing in one piece", () => {
+  assert.deepEqual(findPages(shapesOf(dxf(...pageAt(0, 1)))), []);
+  assert.deepEqual(findPages(shapesOf(dxf(line(0, 0, 200, 100), line(900, 0, 1000, 80)))), []);
+});
+
+test("lines get thinner with their page", () => {
+  const all = { left: 0, right: 3950, bottom: 0, top: 297 };
+  const one = { left: 0, right: 420, bottom: 0, top: 297 };
+  const lines = { page: longSide(one), sheet: true };
+  const together = placeOnPaper(all, 1, A4, lines).weight;
+  const alone = placeOnPaper(one, 1, A4, lines).weight;
+  assert.ok(alone > 0.5 && alone < 1);
+  assert.ok(together < alone / 5);
 });
